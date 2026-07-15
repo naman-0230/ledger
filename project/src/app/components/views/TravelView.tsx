@@ -1,6 +1,7 @@
 "use client";
 
 import { Compass, DollarSign, MapPin, Pin, Plus } from "lucide-react";
+import Link from "next/link";
 import type { HubItem } from "@/lib/types";
 import { dateDistance, displayDate, formatMoney, tripSpent } from "@/lib/utils";
 import AddButton from "../shared/AddButton";
@@ -57,7 +58,7 @@ export default function TravelView({
             const overBudget = spent > budget && budget > 0;
 
             return (
-              <article className="trip-card" key={trip.id} onClick={() => onEdit(trip)}>
+              <Link className="trip-card" key={trip.id} href={`/item/${trip.id}`}>
                 <div className="trip-map-lines" />
 
                 <div className="trip-top">
@@ -124,7 +125,7 @@ export default function TravelView({
                     <DollarSign size={12} /> Add expense
                   </button>
                 </div>
-              </article>
+              </Link>
             );
           })}
         </div>
@@ -188,7 +189,7 @@ export default function TravelView({
           {itinerary.length ? (
             <div className="itinerary-list">
               {itinerary.map((item) => (
-                <article key={item.id} onClick={() => onEdit(item)}>
+                <Link key={item.id} href={`/item/${item.id}`}>
                   <span>
                     <MapPin size={13} />
                   </span>
@@ -196,7 +197,7 @@ export default function TravelView({
                     <strong>{item.title}</strong>
                     <p>{item.note || "Add a little note."}</p>
                   </div>
-                </article>
+                </Link>
               ))}
             </div>
           ) : (

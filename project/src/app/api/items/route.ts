@@ -17,6 +17,8 @@ type ItemInput = {
   currency?: unknown;
   dueDate?: unknown;
   isPinned?: unknown;
+  recurrence?: unknown;
+  recurrenceInterval?: unknown;
 };
 
 function cleanTags(value: unknown): string[] {
@@ -42,6 +44,18 @@ function cleanDetails(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
+}
+
+function cleanRecurrence(value: unknown): "daily" | "weekly" | "monthly" | "yearly" | null {
+  if (typeof value === "string" && ["daily", "weekly", "monthly", "yearly"].includes(value)) {
+    return value as "daily" | "weekly" | "monthly" | "yearly";
+  }
+  return null;
+}
+
+function cleanInterval(value: unknown): number {
+  const n = Number(value);
+  return Number.isSafeInteger(n) && n > 0 && n < 100 ? n : 1;
 }
 
 export async function GET(request: NextRequest) {
@@ -89,6 +103,8 @@ export async function POST(request: NextRequest) {
         currency: typeof input.currency === "string" ? input.currency.slice(0, 8).toUpperCase() : "USD",
         dueDate: cleanDate(input.dueDate),
         isPinned: input.isPinned === true,
+        recurrence: cleanRecurrence(input.recurrence),
+        recurrenceInterval: cleanInterval(input.recurrenceInterval),
       })
       .returning();
 

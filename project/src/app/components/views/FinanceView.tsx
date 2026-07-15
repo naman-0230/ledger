@@ -1,14 +1,26 @@
 "use client";
 
-import { ArrowDownLeft, ArrowUpRight, LineChart, ReceiptText, TrendingUp } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  BarChart3,
+  LineChart,
+  ReceiptText,
+  TrendingUp,
+  Upload,
+} from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import type { HubItem } from "@/lib/types";
 import { dateDistance, displayDate, formatMoney } from "@/lib/utils";
+import AnimatedNumber from "../shared/AnimatedNumber";
 import AddButton from "../shared/AddButton";
+import CsvImportModal from "../shared/CsvImportModal";
 import EmptyState from "../shared/EmptyState";
+import FinanceCharts from "../finance/FinanceCharts";
 import SectionIntro from "../shared/SectionIntro";
 
-type FinanceTab = "ledger" | "owed" | "subscriptions" | "investing";
+type FinanceTab = "ledger" | "owed" | "subscriptions" | "investing" | "charts";
 
 type Props = {
   items: HubItem[];
@@ -19,8 +31,11 @@ type Props = {
 
 export default function FinanceView({ items, onAdd, onEdit, onPatch }: Props) {
   const [tab, setTab] = useState<FinanceTab>("ledger");
+  const [csvOpen, setCsvOpen] = useState(false);
 
-  const transactions = items.filter((i) => (i.type === "income" || i.type === "expense") && !(i.details as { isTripExpense?: boolean }).isTripExpense);
+  const transactions = items.filter(
+    (i) => (i.type === "income" || i.type === "expense") && !(i.details as { isTripExpense?: boolean }).isTripExpense,
+  );
   const owed = items.filter((i) => i.type === "iou");
   const subscriptions = items.filter((i) => i.type === "subscription");
   const investments = items.filter((i) => i.type === "investment");
@@ -41,13 +56,17 @@ export default function FinanceView({ items, onAdd, onEdit, onPatch }: Props) {
     .filter((i) => (i.details as { assetType?: string }).assetType !== "concept")
     .reduce((sum, i) => sum + Number(i.amount ?? 0), 0);
 
+  async function refreshPage() {
+    window.location.reload();
+  }
+
   return (
     <>
       <SectionIntro
         eyebrow="Money, clearly"
         title="A ledger that feels lighter."
         section="finance"
-        onAdd={() => onAdd(tab === "ledger" ? "expense" : tab === "owed" ? "iou" : tab === "subscriptions" ? "subscription" : "investment")}
+        onAdd={() => onAdd(tab === "ledger" ? "expense" : tab === "owed" ? "iou" : tab === "subscriptions" ? "subscription" : tab === "investing" ? "investment" : "expense")}
         actionLabel={
           tab === "ledger"
             ? "Add transaction"
@@ -55,15 +74,28 @@ export default function FinanceView({ items, onAdd, onEdit, onPatch }: Props) {
               ? "Add IOU"
               : tab === "subscriptions"
                 ? "Add subscription"
-                : "Add investment"
+                : tab === "investing"
+                  ? "Add investment"
+                  : "Add"
+        }
+        right={
+          tab === "ledger" && (
+            <button className="btn btn-outline btn-sm" onClick={() => setCsvOpen(true)}>
+              <Upload size={12} /> Import CSV
+            </button>
+          )
         }
       />
 
-      {/* Overview cards */}
       <div className="money-overview">
         <section>
           <span>Current balance</span>
-          <b>{formatMoney(balance.toFixed(2))}</b>
+          <b>
+    <AnimatedNumber
+      value={balance}
+      format={(n) => formatMoney(n.toFixed(2)) ?? "—"}
+    />
+  </b>
           <small>
             <ArrowUpRight size={13} /> {income ? "Income recorded this period" : "Start your first entry"}
           </small>
@@ -71,12 +103,22 @@ export default function FinanceView({ items, onAdd, onEdit, onPatch }: Props) {
         </section>
         <section>
           <span>In</span>
-          <b>{formatMoney(income.toFixed(2))}</b>
+          <b>
+    <AnimatedNumber
+      value={income}
+      format={(n) => formatMoney(n.toFixed(2)) ?? "—"}
+    />
+  </b>
           <i className="income-mark" />
         </section>
         <section>
           <span>Out</span>
-          <b>{formatMoney(spending.toFixed(2))}</b>
+           <b>
+    <AnimatedNumber
+      value={spending}
+      format={(n) => formatMoney(n.toFixed(2)) ?? "—"}
+    />
+  </b>
           <i className="expense-mark" />
         </section>
         <section>
@@ -87,9 +129,8 @@ export default function FinanceView({ items, onAdd, onEdit, onPatch }: Props) {
         </section>
       </div>
 
-      {/* Tabs */}
       <div className="finance-tabs">
-        {(["ledger", "owed", "subscriptions", "investing"] as FinanceTab[]).map((t) => (
+        {(["ledger", "owed", "subscriptions", "investing", "charts"] as FinanceTab[]).map((t) => (
           <button
             key={t}
             className={tab === t ? "finance-tab is-active" : "finance-tab"}
@@ -99,18 +140,19 @@ export default function FinanceView({ items, onAdd, onEdit, onPatch }: Props) {
             {t === "owed" && <ArrowDownLeft size={13} />}
             {t === "subscriptions" && <ReceiptText size={13} />}
             {t === "investing" && <LineChart size={13} />}
+            {t === "charts" && <BarChart3 size={13} />}
             <span>{t.charAt(0).toUpperCase() + t.slice(1)}</span>
             <em>
               {t === "ledger" && transactions.length}
               {t === "owed" && owed.length}
               {t === "subscriptions" && subscriptions.length}
               {t === "investing" && investments.length}
+              {t === "charts" && ""}
             </em>
           </button>
         ))}
       </div>
 
-      {/* Tab content */}
       {tab === "ledger" && (
         <section className="section-card">
           <div className="section-card-head">
@@ -130,7 +172,7 @@ export default function FinanceView({ items, onAdd, onEdit, onPatch }: Props) {
           {transactions.length ? (
             <div className="transaction-list">
               {transactions.map((item) => (
-                <article key={item.id} onClick={() => onEdit(item)} className="transaction-row">
+                <Link key={item.id} href={`/item/${item.id}`} className="transaction-row">
                   <div className={`transaction-icon ${item.type}`}>
                     {item.type === "income" ? <ArrowDownLeft size={15} /> : <ArrowUpRight size={15} />}
                   </div>
@@ -145,13 +187,13 @@ export default function FinanceView({ items, onAdd, onEdit, onPatch }: Props) {
                     {item.type === "income" ? "+" : "−"}
                     {formatMoney(item.amount, item.currency)}
                   </b>
-                </article>
+                </Link>
               ))}
             </div>
           ) : (
             <EmptyState
               title="Your ledger is blank."
-              copy="Log income and expenses; the monthly pulse will calculate itself."
+              copy="Log income and expenses, or import a CSV from your bank."
               section="finance"
               onAdd={() => onAdd("expense")}
             />
@@ -170,10 +212,10 @@ export default function FinanceView({ items, onAdd, onEdit, onPatch }: Props) {
               {owed.map((item) => {
                 const direction = (item.details as { direction?: string }).direction ?? "they-owe";
                 return (
-                  <article
+                  <Link
                     key={item.id}
+                    href={`/item/${item.id}`}
                     className={item.status === "settled" ? "iou-row settled" : "iou-row"}
-                    onClick={() => onEdit(item)}
                   >
                     <span className="person-avatar">{item.title.slice(0, 1).toUpperCase()}</span>
                     <div>
@@ -188,13 +230,13 @@ export default function FinanceView({ items, onAdd, onEdit, onPatch }: Props) {
                     </b>
                     <button
                       onClick={(e) => {
-                        e.stopPropagation();
+                        e.preventDefault();
                         void onPatch(item.id, { status: item.status === "settled" ? "active" : "settled" });
                       }}
                     >
                       {item.status === "settled" ? "Reopen" : "Settle"}
                     </button>
-                  </article>
+                  </Link>
                 );
               })}
             </div>
@@ -222,7 +264,7 @@ export default function FinanceView({ items, onAdd, onEdit, onPatch }: Props) {
                 const days = dateDistance(item.dueDate);
                 const soon = days !== null && days >= 0 && days <= 7;
                 return (
-                  <article key={item.id} onClick={() => onEdit(item)} className="subscription-row">
+                  <Link key={item.id} href={`/item/${item.id}`} className="subscription-row">
                     <span>
                       <ReceiptText size={15} />
                     </span>
@@ -241,7 +283,7 @@ export default function FinanceView({ items, onAdd, onEdit, onPatch }: Props) {
                         Cancel <ArrowUpRight size={11} />
                       </a>
                     )}
-                  </article>
+                  </Link>
                 );
               })}
             </div>
@@ -285,7 +327,7 @@ export default function FinanceView({ items, onAdd, onEdit, onPatch }: Props) {
                   const d = item.details as { assetType?: string; ticker?: string; strategy?: string };
                   const isConcept = d.assetType === "concept";
                   return (
-                    <article key={item.id} onClick={() => onEdit(item)} className="investment-row">
+                    <Link key={item.id} href={`/item/${item.id}`} className="investment-row">
                       <div className={`asset-icon ${isConcept ? "asset-concept" : "asset-holding"}`}>
                         {isConcept ? <TrendingUp size={14} /> : <LineChart size={14} />}
                       </div>
@@ -302,7 +344,7 @@ export default function FinanceView({ items, onAdd, onEdit, onPatch }: Props) {
                       {!isConcept && item.amount && (
                         <b>{formatMoney(item.amount, item.currency)}</b>
                       )}
-                    </article>
+                    </Link>
                   );
                 })}
               </div>
@@ -317,6 +359,10 @@ export default function FinanceView({ items, onAdd, onEdit, onPatch }: Props) {
           </section>
         </>
       )}
+
+      {tab === "charts" && <FinanceCharts items={items} />}
+
+      {csvOpen && <CsvImportModal onClose={() => setCsvOpen(false)} onComplete={refreshPage} />}
     </>
   );
 }

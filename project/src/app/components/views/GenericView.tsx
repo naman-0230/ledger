@@ -1,6 +1,7 @@
 "use client";
 
 import { Archive, CalendarDays, ChevronRight, ExternalLink, Pin } from "lucide-react";
+import Link from "next/link";
 import type { HubItem, SectionKey } from "@/lib/types";
 import { sectionConfigs } from "@/lib/sections";
 import { displayDate } from "@/lib/utils";
@@ -122,7 +123,7 @@ function EntryRow({
   const link = (item.details as { link?: string }).link;
 
   return (
-    <article onClick={() => onEdit(item)} className="entry-row">
+    <Link href={`/item/${item.id}`} className="entry-row">
       <div className={`entry-type-icon entry-tone-${config.tone}`}>
         <Icon size={14} />
       </div>
@@ -155,7 +156,7 @@ function EntryRow({
               target="_blank"
               rel="noreferrer"
               className="entry-link"
-              onClick={(e) => e.stopPropagation()}
+              onClick={(e) => e.preventDefault()}
             >
               <ExternalLink size={10} /> Open
             </a>
@@ -166,7 +167,7 @@ function EntryRow({
         <button
           className={item.isPinned ? "small-icon active" : "small-icon"}
           onClick={(e) => {
-            e.stopPropagation();
+            e.preventDefault();
             void onPatch(item.id, { isPinned: !item.isPinned });
           }}
           aria-label="Pin"
@@ -176,7 +177,7 @@ function EntryRow({
         <button
           className="small-icon"
           onClick={(e) => {
-            e.stopPropagation();
+            e.preventDefault();
             void onArchive(item.id);
           }}
           aria-label="Archive"
@@ -184,7 +185,7 @@ function EntryRow({
           <Archive size={13} />
         </button>
       </aside>
-    </article>
+    </Link>
   );
 }
 

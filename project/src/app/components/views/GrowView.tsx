@@ -2,12 +2,14 @@
 
 import { ArrowUpRight, Check, ChevronRight, ExternalLink, RefreshCw, Sparkles } from "lucide-react";
 import { useState } from "react";
+import Link from "next/link";
 import type { HubItem } from "@/lib/types";
 import AddButton from "../shared/AddButton";
 import EmptyState from "../shared/EmptyState";
 import ProgressBar from "../shared/ProgressBar";
 import SectionIntro from "../shared/SectionIntro";
 import StatusPill from "../shared/StatusPill";
+
 
 type Props = {
   items: HubItem[];
@@ -51,7 +53,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }: P
                 const d = item.details as { level?: string; progress?: number; link?: string };
                 const progress = Number(d.progress ?? 0);
                 return (
-                  <article key={item.id} className="skill-item" onClick={() => onEdit(item)}>
+                 <Link key={item.id} href={`/item/${item.id}`} className="skill-item">
                     <div>
                       <StatusPill tone={item.status === "know it" ? "success" : "neutral"}>
                         {item.status}
@@ -85,7 +87,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }: P
                         Open resource <ArrowUpRight size={13} />
                       </a>
                     )}
-                  </article>
+                  </Link>
                 );
               })}
             </div>
@@ -130,7 +132,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }: P
               {cooking.map((item, i) => {
                 const d = item.details as { ingredients?: string[]; method?: string; servings?: number };
                 return (
-                  <article key={item.id} onClick={() => onEdit(item)} className="recipe-card">
+                  <Link key={item.id} href={`/item/${item.id}`} className="recipe-card">
                     <div className="recipe-index">{String(i + 1).padStart(2, "0")}</div>
                     <div className="recipe-body">
                       <div className="recipe-head-row">
@@ -147,7 +149,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }: P
                       )}
                       {d.servings && <small>serves {d.servings}</small>}
                     </div>
-                  </article>
+                  </Link>
                 );
               })}
             </div>
@@ -184,7 +186,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }: P
               {reviewWords.map((word) => {
                 const d = word.details as { meaning?: string; pronunciation?: string; example?: string };
                 return (
-                  <article key={word.id} onClick={() => onEdit(word)} className="word-item">
+                  <Link key={word.id} href={`/item/${word.id}`} className="word-item">
                     <div>
                       <strong>{word.title}</strong>
                       {d.pronunciation && <em className="pronunciation">{d.pronunciation}</em>}
@@ -193,13 +195,13 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }: P
                     <button
                       className={word.status === "mastered" ? "mastered" : "word-master"}
                       onClick={(e) => {
-                        e.stopPropagation();
+                        e.preventDefault();
                         void onPatch(word.id, { status: word.status === "mastered" ? "learning" : "mastered" });
                       }}
                     >
                       {word.status === "mastered" ? <Check size={14} /> : "Master"}
                     </button>
-                  </article>
+                  </Link>
                 );
               })}
             </div>
@@ -224,7 +226,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }: P
               {knowledge.map((item) => {
                 const d = item.details as { link?: string; threads?: string[] };
                 return (
-                  <button key={item.id} onClick={() => onEdit(item)}>
+                  <Link key={item.id} href={`/item/${item.id}`}>
                     <span className="knowledge-glyph">✦</span>
                     <span>
                       <strong>{item.title}</strong>
@@ -234,7 +236,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }: P
                       </small>
                     </span>
                     {d.link ? <ExternalLink size={13} /> : <ChevronRight size={14} />}
-                  </button>
+                  </Link>
                 );
               })}
             </div>

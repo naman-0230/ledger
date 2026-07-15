@@ -2,6 +2,7 @@ import { db } from "@/db";
 import { hubItems } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
+import { recordRevision } from "@/lib/revisions";
 
 export const dynamic = "force-dynamic";
 
@@ -57,8 +58,52 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       updates.amount = Number(input.amount).toFixed(2);
     }
 
+    if (input.recurrence === null || typeof input.recurrence === "string") {
+      const val = input.recurrence;
+      if (val === null || (typeof val === "string" && ["daily", "weekly", "monthly", "yearly"].includes(val))) {
+        updates.recurrence = val;
+      }
+    }
+    if (typeof input.recurrenceInterval === "number" && Number.isSafeInteger(input.recurrenceInterval)) {
+      updates.recurrenceInterval = Math.max(1, Math.min(99, input.recurrenceInterval));
+    }
+
+    // Fetch BEFORE state for revision tracking
+    const [before] = await db.select().from(hubItems).where(eq(hubItems.id, id));
+    if (!before) return Response.json({ error: "Item not found." }, { status: 404 });
+
     const [item] = await db.update(hubItems).set(updates).where(eq(hubItems.id, id)).returning();
-    if (!item) return Response.json({ error: "Item not found." }, { status: 404 });
+
+    // Record what changed
+    await recordRevision(
+      id,
+      "update",
+      {
+        title: before.title,
+        note: before.note,
+        status: before.status,
+        tags: before.tags,
+        amount: before.amount,
+        currency: before.currency,
+        dueDate: before.dueDate,
+        isPinned: before.isPinned,
+        isArchived: before.isArchived,
+        recurrence: before.recurrence as never,
+      },
+      {
+        title: item.title,
+        note: item.note,
+        status: item.status,
+        tags: item.tags,
+        amount: item.amount,
+        currency: item.currency,
+        dueDate: item.dueDate,
+        isPinned: item.isPinned,
+        isArchived: item.isArchived,
+        recurrence: item.recurrence as never,
+      },
+    );
+
     return Response.json({ item });
   } catch {
     return Response.json({ error: "Could not update this entry." }, { status: 400 });
@@ -76,5 +121,8 @@ export async function DELETE(_: NextRequest, context: RouteContext) {
     .returning();
 
   if (!item) return Response.json({ error: "Item not found." }, { status: 404 });
+
+  await recordRevision(id, "archive", null, { isArchived: true });
+
   return Response.json({ item });
 }

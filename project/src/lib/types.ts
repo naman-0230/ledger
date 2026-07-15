@@ -16,8 +16,25 @@ export type HubItem = {
   dueDate: string | null;
   isPinned: boolean;
   isArchived: boolean;
+  recurrence: RecurrenceUnit | null;
+  recurrenceInterval: number | null;
+  lastRolledAt: string | null;
+  attachments: Attachment[];
   createdAt: string;
   updatedAt: string;
+};
+
+
+export type RecurrenceUnit = "daily" | "weekly" | "monthly" | "yearly";
+
+export type Notification = {
+  id: string;
+  kind: "subscription" | "birthday" | "overdue" | "iou" | "reminder";
+  title: string;
+  subtitle: string;
+  itemId?: number;
+  urgency: "info" | "soon" | "urgent";
+  daysUntil?: number;
 };
 
 export type HabitCheckin = {
@@ -188,4 +205,15 @@ export type GoalDetails = {
 export type HabitDetails = {
   emoji?: string;
   frequency?: "daily" | "weekdays" | "weekends";
+  timeOfDay?: "morning" | "afternoon" | "evening" | "anytime";
+  reminderTime?: string; // "HH:MM" 24h
+};
+
+export type Attachment = {
+  id: string;
+  name: string;
+  mimeType: string;
+  sizeBytes: number;
+  dataUrl: string;
+  addedAt: string;
 };

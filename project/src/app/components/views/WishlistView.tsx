@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, ExternalLink, ShoppingBag, Sparkles, Star } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import type { HubItem } from "@/lib/types";
 import { daysSinceDate, formatMoney } from "@/lib/utils";
@@ -39,7 +40,6 @@ export default function WishlistView({ items, onAdd, onEdit, onPatch, onMoveToMe
         actionLabel={`Add ${TAB_LABELS[tab].toLowerCase()}`}
       />
 
-      {/* Hero */}
       <div className="wishlist-hero">
         <span>THE WISHLIST EDIT</span>
         <p>
@@ -60,7 +60,6 @@ export default function WishlistView({ items, onAdd, onEdit, onPatch, onMoveToMe
         <i className="wish-orb" />
       </div>
 
-      {/* Tab body */}
       {tab === "entertainment" && (
         <EntertainmentTab items={filtered} onAdd={onAdd} onEdit={onEdit} onPatch={onPatch} onMoveToMedia={onMoveToMedia} />
       )}
@@ -69,8 +68,6 @@ export default function WishlistView({ items, onAdd, onEdit, onPatch, onMoveToMe
     </>
   );
 }
-
-// ─── ENTERTAINMENT ─────────────────────────────────────
 
 function EntertainmentTab({
   items,
@@ -120,7 +117,7 @@ function EntertainmentTab({
               {grouped[status].map((item) => {
                 const d = item.details as { mediaType?: string; rating?: number; link?: string };
                 return (
-                  <article key={item.id} onClick={() => onEdit(item)} className="ent-card">
+                  <Link key={item.id} href={`/item/${item.id}`} className="ent-card">
                     <div className="ent-type-chip">{d.mediaType || "media"}</div>
                     <strong>{item.title}</strong>
                     {status === "finished" && d.rating && (
@@ -133,7 +130,7 @@ function EntertainmentTab({
                     {item.note && <p>{item.note}</p>}
                     <div className="ent-actions">
                       {d.link && (
-                        <a href={d.link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+                        <a href={d.link} target="_blank" rel="noreferrer" onClick={(e) => e.preventDefault()}>
                           <ExternalLink size={12} />
                         </a>
                       )}
@@ -141,7 +138,7 @@ function EntertainmentTab({
                         <button
                           className="move-to-media"
                           onClick={(e) => {
-                            e.stopPropagation();
+                            e.preventDefault();
                             void onMoveToMedia(item);
                           }}
                           title="Move to Media log"
@@ -150,7 +147,7 @@ function EntertainmentTab({
                         </button>
                       )}
                     </div>
-                  </article>
+                  </Link>
                 );
               })}
             </div>
@@ -162,8 +159,6 @@ function EntertainmentTab({
     </div>
   );
 }
-
-// ─── CLOTHES ─────────────────────────────────────
 
 function ClothesTab({
   items,
@@ -196,7 +191,7 @@ function ClothesTab({
                 {group.map((item) => {
                   const d = item.details as { priority?: string; link?: string; imageUrl?: string };
                   return (
-                    <article key={item.id} onClick={() => onEdit(item)}>
+                    <Link key={item.id} href={`/item/${item.id}`}>
                       <div className="wish-image">
                         {d.imageUrl ? (
                           <img src={d.imageUrl} alt={item.title} />
@@ -216,7 +211,7 @@ function ClothesTab({
                         <button
                           className={item.status === "received" ? "received" : ""}
                           onClick={(e) => {
-                            e.stopPropagation();
+                            e.preventDefault();
                             void onPatch(item.id, {
                               status: item.status === "received" ? "want to" : "received",
                             });
@@ -225,7 +220,7 @@ function ClothesTab({
                           {item.status === "received" ? "Owned" : "Got it"}
                         </button>
                       </aside>
-                    </article>
+                    </Link>
                   );
                 })}
               </div>
@@ -244,8 +239,6 @@ function ClothesTab({
   );
 }
 
-// ─── SKINCARE (specialized) ─────────────────────────────────────
-
 function SkincareTab({
   items,
   onAdd,
@@ -263,7 +256,6 @@ function SkincareTab({
 
   return (
     <div className="skincare-columns">
-      {/* Currently using */}
       <section className="section-card skincare-using">
         <div className="section-card-head">
           <div>
@@ -278,7 +270,7 @@ function SkincareTab({
               const d = item.details as { brand?: string; purchaseDate?: string; category?: string };
               const days = daysSinceDate(d.purchaseDate);
               return (
-                <article key={item.id} onClick={() => onEdit(item)} className="skincare-product">
+                <Link key={item.id} href={`/item/${item.id}`} className="skincare-product">
                   <div className={`skincare-swatch skincare-${d.category ?? "other"}`}>
                     <Sparkles size={14} />
                   </div>
@@ -295,14 +287,14 @@ function SkincareTab({
                   <button
                     className="skincare-finish"
                     onClick={(e) => {
-                      e.stopPropagation();
+                      e.preventDefault();
                       void onPatch(item.id, { status: "finished" });
                     }}
                     title="Mark as finished"
                   >
                     Empty
                   </button>
-                </article>
+                </Link>
               );
             })}
           </div>
@@ -316,7 +308,6 @@ function SkincareTab({
         )}
       </section>
 
-      {/* Want to try */}
       <section className="section-card">
         <div className="section-card-head">
           <div>
@@ -330,14 +321,14 @@ function SkincareTab({
             {wanting.map((item) => {
               const d = item.details as { brand?: string; category?: string };
               return (
-                <article key={item.id} onClick={() => onEdit(item)}>
+                <Link key={item.id} href={`/item/${item.id}`}>
                   <strong>{item.title}</strong>
                   <small>
                     {d.brand}
                     {d.category && ` · ${d.category}`}
                   </small>
                   <b>{formatMoney(item.amount, item.currency) || "—"}</b>
-                </article>
+                </Link>
               );
             })}
           </div>
@@ -346,7 +337,6 @@ function SkincareTab({
         )}
       </section>
 
-      {/* Finished with repurchase decisions */}
       <section className="section-card skincare-history">
         <div className="section-card-head">
           <h3>Finished — repurchase log</h3>
@@ -358,7 +348,7 @@ function SkincareTab({
               const d = item.details as { brand?: string; repurchase?: string };
               const rep = d.repurchase ?? "maybe";
               return (
-                <article key={item.id} onClick={() => onEdit(item)}>
+                <Link key={item.id} href={`/item/${item.id}`}>
                   <div className="skincare-history-body">
                     <strong>{item.title}</strong>
                     <small>{d.brand}</small>
@@ -366,7 +356,7 @@ function SkincareTab({
                   <StatusPill tone={rep === "yes" ? "success" : rep === "no" ? "danger" : "warm"}>
                     {rep === "yes" ? "Repurchase" : rep === "no" ? "Won't repurchase" : "Maybe"}
                   </StatusPill>
-                </article>
+                </Link>
               );
             })}
           </div>

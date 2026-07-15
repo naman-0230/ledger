@@ -31,6 +31,8 @@ export default function SubscriptionModal({ open, onClose, onSaved, existing }: 
   const [cancelUrl, setCancelUrl] = useState(details.cancelUrl ?? "");
   const [note, setNote] = useState(existing?.note ?? "");
   const { save, saving, error } = useSaveItem(existing ?? null, onSaved);
+  const [recurrence, setRecurrence] = useState<string>(existing?.recurrence ?? "monthly");
+  const [autoRoll, setAutoRoll] = useState<boolean>(existing?.recurrence !== null && existing?.recurrence !== undefined);
 
   async function handle(e: React.FormEvent) {
     e.preventDefault();
@@ -45,6 +47,8 @@ export default function SubscriptionModal({ open, onClose, onSaved, existing }: 
       note: note.trim() || null,
       status: existing?.status ?? "active",
       details: { billingCycle, cancelUrl: cancelUrl.trim() || undefined },
+      recurrence: autoRoll ? (recurrence as "monthly" | "yearly" | "weekly" | "daily") : null,
+      recurrenceInterval: 1,
     });
     if (ok) onClose();
   }
@@ -90,6 +94,14 @@ export default function SubscriptionModal({ open, onClose, onSaved, existing }: 
           <input type="date" value={renewalDate} onChange={(e) => setRenewalDate(e.target.value)} />
         </label>
 
+        <label className="pin-line">
+          <input
+            type="checkbox"
+            checked={autoRoll}
+            onChange={(e) => setAutoRoll(e.target.checked)}
+          />
+          <span>Auto-roll renewal date forward each cycle</span>
+        </label>
         <label className="field full">
           <span>Cancel URL (for future you)</span>
           <input type="url" value={cancelUrl} onChange={(e) => setCancelUrl(e.target.value)} placeholder="https://…/account/cancel" />

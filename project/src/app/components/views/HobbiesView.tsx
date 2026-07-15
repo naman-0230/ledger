@@ -1,6 +1,7 @@
 "use client";
 
 import { Clock, Heart, Plus, TrendingUp } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import type { HubItem } from "@/lib/types";
 import { todayISO } from "@/lib/utils";
@@ -58,7 +59,7 @@ export default function HobbiesView({ items, onAdd, onEdit, onPatch }: Props) {
               const recent = log.slice(-3).reverse();
 
               return (
-                <article key={hobby.id} className="hobby-card" onClick={() => onEdit(hobby)}>
+                <Link key={hobby.id} href={`/item/${hobby.id}`} className="hobby-card">
                   <div className="hobby-head">
                     <div>
                       <StatusPill tone="dark">{d.kind === "mini" ? "Mini skill" : "Main hobby"}</StatusPill>
@@ -101,7 +102,7 @@ export default function HobbiesView({ items, onAdd, onEdit, onPatch }: Props) {
                   >
                     <Plus size={12} /> Log progress
                   </button>
-                </article>
+                </Link>
               );
             })}
           </div>
@@ -127,7 +128,7 @@ export default function HobbiesView({ items, onAdd, onEdit, onPatch }: Props) {
         {lookingForward.length ? (
           <div className="looking-forward-grid">
             {lookingForward.map((hobby) => (
-              <article key={hobby.id} className="looking-forward-card" onClick={() => onEdit(hobby)}>
+              <Link key={hobby.id} href={`/item/${hobby.id}`} className="looking-forward-card">
                 <span className="lf-icon">
                   <Heart size={13} />
                 </span>
@@ -147,7 +148,7 @@ export default function HobbiesView({ items, onAdd, onEdit, onPatch }: Props) {
                 >
                   Start now
                 </button>
-              </article>
+              </Link>
             ))}
           </div>
         ) : (

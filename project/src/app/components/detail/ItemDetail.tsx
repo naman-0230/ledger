@@ -1,0 +1,210 @@
+"use client";
+
+import { ArrowLeft, Copy, ExternalLink, Pencil, Pin, Share2, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { HubItem } from "@/lib/types";
+import { sectionConfigs } from "@/lib/sections";
+import { displayDate, formatMoney, titleCase, tripSpent } from "@/lib/utils";
+import AttachmentZone from "@/app/components/shared/AttachmentZone";
+import Button from "@/app/components/shared/Button";
+import StatusPill from "@/app/components/shared/StatusPill";
+
+import CookingDetailBody from "./bodies/CookingDetailBody";
+import TripDetailBody from "./bodies/TripDetailBody";
+import PersonDetailBody from "./bodies/PersonDetailBody";
+import ReflectionDetailBody from "./bodies/ReflectionDetailBody";
+import GenericDetailBody from "./bodies/GenericDetailBody";
+import ItemHistoryCard from "./ItemHistoryCard";
+
+type Props = {
+  item: HubItem;
+  relatedItems: HubItem[];
+};
+
+export default function ItemDetail({ item: initialItem, relatedItems }: Props) {
+  const router = useRouter();
+  const [item, setItem] = useState(initialItem);
+  const config = sectionConfigs[item.section as keyof typeof sectionConfigs];
+  const Icon = config?.icon;
+  const [busy, setBusy] = useState(false);
+
+  async function refreshItem() {
+    const res = await fetch(`/api/items/${item.id}`, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      setItem({
+        ...data.item,
+        createdAt: typeof data.item.createdAt === "string" ? data.item.createdAt : new Date(data.item.createdAt).toISOString(),
+        updatedAt: typeof data.item.updatedAt === "string" ? data.item.updatedAt : new Date(data.item.updatedAt).toISOString(),
+        lastRolledAt: data.item.lastRolledAt
+          ? (typeof data.item.lastRolledAt === "string" ? data.item.lastRolledAt : new Date(data.item.lastRolledAt).toISOString())
+          : null,
+      });
+    }
+  }
+
+  async function pinToggle() {
+    setBusy(true);
+    await fetch(`/api/items/${item.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isPinned: !item.isPinned }),
+    });
+    await refreshItem();
+    router.refresh();
+    setBusy(false);
+  }
+
+  async function duplicate() {
+    setBusy(true);
+    const res = await fetch("/api/items/duplicate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: item.id }),
+    });
+    if (res.ok) {
+      const { item: newItem } = await res.json();
+      router.push(`/item/${newItem.id}`);
+    } else {
+      setBusy(false);
+    }
+  }
+
+  async function archive() {
+    setBusy(true);
+    await fetch(`/api/items/${item.id}`, { method: "DELETE" });
+    router.push("/");
+  }
+
+  async function share() {
+    const url = `${window.location.origin}/item/${item.id}`;
+    if (navigator.share) {
+      await navigator.share({ title: item.title, url });
+    } else {
+      await navigator.clipboard.writeText(url);
+    }
+  }
+
+  return (
+    <main className="detail-shell">
+      <div className={`detail-hero tone-${config?.tone ?? "ink"}-soft`}>
+        <div className="detail-hero-inner">
+          <Link href="/" className="detail-back">
+            <ArrowLeft size={15} /> Back to hub
+          </Link>
+
+          <div className="detail-eyebrow">
+            {Icon && <Icon size={13} />}
+            <span>{config?.label ?? titleCase(item.section)}</span>
+            <em>·</em>
+            <span>{titleCase(item.type)}</span>
+          </div>
+
+          <h1 className="detail-title">{item.title}</h1>
+
+          <div className="detail-meta">
+            <StatusPill tone={item.status === "finished" || item.status === "mastered" ? "success" : "neutral"}>
+              {item.status}
+            </StatusPill>
+            {item.dueDate && (
+              <span className="detail-date">
+                {displayDate(item.dueDate, { month: "long", day: "numeric", year: "numeric" })}
+              </span>
+            )}
+            {item.amount && (
+              <span className="detail-amount">{formatMoney(item.amount, item.currency)}</span>
+            )}
+          </div>
+
+          {item.tags.length > 0 && (
+            <div className="detail-tags">
+              {item.tags.map((tag) => (
+                <Link key={tag} href={`/tags?tag=${encodeURIComponent(tag)}`} className="detail-tag">
+                  #{tag}
+                </Link>
+              ))}
+            </div>
+          )}
+
+          <div className="detail-actions">
+            <Button variant="outline" size="sm" onClick={pinToggle} disabled={busy}>
+              <Pin size={13} /> {item.isPinned ? "Pinned" : "Pin to Home"}
+            </Button>
+            <Button variant="outline" size="sm" onClick={duplicate} disabled={busy}>
+              <Copy size={13} /> Duplicate
+            </Button>
+            <Button variant="outline" size="sm" onClick={share}>
+              <Share2 size={13} /> Share
+            </Button>
+            <Link href={`/?edit=${item.id}`} className="btn btn-outline btn-sm">
+              <Pencil size={13} /> Edit
+            </Link>
+            <Button variant="ghost" size="sm" onClick={archive} disabled={busy}>
+              <Trash2 size={13} /> Archive
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <div className="detail-body">
+        <div className="detail-main">
+          {item.type === "cooking" && <CookingDetailBody item={item} />}
+          {item.type === "trip" && (
+            <TripDetailBody
+              item={item}
+              spent={tripSpent(item.id, relatedItems)}
+              expenses={relatedItems.filter((r) => (r.details as { tripId?: number })?.tripId === item.id)}
+            />
+          )}
+          {item.type === "person" && <PersonDetailBody item={item} />}
+          {item.type === "weekly review" && <ReflectionDetailBody item={item} />}
+          {!["cooking", "trip", "person", "weekly review"].includes(item.type) && (
+            <GenericDetailBody item={item} />
+          )}
+
+          <div className="detail-attachments-block">
+            <AttachmentZone
+              itemId={item.id}
+              attachments={item.attachments ?? []}
+              onUpdate={refreshItem}
+            />
+          </div>
+        </div>
+
+        <aside className="detail-side">
+          <div className="detail-side-card">
+            <h4>Metadata</h4>
+            <dl>
+              <dt>Created</dt>
+              <dd>{displayDate(item.createdAt.slice(0, 10), { month: "long", day: "numeric", year: "numeric" })}</dd>
+              <dt>Last updated</dt>
+              <dd>{displayDate(item.updatedAt.slice(0, 10), { month: "long", day: "numeric", year: "numeric" })}</dd>
+              <dt>Section</dt>
+              <dd>{config?.label ?? item.section}</dd>
+              <dt>Type</dt>
+              <dd>{titleCase(item.type)}</dd>
+            </dl>
+          </div>
+
+          {(item.details as { link?: string })?.link && (
+            <div className="detail-side-card">
+              <h4>Reference link</h4>
+              <a
+                href={(item.details as { link: string }).link}
+                target="_blank"
+                rel="noreferrer"
+                className="detail-external"
+              >
+                <ExternalLink size={12} /> Open
+              </a>
+            </div>
+          )}
+
+          <ItemHistoryCard itemId={item.id} />
+        </aside>
+      </div>
+    </main>
+  );
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { Guitar, Headphones, Play } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import type { HubItem } from "@/lib/types";
 import AddButton from "../shared/AddButton";
@@ -32,7 +33,6 @@ export default function MusicView({ items, onAdd, onEdit }: Props) {
         actionLabel={`Add ${tab === "listening" ? "track" : "practice song"}`}
       />
 
-      {/* Tab switcher */}
       <div className="music-tabs">
         <button
           className={tab === "listening" ? "music-tab is-active" : "music-tab"}
@@ -60,8 +60,6 @@ export default function MusicView({ items, onAdd, onEdit }: Props) {
     </>
   );
 }
-
-// ─── LISTENING TAB ─────────────────────────────────────
 
 function ListeningTab({
   items,
@@ -91,7 +89,6 @@ function ListeningTab({
 
   return (
     <div className="music-listening-layout">
-      {/* On repeat — big cards */}
       <section className="section-card music-repeat">
         <div className="section-card-head">
           <div>
@@ -111,7 +108,6 @@ function ListeningTab({
         )}
       </section>
 
-      {/* Favorites */}
       <section className="section-card">
         <div className="section-card-head">
           <div>
@@ -130,7 +126,6 @@ function ListeningTab({
         )}
       </section>
 
-      {/* Discovering */}
       {discovering.length > 0 && (
         <section className="section-card">
           <div className="section-card-head">
@@ -166,7 +161,7 @@ function TrackCard({
   };
 
   return (
-    <article className={`track-card ${featured ? "featured" : ""}`} onClick={() => onEdit(track)}>
+    <Link href={`/item/${track.id}`} className={`track-card ${featured ? "featured" : ""}`}>
       <div className="track-cover">
         <Play size={20} fill="currentColor" />
       </div>
@@ -186,7 +181,7 @@ function TrackCard({
             href={d.spotifyUrl}
             target="_blank"
             rel="noreferrer"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => e.preventDefault()}
             className="track-link spotify"
             title="Open in Spotify"
           >
@@ -198,7 +193,7 @@ function TrackCard({
             href={d.youtubeUrl}
             target="_blank"
             rel="noreferrer"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => e.preventDefault()}
             className="track-link youtube"
             title="Open in YouTube"
           >
@@ -206,14 +201,14 @@ function TrackCard({
           </a>
         )}
       </div>
-    </article>
+    </Link>
   );
 }
 
 function TrackRow({ track, onEdit }: { track: HubItem; onEdit: (item: HubItem) => void }) {
   const d = track.details as { artist?: string; spotifyUrl?: string; youtubeUrl?: string };
   return (
-    <article className="track-row" onClick={() => onEdit(track)}>
+    <Link href={`/item/${track.id}`} className="track-row">
       <span className="track-play">
         <Play size={11} fill="currentColor" />
       </span>
@@ -227,7 +222,7 @@ function TrackRow({ track, onEdit }: { track: HubItem; onEdit: (item: HubItem) =
             href={d.spotifyUrl}
             target="_blank"
             rel="noreferrer"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => e.preventDefault()}
             className="track-link-mini spotify"
           >
             Spotify
@@ -238,18 +233,16 @@ function TrackRow({ track, onEdit }: { track: HubItem; onEdit: (item: HubItem) =
             href={d.youtubeUrl}
             target="_blank"
             rel="noreferrer"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => e.preventDefault()}
             className="track-link-mini youtube"
           >
             YT
           </a>
         )}
       </div>
-    </article>
+    </Link>
   );
 }
-
-// ─── PLAYING TAB ─────────────────────────────────────
 
 function PlayingTab({
   items,
@@ -279,7 +272,6 @@ function PlayingTab({
 
   return (
     <div className="music-playing-layout">
-      {/* Currently learning */}
       <section className="section-card music-learning">
         <div className="section-card-head">
           <div>
@@ -299,7 +291,6 @@ function PlayingTab({
         )}
       </section>
 
-      {/* Want to learn */}
       <section className="section-card">
         <div className="section-card-head">
           <div>
@@ -318,7 +309,6 @@ function PlayingTab({
         )}
       </section>
 
-      {/* Can play */}
       {canPlay.length > 0 && (
         <section className="section-card">
           <div className="section-card-head">
@@ -349,7 +339,7 @@ function PracticeCard({ song, onEdit }: { song: HubItem; onEdit: (item: HubItem)
   const progress = Number(d.progress ?? 0);
 
   return (
-    <article className="practice-card" onClick={() => onEdit(song)}>
+    <Link href={`/item/${song.id}`} className="practice-card">
       <div className="practice-head">
         <div>
           <strong>{song.title}</strong>
@@ -375,20 +365,20 @@ function PracticeCard({ song, onEdit }: { song: HubItem; onEdit: (item: HubItem)
           href={d.chordsUrl}
           target="_blank"
           rel="noreferrer"
-          onClick={(e) => e.stopPropagation()}
+          onClick={(e) => e.preventDefault()}
           className="practice-chords-link"
         >
           Open chords →
         </a>
       )}
-    </article>
+    </Link>
   );
 }
 
 function PracticeRow({ song, onEdit }: { song: HubItem; onEdit: (item: HubItem) => void }) {
   const d = song.details as { artist?: string; instrument?: string; difficulty?: string };
   return (
-    <article className="practice-row" onClick={() => onEdit(song)}>
+    <Link href={`/item/${song.id}`} className="practice-row">
       <span className="practice-glyph">
         <Guitar size={12} />
       </span>
@@ -400,6 +390,6 @@ function PracticeRow({ song, onEdit }: { song: HubItem; onEdit: (item: HubItem) 
         </small>
       </div>
       {d.difficulty && <em className="difficulty-chip">{d.difficulty}</em>}
-    </article>
+    </Link>
   );
 }

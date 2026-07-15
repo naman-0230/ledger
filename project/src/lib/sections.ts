@@ -19,6 +19,7 @@ import {
   WalletCards,
 } from "lucide-react";
 import type { SectionKey, Tone, View } from "./types";
+import { personal } from "./personal";
 
 export type SectionConfig = {
   label: string;
@@ -143,6 +144,18 @@ export const sectionConfigs: Record<SectionKey, SectionConfig> = {
   },
 };
 
+// Merges personal overrides with defaults
+export function getSectionConfig(key: SectionKey): SectionConfig {
+  const base = sectionConfigs[key];
+  const customSubtitle = personal.sectionSubtitles[key]?.trim();
+  const customLabel = personal.sectionLabels[key]?.trim();
+  return {
+    ...base,
+    subtitle: customSubtitle || base.subtitle,
+    label: customLabel || base.label,
+  };
+}
+
 export const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
   { id: "home", label: "Home", icon: LayoutDashboard },
   { id: "plan", label: "Plan", icon: Target },
@@ -220,4 +233,10 @@ export function modalKey(section: SectionKey, type: string): string {
 // Section tone → CSS class for buttons/pills/accents
 export function toneClass(tone: Tone, variant: "bg" | "fg" | "soft" | "border" = "bg"): string {
   return `tone-${tone}-${variant}`;
+}
+
+// Nav labels can be customized too
+export function getNavLabel(id: string, fallback: string): string {
+  const custom = personal.sectionLabels[id]?.trim();
+  return custom || fallback;
 }

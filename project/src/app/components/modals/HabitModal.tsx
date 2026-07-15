@@ -21,11 +21,25 @@ const FREQUENCIES = [
   { value: "weekends", label: "Weekends", hint: "Sat-Sun" },
 ];
 
+const TIMES_OF_DAY = [
+  { value: "anytime", label: "Anytime", hint: "No preferred time" },
+  { value: "morning", label: "Morning", hint: "Start the day" },
+  { value: "afternoon", label: "Afternoon", hint: "Mid-day" },
+  { value: "evening", label: "Evening", hint: "Wind down" },
+];
+
 export default function HabitModal({ open, onClose, onSaved, existing }: Props) {
-  const details = (existing?.details ?? {}) as { emoji?: string; frequency?: string };
+  const details = (existing?.details ?? {}) as {
+    emoji?: string;
+    frequency?: string;
+    timeOfDay?: string;
+    reminderTime?: string;
+  };
   const [title, setTitle] = useState(existing?.title ?? "");
   const [emoji, setEmoji] = useState(details.emoji ?? "🌱");
   const [frequency, setFrequency] = useState(details.frequency ?? "daily");
+  const [timeOfDay, setTimeOfDay] = useState(details.timeOfDay ?? "anytime");
+  const [reminderTime, setReminderTime] = useState(details.reminderTime ?? "");
   const [note, setNote] = useState(existing?.note ?? "");
   const [pinned, setPinned] = useState(existing?.isPinned ?? false);
   const { save, saving, error } = useSaveItem(existing ?? null, onSaved);
@@ -40,7 +54,12 @@ export default function HabitModal({ open, onClose, onSaved, existing }: Props) 
       note: note.trim() || null,
       status: existing?.status ?? "active",
       isPinned: pinned,
-      details: { emoji, frequency },
+      details: {
+        emoji,
+        frequency,
+        timeOfDay,
+        reminderTime: reminderTime || undefined,
+      },
     });
     if (ok) onClose();
   }
@@ -77,13 +96,31 @@ export default function HabitModal({ open, onClose, onSaved, existing }: Props) 
         </div>
 
         <label className="field full">
-          <span>What's the habit?</span>
+          <span>What&apos;s the habit?</span>
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Drink water" autoFocus />
         </label>
 
+        <div className="form-grid">
+          <label className="field">
+            <span>Frequency</span>
+            <Dropdown options={FREQUENCIES} value={frequency} onChange={setFrequency} fullWidth />
+          </label>
+          <label className="field">
+            <span>Time of day</span>
+            <Dropdown options={TIMES_OF_DAY} value={timeOfDay} onChange={setTimeOfDay} fullWidth />
+          </label>
+        </div>
+
         <label className="field full">
-          <span>Frequency</span>
-          <Dropdown options={FREQUENCIES} value={frequency} onChange={setFrequency} fullWidth />
+          <span>Reminder time (optional)</span>
+          <input
+            type="time"
+            value={reminderTime}
+            onChange={(e) => setReminderTime(e.target.value)}
+          />
+          <small className="field-hint">
+            You&apos;ll see a gentle nudge when the app is open at this time.
+          </small>
         </label>
 
         <label className="field full">

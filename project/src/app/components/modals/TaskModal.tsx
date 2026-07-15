@@ -22,6 +22,13 @@ const PRIORITIES = [
   { value: "high", label: "High", hint: "Focus today" },
 ];
 
+const RECURRENCE_OPTIONS = [
+  { value: "", label: "Doesn't repeat" },
+  { value: "daily", label: "Daily" },
+  { value: "weekly", label: "Weekly" },
+  { value: "monthly", label: "Monthly" },
+];
+
 export default function TaskModal({ open, onClose, onSaved, existing, presetDueDate }: Props) {
   const [title, setTitle] = useState(existing?.title ?? "");
   const [note, setNote] = useState(existing?.note ?? "");
@@ -29,6 +36,7 @@ export default function TaskModal({ open, onClose, onSaved, existing, presetDueD
   const [priority, setPriority] = useState<string>(
     (existing?.details as { priority?: string })?.priority ?? "normal",
   );
+  const [recurrence, setRecurrence] = useState<string>(existing?.recurrence ?? "");
   const [pinned, setPinned] = useState(existing?.isPinned ?? false);
   const [tags, setTags] = useState(existing?.tags.join(", ") ?? "");
   const { save, saving, error } = useSaveItem(existing ?? null, onSaved);
@@ -46,6 +54,8 @@ export default function TaskModal({ open, onClose, onSaved, existing, presetDueD
       isPinned: pinned,
       tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
       details: { priority },
+      recurrence: recurrence ? (recurrence as "daily" | "weekly" | "monthly") : null,
+      recurrenceInterval: 1,
     });
     if (ok) onClose();
   }
@@ -82,6 +92,11 @@ export default function TaskModal({ open, onClose, onSaved, existing, presetDueD
             <Dropdown options={PRIORITIES} value={priority} onChange={setPriority} fullWidth />
           </label>
         </div>
+
+        <label className="field full">
+          <span>Repeats</span>
+          <Dropdown options={RECURRENCE_OPTIONS} value={recurrence} onChange={setRecurrence} fullWidth />
+        </label>
 
         <label className="field full">
           <span>Note (optional)</span>

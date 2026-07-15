@@ -1,6 +1,8 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { SectionKey } from "@/lib/types";
+import { personal } from "@/lib/personal";
 import AddButton from "./AddButton";
 
 type Props = {
@@ -9,15 +11,22 @@ type Props = {
   section?: SectionKey;
   onAdd?: () => void;
   actionLabel?: string;
-  right?: React.ReactNode;
+  right?: ReactNode;
 };
 
 export default function SectionIntro({ eyebrow, title, section, onAdd, actionLabel, right }: Props) {
+  const customSubtitle = section && personal.sectionSubtitles[section]?.trim();
+  const finalTitle = customSubtitle || title;
+
+  // If section has a custom label, override the eyebrow too
+  const customLabel = section && personal.sectionLabels[section]?.trim();
+  const finalEyebrow = customLabel ? customLabel.toUpperCase() : eyebrow;
+
   return (
     <div className="section-intro">
       <div className="section-intro-text">
-        <span className="eyebrow">{eyebrow}</span>
-        <h1>{title}</h1>
+        <span className="eyebrow">{finalEyebrow}</span>
+        <h1>{finalTitle}</h1>
       </div>
       <div className="section-intro-actions">
         {right}

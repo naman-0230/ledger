@@ -1,28 +1,35 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Archive,
   Bell,
   ChevronRight,
   Download,
+  Feather,
+  Hash,
   Menu,
   Moon,
   Settings2,
   Sun,
   Upload,
 } from "lucide-react";
+import Link from "next/link";
 import type { ChangeEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   HabitCheckin,
   HubItem,
+  Notification,
   ParsedQuickAdd,
   SectionKey,
   View,
 } from "@/lib/types";
 import { moreItems, navItems, sectionConfigs } from "@/lib/sections";
 import { BACKUP_REMINDER_DAYS } from "@/lib/constants";
-import { lsGet, lsSet, todayISO } from "@/lib/utils";
+import { habitStreak, lsGet, lsSet, todayISO } from "@/lib/utils";
+import { personal } from "@/lib/personal";
+import { ANIM, crossedMilestone, fireConfetti } from "@/lib/animations";
 
 // Views
 import HomeView from "./components/views/HomeView";
@@ -37,7 +44,7 @@ import MusicView from "./components/views/MusicView";
 import GenericView from "./components/views/GenericView";
 import ArchiveView from "./components/views/ArchiveView";
 
-// Modals (all 22)
+// Modals
 import TaskModal from "./components/modals/TaskModal";
 import HabitModal from "./components/modals/HabitModal";
 import GoalModal from "./components/modals/GoalModal";
@@ -62,9 +69,13 @@ import PersonModal from "./components/modals/PersonModal";
 import GenericModal from "./components/modals/GenericModal";
 
 // Shared
+import BulkBar from "./components/shared/BulkBar";
 import ImportConfirm from "./components/shared/ImportConfirm";
+import NotificationPanel from "./components/shared/NotificationPanel";
+import ReminderWatcher from "./components/shared/ReminderWatcher";
 import SearchPalette from "./components/shared/SearchPalette";
 import Toast, { type ToastKind } from "./components/shared/Toast";
+import { useBulkSelect } from "./components/shared/useBulkSelect";
 
 const LS_THEME_KEY = "daybook-theme";
 const LS_LAST_EXPORT_KEY = "daybook-last-export";
@@ -87,9 +98,17 @@ export default function LifeHub() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [dark, setDark] = useState(false);
   const [toast, setToast] = useState<{ message: string; kind: ToastKind } | null>(null);
-  const [importing, setImporting] = useState<{ file: File; parsed: { items: unknown[]; checkins: unknown[] } } | null>(null);
+  const [importing, setImporting] = useState<{
+    file: File;
+    parsed: { items: unknown[]; checkins: unknown[] };
+  } | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [recentlyCreated, setRecentlyCreated] = useState<Set<number>>(new Set());
   const importInputRef = useRef<HTMLInputElement>(null);
+  const previousStreaks = useRef<Map<number, number>>(new Map());
+  const bulk = useBulkSelect();
 
   // ─── DATA LOADING ──────────────────────────
 
@@ -115,9 +134,27 @@ export default function LifeHub() {
     }
   }, []);
 
+  const loadNotifications = useCallback(async () => {
+    try {
+      const res = await fetch("/api/notifications", { cache: "no-store" });
+      const data = await res.json();
+      setNotifications(data.notifications ?? []);
+    } catch {
+      // silent
+    }
+  }, []);
+
+  // Rollover + refresh + notifications on mount
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    async function boot() {
+      try {
+        await fetch("/api/items/rollover", { method: "POST" });
+      } catch {}
+      await refresh();
+      await loadNotifications();
+    }
+    void boot();
+  }, [refresh, loadNotifications]);
 
   // ─── THEME ──────────────────────────
 
@@ -139,7 +176,57 @@ export default function LifeHub() {
     const savedDate = new Date(saved);
     if (Number.isNaN(savedDate.valueOf())) return null;
     return Math.floor((Date.now() - savedDate.valueOf()) / 86_400_000);
-  }, [items.length, checkins.length]); // recompute after any save
+  }, [items.length, checkins.length]);
+
+  // ─── STREAK CELEBRATION WATCHER ──────────────────────────
+
+  useEffect(() => {
+    for (const [habitId, beforeStreak] of previousStreaks.current.entries()) {
+      const newStreak = habitStreak(habitId, checkins);
+      const milestone = crossedMilestone(beforeStreak, newStreak);
+      if (milestone) {
+        const habit = items.find((i) => i.id === habitId);
+        const habitName = habit?.title ?? "your habit";
+        fireConfetti(null);
+        setToast({
+          message: `🎉 ${milestone}-day streak on "${habitName}"! Keep going.`,
+          kind: "success",
+        });
+      }
+      previousStreaks.current.delete(habitId);
+    }
+  }, [checkins, items]);
+
+  // ─── NEW ENTRY HIGHLIGHT ──────────────────────────
+
+  useEffect(() => {
+    if (recentlyCreated.size === 0) return;
+    const timers: number[] = [];
+
+    for (const id of recentlyCreated) {
+      const timer = window.setTimeout(() => {
+        const els = document.querySelectorAll<HTMLElement>(`[data-item-id="${id}"]`);
+        els.forEach((el) => {
+          el.classList.add("is-new-entry");
+          window.setTimeout(() => el.classList.remove("is-new-entry"), 2000);
+        });
+      }, 100);
+      timers.push(timer);
+    }
+
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [recentlyCreated]);
+
+  function markAsNew(id: number) {
+    setRecentlyCreated((prev) => new Set([...prev, id]));
+    window.setTimeout(() => {
+      setRecentlyCreated((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }, 2500);
+  }
 
   // ─── ACTIONS ──────────────────────────
 
@@ -152,6 +239,7 @@ export default function LifeHub() {
       });
       if (!res.ok) throw new Error();
       await refresh();
+      await loadNotifications();
     } catch {
       setToast({ message: "That change didn't save. Please try again.", kind: "error" });
     }
@@ -163,12 +251,16 @@ export default function LifeHub() {
       if (!res.ok) throw new Error();
       setToast({ message: "Moved safely to your archive.", kind: "success" });
       await refresh();
+      await loadNotifications();
     } catch {
       setToast({ message: "That entry couldn't be archived.", kind: "error" });
     }
   }
 
   async function toggleCheckin(habitId: number) {
+    // Capture streak BEFORE so we can detect milestone crossings after refresh
+    const beforeStreak = habitStreak(habitId, checkins);
+    previousStreaks.current.set(habitId, beforeStreak);
     try {
       const res = await fetch("/api/checkins", {
         method: "POST",
@@ -183,12 +275,11 @@ export default function LifeHub() {
   }
 
   async function moveToMediaLog(item: HubItem) {
-    // Copy the wishlist item into media log, then archive the original
     try {
       const details = item.details as { mediaType?: string; rating?: number };
       const mediaType = details.mediaType || "movie";
 
-      await fetch("/api/items", {
+      const created = await fetch("/api/items", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -206,6 +297,11 @@ export default function LifeHub() {
         }),
       });
 
+      if (created.ok) {
+        const data = await created.json();
+        if (data.item?.id) markAsNew(data.item.id);
+      }
+
       await fetch(`/api/items/${item.id}`, { method: "DELETE" });
       setToast({ message: `${item.title} moved to your media log.`, kind: "success" });
       await refresh();
@@ -216,7 +312,7 @@ export default function LifeHub() {
 
   async function quickAdd(parsed: ParsedQuickAdd) {
     try {
-      await fetch("/api/items", {
+      const res = await fetch("/api/items", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -229,13 +325,107 @@ export default function LifeHub() {
           isPinned: parsed.isPinned,
         }),
       });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.item?.id) markAsNew(data.item.id);
+      }
       setToast({
         message: `Added to ${sectionConfigs[parsed.section].label}.`,
         kind: "success",
       });
       await refresh();
+      await loadNotifications();
     } catch {
       setToast({ message: "Couldn't quick-add that.", kind: "error" });
+    }
+  }
+
+  // ─── BULK ACTIONS ──────────────────────────
+
+  async function bulkArchive() {
+    try {
+      const res = await fetch("/api/items/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: bulk.ids, action: "archive" }),
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setToast({ message: `Archived ${data.affected} items.`, kind: "success" });
+      bulk.clear();
+      await refresh();
+      await loadNotifications();
+    } catch {
+      setToast({ message: "Bulk archive failed.", kind: "error" });
+    }
+  }
+
+  async function bulkPin() {
+    try {
+      const res = await fetch("/api/items/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: bulk.ids, action: "pin" }),
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setToast({ message: `Pinned ${data.affected} items.`, kind: "success" });
+      bulk.clear();
+      await refresh();
+    } catch {
+      setToast({ message: "Bulk pin failed.", kind: "error" });
+    }
+  }
+
+  async function bulkTag(tag: string) {
+    try {
+      const res = await fetch("/api/items/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: bulk.ids, action: "tag", tag }),
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setToast({ message: `Tagged ${data.affected} items with #${tag}.`, kind: "success" });
+      bulk.clear();
+      await refresh();
+    } catch {
+      setToast({ message: "Bulk tag failed.", kind: "error" });
+    }
+  }
+
+  async function bulkRestore() {
+    try {
+      const res = await fetch("/api/items/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: bulk.ids, action: "restore" }),
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setToast({ message: `Restored ${data.affected} items.`, kind: "success" });
+      bulk.clear();
+      await refresh();
+    } catch {
+      setToast({ message: "Bulk restore failed.", kind: "error" });
+    }
+  }
+
+  async function bulkDelete() {
+    if (!confirm("Delete these items forever? This can't be undone.")) return;
+    try {
+      const res = await fetch("/api/items/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: bulk.ids, action: "delete" }),
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setToast({ message: `Permanently deleted ${data.affected} items.`, kind: "success" });
+      bulk.clear();
+      await refresh();
+    } catch {
+      setToast({ message: "Delete failed.", kind: "error" });
     }
   }
 
@@ -266,7 +456,11 @@ export default function LifeHub() {
     if (!file) return;
     try {
       const text = await file.text();
-      const parsed = JSON.parse(text) as { format?: string; items?: unknown[]; checkins?: unknown[] };
+      const parsed = JSON.parse(text) as {
+        format?: string;
+        items?: unknown[];
+        checkins?: unknown[];
+      };
       if (parsed.format !== "life-hub-backup" || !parsed.items || !parsed.checkins) {
         throw new Error("bad-format");
       }
@@ -289,8 +483,11 @@ export default function LifeHub() {
       const data = await res.json();
       setImporting(null);
       await refresh();
+      await loadNotifications();
+      const dupeInfo =
+        data.skippedDuplicates > 0 ? ` (${data.skippedDuplicates} duplicates skipped)` : "";
       setToast({
-        message: `Restored ${data.restoredItems} items + ${data.restoredCheckins} check-ins.`,
+        message: `Restored ${data.restoredItems} items + ${data.restoredCheckins} check-ins${dupeInfo}.`,
         kind: "success",
       });
     } catch {
@@ -302,7 +499,6 @@ export default function LifeHub() {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      // Ignore when typing
       const t = event.target as HTMLElement;
       if (["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) || t.isContentEditable) return;
 
@@ -347,10 +543,13 @@ export default function LifeHub() {
     setModal(null);
   }
 
+  const habits = useMemo(
+    () => items.filter((i) => i.section === "plan" && i.type === "habit"),
+    [items],
+  );
+
   const viewItems =
-    view === "archive"
-      ? archivedItems
-      : items.filter((i) => i.section === view);
+    view === "archive" ? archivedItems : items.filter((i) => i.section === view);
 
   const config = view !== "home" && view !== "archive" ? sectionConfigs[view] : null;
 
@@ -370,6 +569,7 @@ export default function LifeHub() {
         <nav>
           {navItems.map((item) => {
             const Icon = item.icon;
+            const displayLabel = personal.sectionLabels[item.id]?.trim() || item.label;
             return (
               <button
                 key={item.id}
@@ -377,10 +577,22 @@ export default function LifeHub() {
                 className={view === item.id ? "nav-active" : ""}
               >
                 <Icon size={17} />
-                <span>{item.label}</span>
+                <span>{displayLabel}</span>
               </button>
             );
           })}
+
+          <Link href="/tags" className="sidebar-link-item">
+            <Hash size={17} />
+            <span>Tags</span>
+          </Link>
+
+          {personal.manifesto.showInNav && (
+            <Link href="/manifesto" className="sidebar-link-item">
+              <Feather size={17} />
+              <span>Manifesto</span>
+            </Link>
+          )}
 
           <div className="nav-divider" />
 
@@ -397,15 +609,18 @@ export default function LifeHub() {
               <div className="more-popover">
                 <p>More spaces</p>
                 <div className="more-grid">
-                  {moreItems.map((item) => (
-                    <button
-                      key={item.id}
-                      onClick={() => selectView(item.id)}
-                      className={view === item.id ? "selected" : ""}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
+                  {moreItems.map((item) => {
+                    const displayLabel = personal.sectionLabels[item.id]?.trim() || item.label;
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => selectView(item.id)}
+                        className={view === item.id ? "selected" : ""}
+                      >
+                        {displayLabel}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -425,10 +640,22 @@ export default function LifeHub() {
             <span>{dark ? "Light mode" : "Dark mode"}</span>
           </button>
           <div className="profile-card">
-            <div className="profile-avatar">Y</div>
+            <div className="profile-avatar">
+              {personal.avatar.kind === "image" ? (
+                <img
+                  src={personal.avatar.value}
+                  alt={personal.name}
+                  className="profile-avatar-img"
+                />
+              ) : personal.avatar.kind === "emoji" ? (
+                personal.avatar.value
+              ) : (
+                personal.avatar.value.slice(0, 1).toUpperCase()
+              )}
+            </div>
             <div>
-              <b>Your daybook</b>
-              <span>Private space</span>
+              <b>{personal.name}</b>
+              <span>{personal.role}</span>
             </div>
             <Settings2 size={14} />
           </div>
@@ -446,7 +673,11 @@ export default function LifeHub() {
             {view !== "home" && (
               <>
                 <ChevronRight size={13} />
-                <b>{view === "archive" ? "Archive" : config?.label}</b>
+                <b>
+                  {view === "archive"
+                    ? "Archive"
+                    : personal.sectionLabels[view]?.trim() || config?.label}
+                </b>
               </>
             )}
           </div>
@@ -458,12 +689,35 @@ export default function LifeHub() {
                 else selectView(item.section as View);
               }}
             />
-            <button className="icon-button notification" aria-label="Notifications">
-              <Bell size={17} />
-              <i />
-            </button>
+            <div className="notif-wrap">
+              <button
+                className="icon-button notification"
+                aria-label="Notifications"
+                onClick={() => setNotifOpen(!notifOpen)}
+              >
+                <Bell size={17} />
+                {notifications.length > 0 && <i />}
+              </button>
+              {notifOpen && (
+                <NotificationPanel
+                  notifications={notifications}
+                  onClose={() => setNotifOpen(false)}
+                  onRefresh={loadNotifications}
+                />
+              )}
+            </div>
             <button className="top-avatar" aria-label="Profile">
-              Y
+              {personal.avatar.kind === "image" ? (
+                <img
+                  src={personal.avatar.value}
+                  alt={personal.name}
+                  className="top-avatar-img"
+                />
+              ) : personal.avatar.kind === "emoji" ? (
+                personal.avatar.value
+              ) : (
+                personal.avatar.value.slice(0, 1).toUpperCase()
+              )}
             </button>
           </div>
         </header>
@@ -480,116 +734,127 @@ export default function LifeHub() {
                 <span>Opening your daybook…</span>
               </div>
             ) : (
-              <>
-                {view === "home" && (
-                  <HomeView
-                    items={items}
-                    checkins={checkins}
-                    daysSinceExport={daysSinceExport}
-                    onQuickAdd={quickAdd}
-                    onAdd={openAdd}
-                    onPatch={patchItem}
-                    onArchive={archiveItem}
-                    onCheckin={toggleCheckin}
-                    onView={selectView}
-                    onExport={exportBackup}
-                  />
-                )}
-                {view === "plan" && (
-                  <PlanView
-                    items={viewItems}
-                    checkins={checkins}
-                    onAdd={(type) => openAdd("plan", type)}
-                    onPatch={patchItem}
-                    onArchive={archiveItem}
-                    onCheckin={toggleCheckin}
-                    onEdit={openEdit}
-                  />
-                )}
-                {view === "grow" && (
-                  <GrowView
-                    items={viewItems}
-                    onAdd={(type) => openAdd("grow", type)}
-                    onEdit={openEdit}
-                    onPatch={patchItem}
-                    onArchive={archiveItem}
-                  />
-                )}
-                {view === "finance" && (
-                  <FinanceView
-                    items={viewItems}
-                    onAdd={(type) => openAdd("finance", type)}
-                    onEdit={openEdit}
-                    onPatch={patchItem}
-                  />
-                )}
-                {view === "wishlist" && (
-                  <WishlistView
-                    items={viewItems}
-                    onAdd={(type) => openAdd("wishlist", type)}
-                    onEdit={openEdit}
-                    onPatch={patchItem}
-                    onMoveToMedia={moveToMediaLog}
-                  />
-                )}
-                {view === "travel" && (
-                  <TravelView
-                    items={viewItems}
-                    allItems={items}
-                    onAdd={(type) => openAdd("travel", type)}
-                    onAddTripExpense={(tripId) => openAdd("finance", "tripExpense", tripId)}
-                    onEdit={openEdit}
-                    onPatch={patchItem}
-                    onArchive={archiveItem}
-                  />
-                )}
-                {view === "hobbies" && (
-                  <HobbiesView
-                    items={viewItems}
-                    onAdd={(type) => openAdd("hobbies", type)}
-                    onEdit={openEdit}
-                    onPatch={patchItem}
-                  />
-                )}
-                {view === "reflection" && (
-                  <ReflectionView
-                    items={viewItems}
-                    onAdd={(type) => openAdd("reflection", type)}
-                    onEdit={openEdit}
-                  />
-                )}
-                {view === "music" && (
-                  <MusicView
-                    items={viewItems}
-                    onAdd={(type) => openAdd("music", type)}
-                    onEdit={openEdit}
-                  />
-                )}
-                {view === "archive" && <ArchiveView items={archivedItems} onPatch={patchItem} />}
-                {view !== "home" &&
-                  view !== "plan" &&
-                  view !== "grow" &&
-                  view !== "finance" &&
-                  view !== "wishlist" &&
-                  view !== "travel" &&
-                  view !== "hobbies" &&
-                  view !== "reflection" &&
-                  view !== "music" &&
-                  view !== "archive" && (
-                    <GenericView
-                      section={view as SectionKey}
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={view}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: ANIM.pageTransition, ease: "easeOut" }}
+                >
+                  {view === "home" && (
+                    <HomeView
+                      items={items}
+                      checkins={checkins}
+                      daysSinceExport={daysSinceExport}
+                      onQuickAdd={quickAdd}
+                      onAdd={openAdd}
+                      onPatch={patchItem}
+                      onArchive={archiveItem}
+                      onCheckin={toggleCheckin}
+                      onView={selectView}
+                      onExport={exportBackup}
+                    />
+                  )}
+                  {view === "plan" && (
+                    <PlanView
                       items={viewItems}
-                      onAdd={(type) => openAdd(view as SectionKey, type)}
+                      checkins={checkins}
+                      onAdd={(type) => openAdd("plan", type)}
+                      onPatch={patchItem}
+                      onArchive={archiveItem}
+                      onCheckin={toggleCheckin}
+                      onEdit={openEdit}
+                    />
+                  )}
+                  {view === "grow" && (
+                    <GrowView
+                      items={viewItems}
+                      onAdd={(type) => openAdd("grow", type)}
                       onEdit={openEdit}
                       onPatch={patchItem}
                       onArchive={archiveItem}
                     />
                   )}
-              </>
+                  {view === "finance" && (
+                    <FinanceView
+                      items={viewItems}
+                      onAdd={(type) => openAdd("finance", type)}
+                      onEdit={openEdit}
+                      onPatch={patchItem}
+                    />
+                  )}
+                  {view === "wishlist" && (
+                    <WishlistView
+                      items={viewItems}
+                      onAdd={(type) => openAdd("wishlist", type)}
+                      onEdit={openEdit}
+                      onPatch={patchItem}
+                      onMoveToMedia={moveToMediaLog}
+                    />
+                  )}
+                  {view === "travel" && (
+                    <TravelView
+                      items={viewItems}
+                      allItems={items}
+                      onAdd={(type) => openAdd("travel", type)}
+                      onAddTripExpense={(tripId) =>
+                        openAdd("finance", "tripExpense", tripId)
+                      }
+                      onEdit={openEdit}
+                      onPatch={patchItem}
+                      onArchive={archiveItem}
+                    />
+                  )}
+                  {view === "hobbies" && (
+                    <HobbiesView
+                      items={viewItems}
+                      onAdd={(type) => openAdd("hobbies", type)}
+                      onEdit={openEdit}
+                      onPatch={patchItem}
+                    />
+                  )}
+                  {view === "reflection" && (
+                    <ReflectionView
+                      items={viewItems}
+                      onAdd={(type) => openAdd("reflection", type)}
+                      onEdit={openEdit}
+                    />
+                  )}
+                  {view === "music" && (
+                    <MusicView
+                      items={viewItems}
+                      onAdd={(type) => openAdd("music", type)}
+                      onEdit={openEdit}
+                    />
+                  )}
+                  {view === "archive" && (
+                    <ArchiveView items={archivedItems} onPatch={patchItem} />
+                  )}
+                  {view !== "home" &&
+                    view !== "plan" &&
+                    view !== "grow" &&
+                    view !== "finance" &&
+                    view !== "wishlist" &&
+                    view !== "travel" &&
+                    view !== "hobbies" &&
+                    view !== "reflection" &&
+                    view !== "music" &&
+                    view !== "archive" && (
+                      <GenericView
+                        section={view as SectionKey}
+                        items={viewItems}
+                        onAdd={(type) => openAdd(view as SectionKey, type)}
+                        onEdit={openEdit}
+                        onPatch={patchItem}
+                        onArchive={archiveItem}
+                      />
+                    )}
+                </motion.div>
+              </AnimatePresence>
             )}
           </div>
 
-          {/* Backup strip */}
           <footer className="backup-strip">
             <div>
               <div className="backup-icon">💾</div>
@@ -598,7 +863,10 @@ export default function LifeHub() {
                 {daysSinceExport !== null && (
                   <em className={daysSinceExport >= BACKUP_REMINDER_DAYS ? "warn" : ""}>
                     {" "}
-                    Last export: {daysSinceExport === 0 ? "today" : `${daysSinceExport} day${daysSinceExport === 1 ? "" : "s"} ago`}
+                    Last export:{" "}
+                    {daysSinceExport === 0
+                      ? "today"
+                      : `${daysSinceExport} day${daysSinceExport === 1 ? "" : "s"} ago`}
                   </em>
                 )}
               </span>
@@ -635,6 +903,31 @@ export default function LifeHub() {
           onCancel={() => setImporting(null)}
         />
       )}
+
+      {/* Bulk action bar */}
+      <BulkBar
+        selectedCount={bulk.selectedCount}
+        onClear={bulk.clear}
+        onArchive={bulkArchive}
+        onPin={bulkPin}
+        onTag={bulkTag}
+        onRestore={bulkRestore}
+        onDelete={bulkDelete}
+        isArchiveView={view === "archive"}
+      />
+
+      {/* Habit reminders (invisible watcher) */}
+      <ReminderWatcher
+        habits={habits}
+        checkins={checkins}
+        onRemind={(habit) => {
+          const emoji = (habit.details as { emoji?: string })?.emoji ?? "🔔";
+          setToast({
+            message: `${emoji} Time for: ${habit.title}`,
+            kind: "info",
+          });
+        }}
+      />
 
       {/* Toast */}
       {toast && (
@@ -725,7 +1018,9 @@ function renderModal(
     case "knowledge":
       return <KnowledgeModal {...commonProps} />;
     case "transaction":
-      return <TransactionModal {...commonProps} presetType={modal.type as "income" | "expense"} />;
+      return (
+        <TransactionModal {...commonProps} presetType={modal.type as "income" | "expense"} />
+      );
     case "tripExpense":
       return (
         <TripExpenseModal

@@ -1,6 +1,8 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { Archive, CalendarDays, Check, Pin } from "lucide-react";
+import { useState } from "react";
 import type { HubItem } from "@/lib/types";
 import { dateDistance, displayDate, isComplete } from "@/lib/utils";
 
@@ -13,16 +15,27 @@ type Props = {
 export default function TaskRow({ item, onPatch, onArchive }: Props) {
   const done = isComplete(item);
   const dist = dateDistance(item.dueDate);
+  const [pulse, setPulse] = useState(false);
+
+  async function handleCheck() {
+    if (!done) {
+      setPulse(true);
+      window.setTimeout(() => setPulse(false), 500);
+    }
+    await onPatch(item.id, { status: done ? "active" : "done" });
+  }
 
   return (
     <div className={`task-row ${done ? "is-complete" : ""}`}>
-      <button
-        className="check-circle"
-        onClick={() => void onPatch(item.id, { status: done ? "active" : "done" })}
+      <motion.button
+        className={`check-circle ${pulse ? "pulse" : ""}`}
+        onClick={handleCheck}
         aria-label={done ? "Mark active" : "Mark complete"}
+        whileTap={{ scale: 0.85 }}
+        transition={{ duration: 0.1 }}
       >
         {done && <Check size={13} />}
-      </button>
+      </motion.button>
       <div className="task-main">
         <span>{item.title}</span>
         {item.note && <small>{item.note}</small>}

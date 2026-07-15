@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Pin, Plus, TrendingUp } from "lucide-react";
+import Link from "next/link";
 import type { HabitCheckin, HubItem } from "@/lib/types";
 import { habitCheckedToday, habitStreak, isComplete, todayISO } from "@/lib/utils";
 import AddButton from "../shared/AddButton";
@@ -83,49 +84,19 @@ export default function PlanView({ items, checkins, onAdd, onPatch, onArchive, o
         </section>
 
         {/* Habits with heatmap */}
+        {/* Habits with heatmap - grouped by time of day */}
         <section className="section-card">
           <div className="section-card-head">
             <h3>Daily habits</h3>
             <AddButton section="plan" onClick={() => onAdd("habit")} compact />
           </div>
           {habits.length ? (
-            <div className="habit-cards">
-              {habits.map((item) => {
-                const checked = habitCheckedToday(item.id, checkins);
-                const emoji = (item.details as { emoji?: string })?.emoji ?? "•";
-                const streak = habitStreak(item.id, checkins);
-                return (
-                  <article key={item.id} className={`habit-card ${checked ? "checked" : ""}`}>
-                    <div className="habit-card-top">
-                      <button
-                        className="habit-check"
-                        onClick={() => void onCheckin(item.id)}
-                        aria-label={checked ? "Uncheck" : "Check in"}
-                      >
-                        {checked && <Check size={14} />}
-                      </button>
-                      <div className="habit-card-body">
-                        <strong>
-                          <span className="habit-emoji-inline">{emoji}</span>
-                          {item.title}
-                        </strong>
-                        <span>
-                          <TrendingUp size={13} /> {streak} day streak
-                        </span>
-                      </div>
-                      <button
-                        className={`row-icon ${item.isPinned ? "active" : ""}`}
-                        onClick={() => void onPatch(item.id, { isPinned: !item.isPinned })}
-                        aria-label="Pin"
-                      >
-                        <Pin size={14} />
-                      </button>
-                    </div>
-                    <HabitHeatmap habitId={item.id} checkins={checkins} days={30} />
-                  </article>
-                );
-              })}
-            </div>
+            <HabitGroups
+              habits={habits}
+              checkins={checkins}
+              onCheckin={onCheckin}
+              onPatch={onPatch}
+            />
           ) : (
             <EmptyState
               title="Build one tiny ritual."
@@ -150,13 +121,13 @@ export default function PlanView({ items, checkins, onAdd, onPatch, onArchive, o
                 const milestoneCount = details.milestones?.length ?? 0;
                 const milestonesDone = details.milestones?.filter((m) => m.done).length ?? 0;
                 return (
-                  <article key={goal.id} className="goal-card" onClick={() => onEdit(goal)}>
+                  <Link key={goal.id} href={`/item/${goal.id}`} className="goal-card">
                     <div>
                       <StatusPill tone="dark">{goal.status}</StatusPill>
                       <button
                         className={`row-icon ${goal.isPinned ? "active" : ""}`}
                         onClick={(e) => {
-                          e.stopPropagation();
+                          e.preventDefault();
                           void onPatch(goal.id, { isPinned: !goal.isPinned });
                         }}
                         aria-label="Pin"
@@ -174,7 +145,7 @@ export default function PlanView({ items, checkins, onAdd, onPatch, onArchive, o
                     <div className="goal-progress-wrap">
                       <ProgressBar value={progress} showLabel />
                     </div>
-                  </article>
+                  </Link>
                 );
               })}
             </div>
@@ -190,4 +161,90 @@ export default function PlanView({ items, checkins, onAdd, onPatch, onArchive, o
       </div>
     </>
   );
+
+  function HabitGroups({
+    habits,
+    checkins,
+    onCheckin,
+    onPatch,
+  }: {
+    habits: HubItem[];
+    checkins: HabitCheckin[];
+    onCheckin: (id: number) => Promise<void>;
+    onPatch: (id: number, patch: Partial<HubItem>) => Promise<void>;
+  }) {
+    const order = ["morning", "afternoon", "evening", "anytime"] as const;
+    const labels: Record<string, string> = {
+      morning: "☀️ Morning",
+      afternoon: "🌤️ Afternoon",
+      evening: "🌙 Evening",
+      anytime: "· Anytime",
+    };
+
+    const grouped = new Map<string, HubItem[]>();
+    for (const key of order) grouped.set(key, []);
+
+    for (const habit of habits) {
+      const tod = (habit.details as { timeOfDay?: string })?.timeOfDay ?? "anytime";
+      if (grouped.has(tod)) grouped.get(tod)!.push(habit);
+      else grouped.get("anytime")!.push(habit);
+    }
+
+    return (
+      <div className="habit-groups">
+        {order.map((tod) => {
+          const list = grouped.get(tod) ?? [];
+          if (list.length === 0) return null;
+          return (
+            <div key={tod} className="habit-group">
+              <div className="habit-group-head">{labels[tod]}</div>
+              <div className="habit-cards">
+                {list.map((item) => {
+                  const checked = habitCheckedToday(item.id, checkins);
+                  const emoji = (item.details as { emoji?: string })?.emoji ?? "•";
+                  const streak = habitStreak(item.id, checkins);
+                  const reminderTime = (item.details as { reminderTime?: string })?.reminderTime;
+                  return (
+                    <article
+                      key={item.id}
+                      className={`habit-card ${checked ? "checked" : ""} ${[7, 14, 30, 60, 100, 200, 365].includes(streak) && checked ? "milestone" : ""
+                        }`}
+                    >
+                      <div className="habit-card-top">
+                        <button
+                          className="habit-check"
+                          onClick={() => void onCheckin(item.id)}
+                          aria-label={checked ? "Uncheck" : "Check in"}
+                        >
+                          {checked && <Check size={14} />}
+                        </button>
+                        <div className="habit-card-body">
+                          <strong>
+                            <span className="habit-emoji-inline">{emoji}</span>
+                            {item.title}
+                            {reminderTime && <em className="habit-time-chip">{reminderTime}</em>}
+                          </strong>
+                          <span>
+                            <TrendingUp size={13} /> {streak} day streak
+                          </span>
+                        </div>
+                        <button
+                          className={`row-icon ${item.isPinned ? "active" : ""}`}
+                          onClick={() => void onPatch(item.id, { isPinned: !item.isPinned })}
+                          aria-label="Pin"
+                        >
+                          <Pin size={14} />
+                        </button>
+                      </div>
+                      <HabitHeatmap habitId={item.id} checkins={checkins} days={30} />
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
 }

@@ -1,5 +1,11 @@
 "use client";
-
+import WeeklyDigestTile from "../home/WeeklyDigestTile";
+import { personal, parseHeadline, personalizedGreeting } from "@/lib/personal";
+import AnniversariesTile from "../home/AnniversariesTile";
+import FocusCard from "../home/FocusCard";
+import RitualsTile from "../home/RitualsTile";
+import ManifestoTile from "../home/ManifestoTile";
+import AnimatedNumber from "../shared/AnimatedNumber";
 import {
   ArrowUpRight,
   BarChart3,
@@ -16,6 +22,8 @@ import {
   Sparkles,
   TrendingUp,
 } from "lucide-react";
+
+import Link from "next/link";
 import type { HabitCheckin, HubItem, ParsedQuickAdd, SectionKey, View } from "@/lib/types";
 import { sectionConfigs } from "@/lib/sections";
 import {
@@ -93,12 +101,14 @@ export default function HomeView({
       <div className="home-quickadd-wrap">
         <QuickAdd onSubmit={onQuickAdd} />
       </div>
-
+      <RitualsTile />
+      <WeeklyDigestTile items={items} checkins={checkins} />
+      <ManifestoTile />
       {/* Welcome header */}
       <div className="home-welcome">
         <div>
           <span className="eyebrow">
-            {weekday} · {longDate}
+            {personalizedGreeting()}
             {daysSinceExport !== null && (
               <em className={backupWarn ? "backup-note warn" : "backup-note"}>
                 <PackageCheck size={11} />
@@ -109,11 +119,13 @@ export default function HomeView({
             )}
           </span>
           <h1>
-            A quieter place for
-            <br />
-            <i>your whole life.</i>
+            {parseHeadline(personal.homeHeadline).map((part, i) => {
+              if (part.newline) return <br key={i} />;
+              if (part.italic) return <i key={i}>{part.text}</i>;
+              return <span key={i}>{part.text}</span>;
+            })}
           </h1>
-          <p>See what matters, then leave the rest for later.</p>
+          <p>{personal.homeSubtitle}</p>
         </div>
         <div className="welcome-orb">
           <span>01</span>
@@ -187,28 +199,7 @@ export default function HomeView({
         </section>
 
         {/* Focus card */}
-        <section className="focus-card">
-          <div className="focus-top">
-            <span>YOUR FOCUS</span>
-            <MoreHorizontal size={18} />
-          </div>
-          <div className="focus-curve" />
-          <p>
-            Build a system
-            <br />
-            that gives you
-            <br />
-            <i>more room to live.</i>
-          </p>
-          <div className="focus-bottom">
-            <span>
-              <Sparkles size={14} /> personal operating system
-            </span>
-            <button onClick={() => onAdd("plan", "goal")}>
-              <Plus size={16} />
-            </button>
-          </div>
-        </section>
+        <FocusCard onNewGoal={() => onAdd("plan", "goal")} />
 
         {/* News mini */}
         <section className="news-card card-shell">
@@ -224,13 +215,7 @@ export default function HomeView({
           {news.length ? (
             <div className="headline-list">
               {news.map((item, index) => (
-                <a
-                  key={item.id}
-                  href={typeof item.details.link === "string" ? item.details.link : undefined}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="headline"
-                >
+                <Link key={item.id} href={`/item/${item.id}`} className="headline">
                   <b>0{index + 1}</b>
                   <span>
                     {item.title}
@@ -241,7 +226,7 @@ export default function HomeView({
                   ) : (
                     <ChevronRight size={14} />
                   )}
-                </a>
+                </Link>
               ))}
             </div>
           ) : (
@@ -261,7 +246,10 @@ export default function HomeView({
             <BarChart3 size={17} />
           </div>
           <p>
-            {formatMoney(currentMonth.income.toFixed(2))}
+            <AnimatedNumber
+              value={currentMonth.income}
+              format={(n) => formatMoney(n.toFixed(2)) ?? "$0"}
+            />
             <small>earned this month</small>
           </p>
           <div className="ledger-bars">
@@ -349,7 +337,7 @@ export default function HomeView({
           {upcoming.length ? (
             <div className="upcoming-list">
               {upcoming.map((item) => (
-                <button key={item.id} onClick={() => onView(item.section as View)}>
+                <Link key={item.id} href={`/item/${item.id}`} className="upcoming-link">
                   <span className="date-tile">
                     <b>{displayDate(item.dueDate, { day: "2-digit" })}</b>
                     <small>{displayDate(item.dueDate, { month: "short" })}</small>
@@ -357,11 +345,11 @@ export default function HomeView({
                   <span>
                     <strong>{item.title}</strong>
                     <small>
-                      {titleCase(item.section)} · {item.type}
+                      {personal.sectionLabels[item.section]?.trim() || titleCase(item.section)} · {item.type}
                     </small>
                   </span>
                   <ChevronRight size={15} />
-                </button>
+                </Link>
               ))}
             </div>
           ) : (
@@ -384,16 +372,16 @@ export default function HomeView({
           {pinned.length ? (
             <div className="pin-list">
               {pinned.map((item) => (
-                <button key={item.id} onClick={() => onView(item.section as View)}>
+                <Link key={item.id} href={`/item/${item.id}`} className="pin-link">
                   <span className="pin-dot" />
                   <span>
                     <strong>{item.title}</strong>
                     <small>
-                      {titleCase(item.section)} · {item.note || item.type}
+                      {personal.sectionLabels[item.section]?.trim() || titleCase(item.section)} · {item.type}
                     </small>
                   </span>
                   <ChevronRight size={14} />
-                </button>
+                </Link>
               ))}
             </div>
           ) : (
@@ -403,6 +391,8 @@ export default function HomeView({
             />
           )}
         </section>
+
+        <AnniversariesTile />
       </div>
 
       {/* Backup reminder banner */}

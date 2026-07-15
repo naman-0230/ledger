@@ -1,6 +1,7 @@
 "use client";
 
 import { Calendar, ChevronRight } from "lucide-react";
+import Link from "next/link";
 import type { HubItem } from "@/lib/types";
 import { MOOD_OPTIONS, REFLECTION_PROMPTS } from "@/lib/constants";
 import { displayDate } from "@/lib/utils";
@@ -64,7 +65,7 @@ export default function ReflectionView({ items, onAdd, onEdit }: Props) {
               const preview = (d.wentWell || d.drained || d.carryForward || "").slice(0, 140);
 
               return (
-                <article key={r.id} onClick={() => onEdit(r)} className="reflection-entry">
+                <Link key={r.id} href={`/item/${r.id}`} className="reflection-entry">
                   <div className="reflection-date">
                     <Calendar size={13} />
                     <span>{displayDate(r.createdAt.slice(0, 10), { month: "long", day: "numeric", year: "numeric" })}</span>
@@ -86,7 +87,7 @@ export default function ReflectionView({ items, onAdd, onEdit }: Props) {
                     </div>
                   </div>
                   <ChevronRight size={14} className="reflection-chev" />
-                </article>
+                </Link>
               );
             })}
           </div>

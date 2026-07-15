@@ -1,6 +1,6 @@
 import { db } from "@/db";
 import { habitCheckins, hubItems } from "@/db/schema";
-import { asc } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +19,7 @@ type ImportedItem = {
   dueDate?: unknown;
   isPinned?: unknown;
   isArchived?: unknown;
+  createdAt?: unknown;
 };
 
 type ImportedCheckin = { habitId?: unknown; checkedDate?: unknown };
@@ -67,11 +68,21 @@ export async function POST(request: NextRequest) {
 
     let restoredItems = 0;
     let restoredCheckins = 0;
+    let skippedDuplicates = 0;
 
     await db.transaction(async (tx) => {
       if (mode === "replace") {
         await tx.delete(habitCheckins);
         await tx.delete(hubItems);
+      }
+
+      // For merge mode, build a set of existing "signatures" (title+section+createdAt-day) to dedupe against
+      let existingSignatures: Set<string> = new Set();
+      if (mode === "merge") {
+        const existing = await tx.select().from(hubItems);
+        existingSignatures = new Set(
+          existing.map((i) => `${i.section}|${i.title.toLowerCase()}|${i.createdAt.toISOString().slice(0, 10)}`),
+        );
       }
 
       const idMap = new Map<number, number>();
@@ -80,6 +91,17 @@ export async function POST(request: NextRequest) {
         const title = typeof raw.title === "string" ? raw.title.trim().slice(0, 240) : "";
         const section = typeof raw.section === "string" ? raw.section.trim().slice(0, 40) : "";
         if (!title || !section) continue;
+
+        // Dedupe in merge mode
+        if (mode === "merge") {
+          const createdAtDay = typeof raw.createdAt === "string" ? raw.createdAt.slice(0, 10) : "";
+          const sig = `${section}|${title.toLowerCase()}|${createdAtDay}`;
+          if (existingSignatures.has(sig)) {
+            skippedDuplicates += 1;
+            continue;
+          }
+          existingSignatures.add(sig);
+        }
 
         const [created] = await tx
           .insert(hubItems)
@@ -107,6 +129,9 @@ export async function POST(request: NextRequest) {
                 : null,
             isPinned: raw.isPinned === true,
             isArchived: raw.isArchived === true,
+            attachments: Array.isArray((raw as { attachments?: unknown[] }).attachments)
+              ? ((raw as { attachments: unknown[] }).attachments as never)
+              : [],
           })
           .returning({ id: hubItems.id });
 
@@ -121,13 +146,27 @@ export async function POST(request: NextRequest) {
             ? raw.checkedDate
             : null;
         if (newHabitId && date) {
+          // For merge mode, avoid duplicate checkins
+          if (mode === "merge") {
+            const existing = await tx
+              .select({ id: habitCheckins.id })
+              .from(habitCheckins)
+              .where(and(eq(habitCheckins.habitId, newHabitId), eq(habitCheckins.checkedDate, date)));
+            if (existing.length > 0) continue;
+          }
           await tx.insert(habitCheckins).values({ habitId: newHabitId, checkedDate: date });
           restoredCheckins += 1;
         }
       }
     });
 
-    return Response.json({ ok: true, mode, restoredItems, restoredCheckins });
+    return Response.json({
+      ok: true,
+      mode,
+      restoredItems,
+      restoredCheckins,
+      skippedDuplicates,
+    });
   } catch {
     return Response.json({ error: "Could not restore this backup." }, { status: 400 });
   }
