@@ -1,0 +1,103 @@
+"use client";
+
+import { useState } from "react";
+import type { HubItem } from "@/lib/types";
+import { HABIT_EMOJI_PRESETS } from "@/lib/constants";
+import Button from "../shared/Button";
+import Dropdown from "../shared/Dropdown";
+import ModalShell from "./ModalShell";
+import { useSaveItem } from "./useSaveItem";
+
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+  existing?: HubItem | null;
+};
+
+const FREQUENCIES = [
+  { value: "daily", label: "Every day", hint: "Sun through Sat" },
+  { value: "weekdays", label: "Weekdays", hint: "Mon-Fri" },
+  { value: "weekends", label: "Weekends", hint: "Sat-Sun" },
+];
+
+export default function HabitModal({ open, onClose, onSaved, existing }: Props) {
+  const details = (existing?.details ?? {}) as { emoji?: string; frequency?: string };
+  const [title, setTitle] = useState(existing?.title ?? "");
+  const [emoji, setEmoji] = useState(details.emoji ?? "🌱");
+  const [frequency, setFrequency] = useState(details.frequency ?? "daily");
+  const [note, setNote] = useState(existing?.note ?? "");
+  const [pinned, setPinned] = useState(existing?.isPinned ?? false);
+  const { save, saving, error } = useSaveItem(existing ?? null, onSaved);
+
+  async function handle(e: React.FormEvent) {
+    e.preventDefault();
+    if (!title.trim()) return;
+    const ok = await save({
+      section: "plan",
+      type: "habit",
+      title,
+      note: note.trim() || null,
+      status: existing?.status ?? "active",
+      isPinned: pinned,
+      details: { emoji, frequency },
+    });
+    if (ok) onClose();
+  }
+
+  return (
+    <ModalShell
+      open={open}
+      onClose={onClose}
+      eyebrow={existing ? "Edit ritual" : "New ritual"}
+      title="Build a small daily ritual"
+      tone="ink"
+      footer={
+        <>
+          <Button variant="soft" type="button" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" onClick={handle} disabled={saving || !title.trim()}>
+            {saving ? "Saving…" : existing ? "Save changes" : "Add ritual"}
+          </Button>
+        </>
+      }
+    >
+      <form onSubmit={handle} className="modal-form">
+        <div className="emoji-row">
+          {HABIT_EMOJI_PRESETS.map((e) => (
+            <button
+              key={e}
+              type="button"
+              className={`emoji-chip ${emoji === e ? "is-selected" : ""}`}
+              onClick={() => setEmoji(e)}
+              aria-label={`Icon ${e}`}
+            >
+              {e}
+            </button>
+          ))}
+        </div>
+
+        <label className="field full">
+          <span>What's the habit?</span>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Drink water" autoFocus />
+        </label>
+
+        <label className="field full">
+          <span>Frequency</span>
+          <Dropdown options={FREQUENCIES} value={frequency} onChange={setFrequency} fullWidth />
+        </label>
+
+        <label className="field full">
+          <span>Why does this matter to you? (optional)</span>
+          <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="A gentle reminder for future you." />
+        </label>
+
+        <label className="pin-line">
+          <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />
+          Pin to Home
+        </label>
+
+        {error && <p className="modal-error">{error}</p>}
+      </form>
+    </ModalShell>
+  );
+}
