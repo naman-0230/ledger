@@ -164,12 +164,12 @@ export const navItems: Array<{ id: View; label: string; icon: typeof Home }> = [
   { id: "wishlist", label: "Wishlist", icon: ShoppingBag },
   { id: "travel", label: "Travel", icon: Compass },
   { id: "music", label: "Music", icon: Music },
+  { id: "news", label: "News", icon: ReceiptText },
 ];
 
 export const moreItems: Array<{ id: View; label: string }> = [
   { id: "hobbies", label: "Hobbies" },
   { id: "guides", label: "Guides" },
-  { id: "news", label: "News" },
   { id: "people", label: "People" },
   { id: "vault", label: "Vault" },
   { id: "homecare", label: "Home" },

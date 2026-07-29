@@ -10,7 +10,7 @@ import {
   Upload,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { HubItem } from "@/lib/types";
 import { dateDistance, displayDate, formatMoney } from "@/lib/utils";
 import AnimatedNumber from "../shared/AnimatedNumber";
@@ -30,7 +30,26 @@ type Props = {
 };
 
 export default function FinanceView({ items, onAdd, onEdit, onPatch }: Props) {
-  const [tab, setTab] = useState<FinanceTab>("ledger");
+  const [tab, setTab] = useState<FinanceTab>(() => {
+  if (typeof window === "undefined") return "ledger";
+  const hash = window.location.hash.replace("#", "");
+  if (hash === "subscriptions" || hash === "owed" || hash === "investing" || hash === "charts") {
+    return hash as FinanceTab;
+  }
+  return "ledger";
+});
+
+// Watch for hash changes (when user clicks a notification while already in Finance)
+useEffect(() => {
+  function onHashChange() {
+    const hash = window.location.hash.replace("#", "");
+    if (hash === "subscriptions" || hash === "owed" || hash === "investing" || hash === "charts") {
+      setTab(hash as FinanceTab);
+    }
+  }
+  window.addEventListener("hashchange", onHashChange);
+  return () => window.removeEventListener("hashchange", onHashChange);
+}, []);
   const [csvOpen, setCsvOpen] = useState(false);
 
   const transactions = items.filter(

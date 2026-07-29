@@ -91,9 +91,21 @@ export default function ItemDetail({ item: initialItem, relatedItems }: Props) {
     <main className="detail-shell">
       <div className={`detail-hero tone-${config?.tone ?? "ink"}-soft`}>
         <div className="detail-hero-inner">
-          <Link href="/" className="detail-back">
+          <button
+            type="button"
+            className="detail-back"
+            onClick={() => {
+              // Try to use browser history first — brings user back to their scroll position + view
+              if (window.history.length > 1) {
+                window.history.back();
+              } else {
+                // Fallback if user opened this page directly (no history to go back to)
+                window.location.href = "/";
+              }
+            }}
+          >
             <ArrowLeft size={15} /> Back to hub
-          </Link>
+          </button>
 
           <div className="detail-eyebrow">
             {Icon && <Icon size={13} />}

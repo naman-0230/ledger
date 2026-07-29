@@ -2,10 +2,10 @@
 
 export const personal = {
   // Your name
-  name: "Your name",
+  name: "Naman",
 
   // Avatar
- avatar: { kind: "letter", value: "Y" } as {
+ avatar: { kind: "letter", value: "N" } as {
   kind: "letter" | "emoji" | "image";
   value: string;
 },

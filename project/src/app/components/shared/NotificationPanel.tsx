@@ -41,6 +41,16 @@ export default function NotificationPanel({ notifications, onClose, onRefresh }:
 
   const visible = notifications.filter((n) => !dismissed.has(n.id));
 
+  // Handle click on notification body — navigate based on kind
+  function handleNavigate(n: Notification) {
+    if (n.kind === "subscription") {
+      window.location.hash = "subscriptions";
+    } else if (n.kind === "iou") {
+      window.location.hash = "owed";
+    }
+    onClose();
+  }
+
   return (
     <div ref={panelRef} className="notif-panel">
       <header className="notif-head">
@@ -62,6 +72,8 @@ export default function NotificationPanel({ notifications, onClose, onRefresh }:
         <div className="notif-list">
           {visible.map((n) => {
             const Icon = ICONS[n.kind];
+            const hasDetailPage = Boolean(n.itemId);
+
             return (
               <div key={n.id} className={`notif-row notif-${n.urgency}`}>
                 <span className="notif-icon">
@@ -71,15 +83,26 @@ export default function NotificationPanel({ notifications, onClose, onRefresh }:
                   <strong>{n.title}</strong>
                   <small>{n.subtitle}</small>
                 </div>
-                {n.itemId && (
+
+                {hasDetailPage ? (
                   <Link
                     href={`/item/${n.itemId}`}
                     className="notif-open"
-                    onClick={onClose}
+                    onClick={() => handleNavigate(n)}
+                    aria-label="Open"
                   >
                     <ExternalLink size={11} />
                   </Link>
+                ) : (
+                  <button
+                    className="notif-open"
+                    onClick={() => handleNavigate(n)}
+                    aria-label="Go"
+                  >
+                    <ExternalLink size={11} />
+                  </button>
                 )}
+
                 <button
                   className="notif-dismiss"
                   onClick={() => setDismissed(new Set([...dismissed, n.id]))}

@@ -32,19 +32,19 @@ export async function GET() {
       }
     }
 
-    // Person birthdays in ≤14 days (compute this year's occurrence)
+    // Person birthdays in ≤7 days (compute this year's occurrence)
     if (item.type === "person") {
       const birthday = (item.details as { birthday?: string })?.birthday;
       if (birthday) {
         const days = daysToNextBirthday(birthday);
-        if (days !== null && days <= 14) {
+        if (days !== null && days <= 7) {
           notifications.push({
             id: `bday-${item.id}`,
             kind: "birthday",
             title: `${item.title}'s birthday`,
             subtitle: days === 0 ? "🎉 Today!" : days === 1 ? "Tomorrow" : `In ${days} days`,
             itemId: item.id,
-            urgency: days <= 1 ? "urgent" : days <= 7 ? "soon" : "info",
+            urgency: days <= 1 ? "urgent" : days <= 3 ? "soon" : "info",
             daysUntil: days,
           });
         }

@@ -43,9 +43,21 @@ export default function TagsView({ selectedTag, items }: Props) {
   return (
     <main className="tags-shell">
       <div className="tags-topbar">
-        <Link href="/" className="detail-back">
+        <button
+          type="button"
+          className="detail-back"
+          onClick={() => {
+            // Try to use browser history first — brings user back to their scroll position + view
+            if (window.history.length > 1) {
+              window.history.back();
+            } else {
+              // Fallback if user opened this page directly (no history to go back to)
+              window.location.href = "/";
+            }
+          }}
+        >
           <ArrowLeft size={15} /> Back to hub
-        </Link>
+        </button>
         <h1>Tags</h1>
       </div>
 

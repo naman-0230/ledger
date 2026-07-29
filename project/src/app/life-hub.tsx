@@ -41,6 +41,7 @@ import TravelView from "./components/views/TravelView";
 import HobbiesView from "./components/views/HobbiesView";
 import ReflectionView from "./components/views/ReflectionView";
 import MusicView from "./components/views/MusicView";
+import NewsView from "./components/views/NewsView";
 import GenericView from "./components/views/GenericView";
 import ArchiveView from "./components/views/ArchiveView";
 
@@ -72,6 +73,7 @@ import GenericModal from "./components/modals/GenericModal";
 import BulkBar from "./components/shared/BulkBar";
 import ImportConfirm from "./components/shared/ImportConfirm";
 import NotificationPanel from "./components/shared/NotificationPanel";
+import PushNotifier from "./components/shared/PushNotifier";
 import ReminderWatcher from "./components/shared/ReminderWatcher";
 import SearchPalette from "./components/shared/SearchPalette";
 import Toast, { type ToastKind } from "./components/shared/Toast";
@@ -93,6 +95,21 @@ export default function LifeHub() {
   const [archivedItems, setArchivedItems] = useState<HubItem[]>([]);
   const [checkins, setCheckins] = useState<HabitCheckin[]>([]);
   const [view, setView] = useState<View>("home");
+
+// Restore last view from localStorage on mount (client-side only)
+useEffect(() => {
+  const saved = lsGet("daybook-last-view");
+  if (saved) {
+    const validViews: View[] = [
+      "home", "plan", "grow", "hobbies", "guides", "finance", "wishlist",
+      "travel", "news", "people", "vault", "homecare", "vehicle",
+      "reflection", "media", "fitness", "music", "archive",
+    ];
+    if (validViews.includes(saved as View)) {
+      setView(saved as View);
+    }
+  }
+}, []);
   const [modal, setModal] = useState<ModalState | null>(null);
   const [loading, setLoading] = useState(true);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -149,7 +166,7 @@ export default function LifeHub() {
     async function boot() {
       try {
         await fetch("/api/items/rollover", { method: "POST" });
-      } catch {}
+      } catch { }
       await refresh();
       await loadNotifications();
     }
@@ -229,6 +246,29 @@ export default function LifeHub() {
   }
 
   // ─── ACTIONS ──────────────────────────
+
+  function navigateFromNotification(kind: Notification["kind"], itemId?: number) {
+    switch (kind) {
+      case "subscription":
+        selectView("finance");
+        // Set a URL hash so FinanceView knows to open Subscriptions tab
+        window.history.replaceState(null, "", "/#subscriptions");
+        break;
+      case "birthday":
+        selectView("people");
+        break;
+      case "overdue":
+        selectView("plan");
+        break;
+      case "iou":
+        selectView("finance");
+        window.history.replaceState(null, "", "/#owed");
+        break;
+      default:
+        selectView("home");
+    }
+  }
+
 
   async function patchItem(id: number, patch: Partial<HubItem>) {
     try {
@@ -520,10 +560,11 @@ export default function LifeHub() {
   // ─── NAV ──────────────────────────
 
   function selectView(next: View) {
-    setView(next);
-    setMoreOpen(false);
-    setSidebarOpen(false);
-  }
+  setView(next);
+  setMoreOpen(false);
+  setSidebarOpen(false);
+  lsSet("daybook-last-view", next);
+}
 
   function openAdd(section: SectionKey, type?: string, presetTripId?: number) {
     const t = type ?? getDefaultTypeForSection(section);
@@ -831,6 +872,17 @@ export default function LifeHub() {
                   {view === "archive" && (
                     <ArchiveView items={archivedItems} onPatch={patchItem} />
                   )}
+
+                  {view === "news" && (
+                    <NewsView
+                      items={viewItems}
+                      onAdd={(type) => openAdd("news", type)}
+                      onEdit={openEdit}
+                      onPatch={patchItem}
+                      onArchive={archiveItem}
+                      onRefreshItems={refresh}
+                    />
+                  )}
                   {view !== "home" &&
                     view !== "plan" &&
                     view !== "grow" &&
@@ -840,6 +892,7 @@ export default function LifeHub() {
                     view !== "hobbies" &&
                     view !== "reflection" &&
                     view !== "music" &&
+                    view !== "news" &&
                     view !== "archive" && (
                       <GenericView
                         section={view as SectionKey}
@@ -927,6 +980,11 @@ export default function LifeHub() {
             kind: "info",
           });
         }}
+      />
+
+      <PushNotifier
+        notifications={notifications}
+        onNavigate={navigateFromNotification}
       />
 
       {/* Toast */}

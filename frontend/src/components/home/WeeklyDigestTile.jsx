@@ -1,0 +1,148 @@
+import { CheckCircle2, Sparkles, TrendingUp, X } from "lucide-react";
+import { useState } from "react";
+import { computeWeeklyDigest } from "../../lib/digest";
+import { MOOD_OPTIONS } from "../../lib/constants";
+import { formatMoney, lsGet, lsSet } from "../../lib/utils";
+import { sectionConfigs } from "../../lib/sections";
+
+const DISMISSED_KEY = "daybook-digest-dismissed";
+
+export default function WeeklyDigestTile({ items, checkins }) {
+  const digest = computeWeeklyDigest(items, checkins);
+  const [dismissed, setDismissed] = useState(() => lsGet(DISMISSED_KEY) === digest.weekOf);
+
+  if (dismissed) return null;
+
+  const isMeaningful =
+    digest.tasksCompleted > 0 ||
+    digest.habitCheckins > 0 ||
+    digest.itemsCreated > 0;
+
+  if (!isMeaningful) return null;
+
+  function dismiss() {
+    lsSet(DISMISSED_KEY, digest.weekOf);
+    setDismissed(true);
+  }
+
+  const moodInfo = digest.moodAverage
+    ? MOOD_OPTIONS.reduce((closest, m) =>
+        Math.abs(m.value - digest.moodAverage) < Math.abs(closest.value - digest.moodAverage)
+          ? m
+          : closest,
+      )
+    : null;
+
+  return (
+    <section className="digest-tile">
+      <button className="digest-dismiss" onClick={dismiss} aria-label="Dismiss digest">
+        <X size={13} />
+      </button>
+
+      <div className="digest-head">
+        <span className="eyebrow">Week of {digest.weekOfLabel}</span>
+        <h2>
+          A quiet <i>recap</i> of the week.
+        </h2>
+      </div>
+
+      <div className="digest-stats">
+        {digest.tasksCompleted > 0 && (
+          <div className="digest-stat">
+            <CheckCircle2 size={15} />
+            <div>
+              <b>{digest.tasksCompleted}</b>
+              <small>task{digest.tasksCompleted === 1 ? "" : "s"} done</small>
+            </div>
+          </div>
+        )}
+        {digest.habitCheckins > 0 && (
+          <div className="digest-stat">
+            <TrendingUp size={15} />
+            <div>
+              <b>{digest.habitCheckins}</b>
+              <small>habit check-in{digest.habitCheckins === 1 ? "" : "s"}</small>
+            </div>
+          </div>
+        )}
+        {digest.itemsCreated > 0 && (
+          <div className="digest-stat">
+            <Sparkles size={15} />
+            <div>
+              <b>{digest.itemsCreated}</b>
+              <small>new entr{digest.itemsCreated === 1 ? "y" : "ies"}</small>
+            </div>
+          </div>
+        )}
+        {(digest.moneyEarned > 0 || digest.moneySpent > 0) && (
+          <div className="digest-stat">
+            <span className="digest-money-glyph">$</span>
+            <div>
+              <b>
+                {formatMoney(
+                  (digest.moneyEarned - digest.moneySpent).toFixed(2),
+                  digest.currency,
+                )}
+              </b>
+              <small>net this week</small>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="digest-body">
+        {digest.topHabit && (
+          <div className="digest-line">
+            <span className="digest-icon">🌱</span>
+            <p>
+              Your most consistent habit was <b>{digest.topHabit.title}</b> — you checked in{" "}
+              {digest.topHabit.count} time{digest.topHabit.count === 1 ? "" : "s"}.
+            </p>
+          </div>
+        )}
+
+        {digest.reflectionsWritten > 0 && moodInfo && (
+          <div className="digest-line">
+            <span className="digest-icon">{moodInfo.emoji}</span>
+            <p>
+              You reflected {digest.reflectionsWritten} time
+              {digest.reflectionsWritten === 1 ? "" : "s"} — mood was{" "}
+              <b>{moodInfo.label.toLowerCase()}</b> on average.
+            </p>
+          </div>
+        )}
+
+        {digest.tasksAdded > digest.tasksCompleted && (
+          <div className="digest-line">
+            <span className="digest-icon">·</span>
+            <p>
+              You added <b>{digest.tasksAdded}</b> new task
+              {digest.tasksAdded === 1 ? "" : "s"} —{" "}
+              {digest.tasksAdded - digest.tasksCompleted} still open.
+            </p>
+          </div>
+        )}
+
+        {digest.entriesBySection.length > 0 && (
+          <div className="digest-sections">
+            <small className="digest-sections-label">Where you spent time</small>
+            <div className="digest-section-chips">
+              {digest.entriesBySection.map(({ section, count }) => {
+                const config = sectionConfigs[section];
+                return (
+                  <span
+                    key={section}
+                    className={`digest-chip tone-${config?.tone ?? "slate"}-soft`}
+                  >
+                    {config?.label ?? section}
+                    <em>{count}</em>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
