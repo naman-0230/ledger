@@ -1,0 +1,129 @@
+import { CheckCircle2, DollarSign, Film, Plane, Sparkles, TrendingUp, X } from "lucide-react";
+import { useState } from "react";
+import { computeYearlyDigest } from "../../lib/digest";
+import { formatMoney, lsGet, lsSet } from "../../lib/utils";
+
+const DISMISSED_KEY = "daybook-yearly-digest-dismissed";
+
+export default function YearlyDigestTile({ items, checkins }) {
+  const today = new Date();
+  const month = today.getMonth(); // 0 = Jan
+  const dayOfMonth = today.getDate();
+
+  // Only show in January
+  if (month !== 0) return null;
+
+  // Digest is for the PREVIOUS year
+  const prevYear = new Date(today.getFullYear() - 1, 6, 15);
+  const digest = computeYearlyDigest(items, checkins, prevYear);
+
+  const [dismissed, setDismissed] = useState(
+    () => lsGet(DISMISSED_KEY) === String(digest.year),
+  );
+
+  if (dismissed) return null;
+
+  const isMeaningful =
+    digest.tasksCompleted > 0 ||
+    digest.habitCheckins > 0 ||
+    digest.itemsCreated > 0;
+
+  if (!isMeaningful) return null;
+
+  function dismiss() {
+    lsSet(DISMISSED_KEY, String(digest.year));
+    setDismissed(true);
+  }
+
+  const netMoney = digest.moneyEarned - digest.moneySpent;
+
+  return (
+    <section className="digest-tile yearly-digest">
+      <button className="digest-dismiss" onClick={dismiss} aria-label="Dismiss">
+        <X size={13} />
+      </button>
+
+      <div className="digest-head">
+        <span className="eyebrow">Your year · {digest.year}</span>
+        <h2>
+          <i>{digest.year}</i>, in numbers.
+        </h2>
+      </div>
+
+      <div className="digest-stats yearly-stats">
+        {digest.tasksCompleted > 0 && (
+          <div className="digest-stat">
+            <CheckCircle2 size={15} />
+            <div>
+              <b>{digest.tasksCompleted}</b>
+              <small>tasks done</small>
+            </div>
+          </div>
+        )}
+        {digest.habitCheckins > 0 && (
+          <div className="digest-stat">
+            <TrendingUp size={15} />
+            <div>
+              <b>{digest.habitCheckins}</b>
+              <small>habit check-ins</small>
+            </div>
+          </div>
+        )}
+        {digest.itemsCreated > 0 && (
+          <div className="digest-stat">
+            <Sparkles size={15} />
+            <div>
+              <b>{digest.itemsCreated}</b>
+              <small>total entries</small>
+            </div>
+          </div>
+        )}
+        {digest.tripsCount > 0 && (
+          <div className="digest-stat">
+            <Plane size={15} />
+            <div>
+              <b>{digest.tripsCount}</b>
+              <small>trip{digest.tripsCount === 1 ? "" : "s"}</small>
+            </div>
+          </div>
+        )}
+        {digest.mediaFinished > 0 && (
+          <div className="digest-stat">
+            <Film size={15} />
+            <div>
+              <b>{digest.mediaFinished}</b>
+              <small>media finished</small>
+            </div>
+          </div>
+        )}
+        {(digest.moneyEarned > 0 || digest.moneySpent > 0) && (
+          <div className="digest-stat">
+            <DollarSign size={15} />
+            <div>
+              <b>{formatMoney(netMoney.toFixed(2), digest.currency)}</b>
+              <small>net for the year</small>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {digest.topHabits.length > 0 && (
+        <div className="digest-body">
+          <div className="digest-line">
+            <span className="digest-icon">🌱</span>
+            <p>
+              Your top habits were{" "}
+              {digest.topHabits.map((h, i) => (
+                <span key={i}>
+                  {i > 0 && (i === digest.topHabits.length - 1 ? ", and " : ", ")}
+                  <b>{h.title}</b> ({h.count})
+                </span>
+              ))}
+              .
+            </p>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

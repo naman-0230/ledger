@@ -3,22 +3,34 @@ import {
   CalendarDays,
   Check,
   ChevronRight,
+  Flag,
   PackageCheck,
   Pin,
   Plus,
 } from "lucide-react";
 
 import WeeklyDigestTile from "../home/WeeklyDigestTile";
-import AnniversariesTile from "../home/AnniversariesTile";
+import MonthlyDigestTile from "../home/MonthlyDigestTile";
+import YearlyDigestTile from "../home/YearlyDigestTile";
 import FocusCard from "../home/FocusCard";
-import RitualsTile from "../home/RitualsTile";
+import HabitTimeBlockTile from "../home/HabitTimeBlockTile";
 import ManifestoTile from "../home/ManifestoTile";
 import FinanceAlertCard from "../home/FinanceAlertCard";
+import UrgentBanner from "../home/UrgentBanner";
+import MomentumTile from "../home/MomentumTile";
+import ReflectionPromptTile from "../home/ReflectionPromptTile";
+import RecentActivityTile from "../home/RecentActivityTile";
+import EmailAssistantTile from "../home/EmailAssistantTile";
 import AddButton from "../shared/AddButton";
 import QuickAdd from "../shared/QuickAdd";
 import TaskRow from "../shared/TaskRow";
 
-import { personal, parseHeadline, personalizedGreeting } from "../../lib/personal";
+import {
+  personal,
+  parseHeadline,
+  dynamicGreeting,
+  dynamicSubtitle,
+} from "../../lib/personal";
 import { sectionConfigs } from "../../lib/sections";
 import {
   dateDistance,
@@ -31,9 +43,44 @@ import {
 } from "../../lib/utils";
 import { BACKUP_REMINDER_DAYS } from "../../lib/constants";
 
+// ─── Helpers ──────────────────────────
+
+// Pull the "effective date" from any item — checks multiple fields
+function effectiveDate(item) {
+  if (item.dueDate) return item.dueDate;
+  if (item.details?.startDate) return item.details.startDate;
+  if (item.details?.birthday) return nextOccurrenceOfMonthDay(item.details.birthday);
+  if (item.details?.anniversary) return nextOccurrenceOfMonthDay(item.details.anniversary);
+  return null;
+}
+
+function toLocalDay(iso) {
+  const d = new Date(iso);
+  const offset = d.getTimezoneOffset() * 60_000;
+  return new Date(d.getTime() - offset).toISOString().slice(0, 10);
+}
+
+// Return next occurrence of a recurring month/day (yearly birthdays / anniversaries)
+function nextOccurrenceOfMonthDay(iso) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) return null;
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const today = new Date();
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const thisYear = new Date(today.getFullYear(), month - 1, day);
+  const next = thisYear >= startOfToday
+    ? thisYear
+    : new Date(today.getFullYear() + 1, month - 1, day);
+  return next.toISOString().slice(0, 10);
+}
+
+// ─── Component ──────────────────────────
+
 export default function HomeView({
   items,
   checkins,
+  notifications = [],
   daysSinceExport,
   onQuickAdd,
   onAdd,
@@ -42,66 +89,94 @@ export default function HomeView({
   onCheckin,
   onView,
   onExport,
+  onNavigateNotification,
+  onOpenReflection,
 }) {
-  // ─── Data slicing ──────────────────────────
-
   const today = todayISO();
+  const hour = new Date().getHours();
 
-  // Tasks with today's context
+  // ─── Task slicing ──────────────────────────
+
   const allTasks = items.filter((i) => i.section === "plan" && i.type === "task");
 
-  // Today's tasks = due today OR overdue (still relevant today)
-  const todaysTasks = allTasks
+  const overdueTasks = allTasks
     .filter((t) => {
-      if (isComplete(t)) return false; // don't count done in "today" view
+      if (isComplete(t)) return false;
       if (!t.dueDate) return false;
       const days = dateDistance(t.dueDate);
-      return days !== null && days <= 0; // due today or earlier
+      return days !== null && days < 0;
     })
     .sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""));
 
-  // Tasks completed today (for count only)
-  const completedToday = allTasks.filter((t) => {
-    if (!isComplete(t)) return false;
-    // Match on updatedAt = today
-    return t.updatedAt.slice(0, 10) === today;
+  const dueTodayTasks = allTasks.filter((t) => {
+    if (isComplete(t)) return false;
+    if (!t.dueDate) return false;
+    return dateDistance(t.dueDate) === 0;
   });
 
-  const todayCount = todaysTasks.length + completedToday.length;
+  const undatedTasks = allTasks
+    .filter((t) => !isComplete(t) && !t.dueDate)
+    .slice(0, 3);
+
+  const completedToday = allTasks.filter(
+  (t) => isComplete(t) && toLocalDay(t.updatedAt) === today,
+);
+
+  const todayCount =
+    overdueTasks.length + dueTodayTasks.length + completedToday.length;
   const todayDone = completedToday.length;
   const todayPct = todayCount > 0 ? (todayDone / todayCount) * 100 : 0;
 
-  // Habits
-  const habits = items.filter((i) => i.section === "plan" && i.type === "habit");
+  // ─── Habits ──────────────────────────
 
-  // Pinned (any section)
+  const habits = items.filter((i) => i.section === "plan" && i.type === "habit");
+  const habitsChecked = habits.filter((h) => habitCheckedToday(h.id, checkins)).length;
+
+  // ─── Pinned ──────────────────────────
+
   const pinned = items.filter((i) => i.isPinned).slice(0, 6);
 
-  // Upcoming — group by time window
+  // ─── Upcoming (uses effectiveDate) ──────────────────────────
+
   const upcomingItems = items
     .filter((i) => {
-      if (i.section === "plan" && i.type === "task") return false; // tasks shown separately
-      const d = dateDistance(i.dueDate);
+      if (i.section === "plan" && i.type === "task") return false;
+      if (i.isArchived) return false;
+      const d = dateDistance(effectiveDate(i));
       return d !== null && d >= 0 && d <= 30;
     })
-    .sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""));
+    .sort((a, b) => {
+      const da = effectiveDate(a) ?? "";
+      const db = effectiveDate(b) ?? "";
+      return da.localeCompare(db);
+    });
 
   const upcomingGroups = {
-    today: upcomingItems.filter((i) => dateDistance(i.dueDate) === 0),
-    tomorrow: upcomingItems.filter((i) => dateDistance(i.dueDate) === 1),
+    today: upcomingItems.filter((i) => dateDistance(effectiveDate(i)) === 0),
+    tomorrow: upcomingItems.filter((i) => dateDistance(effectiveDate(i)) === 1),
     thisWeek: upcomingItems.filter((i) => {
-      const d = dateDistance(i.dueDate);
+      const d = dateDistance(effectiveDate(i));
       return d !== null && d >= 2 && d <= 7;
     }),
     later: upcomingItems.filter((i) => {
-      const d = dateDistance(i.dueDate);
+      const d = dateDistance(effectiveDate(i));
       return d !== null && d > 7;
     }),
   };
   const hasUpcoming = upcomingItems.length > 0;
 
+  // ─── Misc ──────────────────────────
+
   const backupWarn =
     daysSinceExport !== null && daysSinceExport >= BACKUP_REMINDER_DAYS;
+
+  const subtitle = dynamicSubtitle({
+    tasksTotal: todayCount,
+    tasksDone: todayDone,
+    habitsChecked,
+    habitsTotal: habits.length,
+    hour,
+  });
 
   return (
     <div className="home-view">
@@ -110,14 +185,41 @@ export default function HomeView({
         <QuickAdd onSubmit={onQuickAdd} />
       </div>
 
-      <RitualsTile />
+      {/* Urgent things scream */}
+      <UrgentBanner
+        notifications={notifications}
+        onNavigate={onNavigateNotification}
+      />
+
+      {/* Momentum */}
+      <MomentumTile items={items} checkins={checkins} />
+
+      {/* Time-based habit tile (morning / evening only) */}
+      <HabitTimeBlockTile
+        habits={habits}
+        checkins={checkins}
+        onCheckin={onCheckin}
+        onAdd={onAdd}
+      />
+
+      {/* Saturday nudge */}
+      <ReflectionPromptTile items={items} onOpenReflection={onOpenReflection} />
+
+      {/* Digests — hidden most of the year */}
+      <YearlyDigestTile items={items} checkins={checkins} />
+      <MonthlyDigestTile items={items} checkins={checkins} />
       <WeeklyDigestTile items={items} checkins={checkins} />
+
+      {/* Manifesto principle */}
       <ManifestoTile />
+
+      {/* Email assistant link */}
+      <EmailAssistantTile />
 
       {/* Welcome header */}
       <div className="home-welcome">
         <div>
-          <span className="eyebrow">{personalizedGreeting()}</span>
+          <span className="eyebrow">{dynamicGreeting()}</span>
           <h1>
             {parseHeadline(personal.homeHeadline).map((part, i) => {
               if (part.newline) return <br key={i} />;
@@ -125,16 +227,13 @@ export default function HomeView({
               return <span key={i}>{part.text}</span>;
             })}
           </h1>
-          <p>{personal.homeSubtitle}</p>
+          <p>{subtitle}</p>
         </div>
-        <div className="welcome-orb">
-          <span>01</span>
-          <i />
-        </div>
+        <ProgressRing pct={todayPct} count={todayCount} done={todayDone} />
       </div>
 
       <div className="home-grid">
-        {/* Today's tasks + habits */}
+        {/* Today panel — tasks + habits */}
         <section className="today-panel">
           <div className="panel-head">
             <div>
@@ -148,7 +247,6 @@ export default function HomeView({
             />
           </div>
 
-          {/* Today-only completion */}
           {todayCount > 0 && (
             <div className="completion-line">
               <span>
@@ -160,30 +258,60 @@ export default function HomeView({
             </div>
           )}
 
-          <div className="task-list">
-            {todaysTasks.length > 0 ? (
-              todaysTasks
-                .slice(0, 5)
-                .map((item) => (
-                  <TaskRow
-                    key={item.id}
-                    item={item}
-                    onPatch={onPatch}
-                    onArchive={onArchive}
-                  />
-                ))
-            ) : todayCount > 0 ? (
+          {overdueTasks.length > 0 && (
+            <div className="task-group task-group-overdue">
+              <div className="task-group-head">
+                <Flag size={11} /> Overdue
+              </div>
+              {overdueTasks.slice(0, 3).map((item) => (
+                <TaskRow
+                  key={item.id}
+                  item={item}
+                  onPatch={onPatch}
+                  onArchive={onArchive}
+                />
+              ))}
+            </div>
+          )}
+
+          {dueTodayTasks.length > 0 && (
+            <div className="task-group">
+              <div className="task-group-head">Today</div>
+              {dueTodayTasks.map((item) => (
+                <TaskRow
+                  key={item.id}
+                  item={item}
+                  onPatch={onPatch}
+                  onArchive={onArchive}
+                />
+              ))}
+            </div>
+          )}
+
+          {undatedTasks.length > 0 && (
+            <div className="task-group task-group-muted">
+              <div className="task-group-head">No date · pick when</div>
+              {undatedTasks.map((item) => (
+                <TaskRow
+                  key={item.id}
+                  item={item}
+                  onPatch={onPatch}
+                  onArchive={onArchive}
+                />
+              ))}
+            </div>
+          )}
+
+          {overdueTasks.length === 0 &&
+            dueTodayTasks.length === 0 &&
+            undatedTasks.length === 0 && (
               <p className="muted-inline">
-                Everything done for today. Nice.
-              </p>
-            ) : (
-              <p className="muted-inline">
-                No tasks scheduled for today. Add one, or enjoy the space.
+                {todayDone > 0
+                  ? "Everything done for today. Nice."
+                  : "No tasks scheduled. Add one, or enjoy the space."}
               </p>
             )}
-          </div>
 
-          {/* Habits */}
           {habits.length > 0 && (
             <div className="habit-compact">
               <div>
@@ -214,10 +342,10 @@ export default function HomeView({
           )}
         </section>
 
-        {/* Focus card */}
-        <FocusCard onNewGoal={() => onAdd("plan", "goal")} />
+        {/* Focus card — pinned goal aware */}
+        <FocusCard items={items} onNewGoal={() => onAdd("plan", "goal")} />
 
-        {/* Conditional finance alert */}
+        {/* Finance alerts — only when there's money moving today */}
         <FinanceAlertCard items={items} onView={onView} />
 
         {/* Upcoming — grouped by urgency */}
@@ -248,7 +376,7 @@ export default function HomeView({
           </section>
         )}
 
-        {/* Pinned — only if any pinned */}
+        {/* Pinned */}
         {pinned.length > 0 && (
           <section className="pinned-card card-shell">
             <div className="panel-head compact">
@@ -281,7 +409,8 @@ export default function HomeView({
           </section>
         )}
 
-        <AnniversariesTile />
+        {/* Recent activity */}
+        <RecentActivityTile items={items} />
       </div>
 
       {/* Backup reminder banner */}
@@ -299,6 +428,67 @@ export default function HomeView({
   );
 }
 
+// ─── ProgressRing (replaces welcome orb) ──────────────────────────
+
+function ProgressRing({ pct, count, done }) {
+  const size = 128;
+  const strokeWidth = 3;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference - (pct / 100) * circumference;
+
+  return (
+    <div
+      className="welcome-orb welcome-orb-ring"
+      role="img"
+      aria-label={`${done} of ${count} today complete`}
+    >
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="var(--soft-line)"
+          strokeWidth={strokeWidth}
+        />
+        {count > 0 && (
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke="var(--acid)"
+            strokeWidth={strokeWidth}
+            strokeDasharray={circumference}
+            strokeDashoffset={dashOffset}
+            strokeLinecap="round"
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+            style={{ transition: "stroke-dashoffset 0.6s ease" }}
+          />
+        )}
+      </svg>
+      <div className="welcome-orb-inner">
+        {count > 0 ? (
+          <>
+            <strong>
+              {done}
+              <span>/{count}</span>
+            </strong>
+            <small>today</small>
+          </>
+        ) : (
+          <small>
+            quiet
+            <br />
+            day
+          </small>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ─── UpcomingGroup ──────────────────────────
 
 function UpcomingGroup({ label, items, urgent, muted }) {
@@ -308,18 +498,19 @@ function UpcomingGroup({ label, items, urgent, muted }) {
       {items.map((item) => {
         const config = sectionConfigs[item.section];
         const tone = config?.tone ?? "slate";
+        const date = effectiveDate(item);
         return (
           <Link key={item.id} to={`/item/${item.id}`} className="upcoming-link">
             <span className={`date-tile date-tile-${tone}`}>
-              <b>{displayDate(item.dueDate, { day: "2-digit" })}</b>
-              <small>{displayDate(item.dueDate, { month: "short" })}</small>
+              <b>{displayDate(date, { day: "2-digit" })}</b>
+              <small>{displayDate(date, { month: "short" })}</small>
             </span>
             <span>
               <strong>{item.title}</strong>
               <small>
                 {personal.sectionLabels[item.section]?.trim() ||
                   titleCase(item.section)}{" "}
-                · {item.type}
+                · {item.type === "person" ? "birthday" : item.type}
               </small>
             </span>
             <ChevronRight size={15} />

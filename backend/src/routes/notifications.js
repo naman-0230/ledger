@@ -63,6 +63,30 @@ router.get("/", async (req, res) => {
           }
         }
       }
+            // ─── Person anniversaries in ≤7 days ───
+      if (item.type === "person") {
+        const anniversary = item.details?.anniversary;
+        if (anniversary) {
+          const days = daysToNextBirthday(anniversary); // reuse the helper — same logic
+          if (days !== null && days <= 7) {
+            const label = item.details?.anniversaryLabel || "anniversary";
+            notifications.push({
+              id: `anniv-${item.id}`,
+              kind: "birthday", // reuses birthday styling in the frontend
+              title: `${item.title}'s ${label}`,
+              subtitle:
+                days === 0
+                  ? "🎉 Today!"
+                  : days === 1
+                    ? "Tomorrow"
+                    : `In ${days} days`,
+              itemId: item.id,
+              urgency: days <= 1 ? "urgent" : days <= 3 ? "soon" : "info",
+              daysUntil: days,
+            });
+          }
+        }
+      }
 
       // ─── Overdue tasks ───
       if (item.type === "task" && dueDate) {

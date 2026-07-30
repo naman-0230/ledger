@@ -6,7 +6,10 @@ import {
   Pin,
   Share2,
   Trash2,
+  Target,
 } from "lucide-react";
+
+import { getFocusedGoalId, setFocusedGoalId } from "../../lib/personal";
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { sectionConfigs } from "../../lib/sections";
@@ -166,6 +169,7 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
             <Button variant="outline" size="sm" onClick={pinToggle} disabled={busy}>
               <Pin size={13} /> {item.isPinned ? "Pinned" : "Pin to Home"}
             </Button>
+            {item.type === "goal" && <FocusToggleButton item={item} />}
             <Button variant="outline" size="sm" onClick={duplicate} disabled={busy}>
               <Copy size={13} /> Duplicate
             </Button>
@@ -254,5 +258,29 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
         </aside>
       </div>
     </main>
+  );
+}
+
+function FocusToggleButton({ item }) {
+  const isFocused = getFocusedGoalId() === item.id;
+
+  function toggle() {
+    if (isFocused) {
+      setFocusedGoalId(null);
+    } else {
+      setFocusedGoalId(item.id);
+    }
+    // Force a light reload so Home reflects the change immediately
+    window.location.reload();
+  }
+
+  return (
+    <button
+      className="btn btn-outline btn-sm"
+      onClick={toggle}
+      title={isFocused ? "Remove from Focus card" : "Show on Focus card"}
+    >
+      <Target size={13} /> {isFocused ? "Focused" : "Set as focus"}
+    </button>
   );
 }

@@ -1,0 +1,146 @@
+import { CheckCircle2, DollarSign, Sparkles, TrendingUp, X } from "lucide-react";
+import { useState } from "react";
+import { computeMonthlyDigest } from "../../lib/digest";
+import { formatMoney, lsGet, lsSet } from "../../lib/utils";
+import { sectionConfigs } from "../../lib/sections";
+
+const DISMISSED_KEY = "daybook-monthly-digest-dismissed";
+
+export default function MonthlyDigestTile({ items, checkins }) {
+  const today = new Date();
+  const dayOfMonth = today.getDate();
+
+  // Only show on the 1st–7th of the month (the "look back" window)
+  if (dayOfMonth > 7) return null;
+
+  // Digest is for the PREVIOUS month
+  const prevMonth = new Date(today.getFullYear(), today.getMonth() - 1, 15);
+  const digest = computeMonthlyDigest(items, checkins, prevMonth);
+
+  const [dismissed, setDismissed] = useState(
+    () => lsGet(DISMISSED_KEY) === digest.monthOf,
+  );
+
+  if (dismissed) return null;
+
+  // Skip if the month was empty
+  const isMeaningful =
+    digest.tasksCompleted > 0 ||
+    digest.habitCheckins > 0 ||
+    digest.itemsCreated > 0;
+
+  if (!isMeaningful) return null;
+
+  function dismiss() {
+    lsSet(DISMISSED_KEY, digest.monthOf);
+    setDismissed(true);
+  }
+
+  const netMoney = digest.moneyEarned - digest.moneySpent;
+
+  return (
+    <section className="digest-tile monthly-digest">
+      <button className="digest-dismiss" onClick={dismiss} aria-label="Dismiss">
+        <X size={13} />
+      </button>
+
+      <div className="digest-head">
+        <span className="eyebrow">Looking back · {digest.monthLabel}</span>
+        <h2>
+          The <i>month</i> in a glance.
+        </h2>
+      </div>
+
+      <div className="digest-stats">
+        {digest.tasksCompleted > 0 && (
+          <div className="digest-stat">
+            <CheckCircle2 size={15} />
+            <div>
+              <b>{digest.tasksCompleted}</b>
+              <small>tasks done</small>
+            </div>
+          </div>
+        )}
+        {digest.habitCheckins > 0 && (
+          <div className="digest-stat">
+            <TrendingUp size={15} />
+            <div>
+              <b>{digest.habitCheckins}</b>
+              <small>habit check-ins</small>
+            </div>
+          </div>
+        )}
+        {digest.itemsCreated > 0 && (
+          <div className="digest-stat">
+            <Sparkles size={15} />
+            <div>
+              <b>{digest.itemsCreated}</b>
+              <small>new entries</small>
+            </div>
+          </div>
+        )}
+        {(digest.moneyEarned > 0 || digest.moneySpent > 0) && (
+          <div className="digest-stat">
+            <DollarSign size={15} />
+            <div>
+              <b>{formatMoney(netMoney.toFixed(2), digest.currency)}</b>
+              <small>net</small>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="digest-body">
+        {digest.topHabit && (
+          <div className="digest-line">
+            <span className="digest-icon">🌱</span>
+            <p>
+              Your most consistent habit was <b>{digest.topHabit.title}</b> —{" "}
+              {digest.topHabit.count} check-in{digest.topHabit.count === 1 ? "" : "s"}.
+            </p>
+          </div>
+        )}
+
+        {digest.topCategory && (
+          <div className="digest-line">
+            <span className="digest-icon">💸</span>
+            <p>
+              You spent most on <b>{digest.topCategory.name}</b>:{" "}
+              <b>{formatMoney(digest.topCategory.total.toFixed(2), digest.currency)}</b>.
+            </p>
+          </div>
+        )}
+
+        {digest.reflectionsWritten > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">✍️</span>
+            <p>
+              You reflected {digest.reflectionsWritten} time
+              {digest.reflectionsWritten === 1 ? "" : "s"} this month.
+            </p>
+          </div>
+        )}
+
+        {digest.entriesBySection.length > 0 && (
+          <div className="digest-sections">
+            <small className="digest-sections-label">Where you spent time</small>
+            <div className="digest-section-chips">
+              {digest.entriesBySection.map(({ section, count }) => {
+                const config = sectionConfigs[section];
+                return (
+                  <span
+                    key={section}
+                    className={`digest-chip tone-${config?.tone ?? "slate"}-soft`}
+                  >
+                    {config?.label ?? section}
+                    <em>{count}</em>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -111,3 +111,184 @@ export function computeWeeklyDigest(items, checkins, fromDate = new Date()) {
     entriesBySection,
   };
 }
+
+// ─── Monthly digest ─────────────────
+
+function monthWindow(fromDate = new Date()) {
+  const start = new Date(fromDate.getFullYear(), fromDate.getMonth(), 1);
+  const end = new Date(fromDate.getFullYear(), fromDate.getMonth() + 1, 1);
+  return {
+    start,
+    end,
+    monthOf: `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}`,
+  };
+}
+
+export function computeMonthlyDigest(items, checkins, fromDate = new Date()) {
+  const { start, end, monthOf } = monthWindow(fromDate);
+  const startIso = start.toISOString();
+  const endIso = end.toISOString();
+  const startDay = start.toISOString().slice(0, 10);
+  const endDay = end.toISOString().slice(0, 10);
+
+  const inWindow = (iso) => iso >= startIso && iso < endIso;
+
+  const tasks = items.filter((i) => i.section === "plan" && i.type === "task");
+  const tasksCompleted = tasks.filter(
+    (t) => isComplete(t) && inWindow(t.updatedAt),
+  ).length;
+  const tasksAdded = tasks.filter((t) => inWindow(t.createdAt)).length;
+
+  const monthCheckins = checkins.filter(
+    (c) => c.checkedDate >= startDay && c.checkedDate < endDay,
+  );
+
+  // Most consistent habit for the month
+  const habitCounts = new Map();
+  for (const c of monthCheckins) {
+    habitCounts.set(c.habitId, (habitCounts.get(c.habitId) ?? 0) + 1);
+  }
+  let topHabit = null;
+  if (habitCounts.size > 0) {
+    const [topId, topCount] = [...habitCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+    const habit = items.find((i) => i.id === topId);
+    if (habit) topHabit = { title: habit.title, count: topCount };
+  }
+
+  const transactions = items.filter(
+    (i) =>
+      i.section === "finance" &&
+      (i.type === "income" || i.type === "expense") &&
+      inWindow(i.createdAt),
+  );
+  const moneyEarned = transactions
+    .filter((t) => t.type === "income")
+    .reduce((s, t) => s + Number(t.amount ?? 0), 0);
+  const moneySpent = transactions
+    .filter((t) => t.type === "expense")
+    .reduce((s, t) => s + Number(t.amount ?? 0), 0);
+  const currency = transactions[0]?.currency ?? "USD";
+
+  // Top expense category
+  const catTotals = new Map();
+  for (const t of transactions.filter((t) => t.type === "expense")) {
+    const cat = t.details?.category ?? "other";
+    catTotals.set(cat, (catTotals.get(cat) ?? 0) + Number(t.amount ?? 0));
+  }
+  let topCategory = null;
+  if (catTotals.size > 0) {
+    const [name, total] = [...catTotals.entries()].sort((a, b) => b[1] - a[1])[0];
+    topCategory = { name, total };
+  }
+
+  const created = items.filter((i) => inWindow(i.createdAt));
+  const itemsCreated = created.length;
+
+  const reflections = items.filter(
+    (i) => i.section === "reflection" && inWindow(i.createdAt),
+  );
+  const reflectionsWritten = reflections.length;
+
+  const sectionCounts = new Map();
+  for (const item of created) {
+    sectionCounts.set(item.section, (sectionCounts.get(item.section) ?? 0) + 1);
+  }
+  const entriesBySection = [...sectionCounts.entries()]
+    .map(([section, count]) => ({ section, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6);
+
+  const monthLabel = new Intl.DateTimeFormat(undefined, {
+    month: "long",
+    year: "numeric",
+  }).format(start);
+
+  return {
+    monthOf,
+    monthLabel,
+    tasksCompleted,
+    tasksAdded,
+    habitCheckins: monthCheckins.length,
+    topHabit,
+    moneySpent,
+    moneyEarned,
+    currency,
+    topCategory,
+    itemsCreated,
+    reflectionsWritten,
+    entriesBySection,
+  };
+}
+
+// ─── Yearly digest ─────────────────
+
+export function computeYearlyDigest(items, checkins, fromDate = new Date()) {
+  const year = fromDate.getFullYear();
+  const start = new Date(year, 0, 1);
+  const end = new Date(year + 1, 0, 1);
+  const startIso = start.toISOString();
+  const endIso = end.toISOString();
+  const startDay = start.toISOString().slice(0, 10);
+  const endDay = end.toISOString().slice(0, 10);
+
+  const inWindow = (iso) => iso >= startIso && iso < endIso;
+
+  const tasks = items.filter((i) => i.section === "plan" && i.type === "task");
+  const tasksCompleted = tasks.filter(
+    (t) => isComplete(t) && inWindow(t.updatedAt),
+  ).length;
+
+  const yearCheckins = checkins.filter(
+    (c) => c.checkedDate >= startDay && c.checkedDate < endDay,
+  );
+
+  const habitCounts = new Map();
+  for (const c of yearCheckins) {
+    habitCounts.set(c.habitId, (habitCounts.get(c.habitId) ?? 0) + 1);
+  }
+  const topHabits = [...habitCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([habitId, count]) => {
+      const habit = items.find((i) => i.id === habitId);
+      return { title: habit?.title ?? "Unknown", count };
+    });
+
+  const created = items.filter((i) => inWindow(i.createdAt));
+  const itemsCreated = created.length;
+
+  const transactions = items.filter(
+    (i) =>
+      i.section === "finance" &&
+      (i.type === "income" || i.type === "expense") &&
+      inWindow(i.createdAt),
+  );
+  const moneyEarned = transactions
+    .filter((t) => t.type === "income")
+    .reduce((s, t) => s + Number(t.amount ?? 0), 0);
+  const moneySpent = transactions
+    .filter((t) => t.type === "expense")
+    .reduce((s, t) => s + Number(t.amount ?? 0), 0);
+  const currency = transactions[0]?.currency ?? "USD";
+
+  const trips = items.filter(
+    (i) => i.section === "travel" && i.type === "trip" && inWindow(i.createdAt),
+  );
+
+  const finishedMedia = items.filter(
+    (i) => i.section === "media" && i.status === "finished" && inWindow(i.updatedAt),
+  );
+
+  return {
+    year,
+    tasksCompleted,
+    habitCheckins: yearCheckins.length,
+    topHabits,
+    itemsCreated,
+    moneySpent,
+    moneyEarned,
+    currency,
+    tripsCount: trips.length,
+    mediaFinished: finishedMedia.length,
+  };
+}

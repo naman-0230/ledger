@@ -9,6 +9,10 @@ export default function PersonModal({ open, onClose, onSaved, existing }) {
   const [name, setName] = useState(existing?.title ?? "");
   const [relationship, setRelationship] = useState(details.relationship ?? "");
   const [birthday, setBirthday] = useState(details.birthday ?? "");
+  const [anniversary, setAnniversary] = useState(details.anniversary ?? "");
+  const [anniversaryLabel, setAnniversaryLabel] = useState(
+    details.anniversaryLabel ?? "",
+  );
   const [giftIdeas, setGiftIdeas] = useState(details.giftIdeas ?? []);
   const [newGift, setNewGift] = useState("");
   const [note, setNote] = useState(existing?.note ?? "");
@@ -29,8 +33,14 @@ export default function PersonModal({ open, onClose, onSaved, existing }) {
       title: name,
       note: note.trim() || null,
       status: existing?.status ?? "active",
-      dueDate: birthday || null,
-      details: { birthday: birthday || undefined, relationship, giftIdeas },
+      dueDate: birthday || null, // keep birthday as dueDate for legacy notification logic
+      details: {
+        birthday: birthday || undefined,
+        anniversary: anniversary || undefined,
+        anniversaryLabel: anniversaryLabel.trim() || undefined,
+        relationship,
+        giftIdeas,
+      },
     });
     if (ok) onClose();
   }
@@ -87,6 +97,26 @@ export default function PersonModal({ open, onClose, onSaved, existing }) {
             onChange={(e) => setBirthday(e.target.value)}
           />
         </label>
+
+        <div className="form-grid">
+          <label className="field">
+            <span>Anniversary (optional)</span>
+            <input
+              type="date"
+              value={anniversary}
+              onChange={(e) => setAnniversary(e.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>Anniversary label</span>
+            <input
+              value={anniversaryLabel}
+              onChange={(e) => setAnniversaryLabel(e.target.value)}
+              placeholder="wedding, met, friendship…"
+              disabled={!anniversary}
+            />
+          </label>
+        </div>
 
         <div className="field full">
           <span>Gift ideas</span>

@@ -1,16 +1,16 @@
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Archive,
-  Bell,
-  ChevronRight,
-  Download,
-  Feather,
-  Hash,
-  Menu,
-  Moon,
-  Settings2,
-  Sun,
-  Upload,
+    Archive,
+    Bell,
+    ChevronRight,
+    Download,
+    Feather,
+    Hash,
+    Menu,
+    Moon,
+    Settings2,
+    Sun,
+    Upload,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -74,1014 +74,1017 @@ const LS_THEME_KEY = "daybook-theme";
 const LS_LAST_EXPORT_KEY = "daybook-last-export";
 
 export default function LifeHub() {
-  const [items, setItems] = useState([]);
-  const [archivedItems, setArchivedItems] = useState([]);
-  const [checkins, setCheckins] = useState([]);
-  const [view, setView] = useState("home");
+    const [items, setItems] = useState([]);
+    const [archivedItems, setArchivedItems] = useState([]);
+    const [checkins, setCheckins] = useState([]);
+    const [view, setView] = useState("home");
 
-  // Restore last view from localStorage on mount
-  useEffect(() => {
-    const saved = lsGet("daybook-last-view");
-    if (saved) {
-      const validViews = [
-        "home", "plan", "grow", "hobbies", "guides", "finance", "wishlist",
-        "travel", "news", "people", "vault", "homecare", "vehicle",
-        "reflection", "media", "fitness", "music", "archive",
-      ];
-      if (validViews.includes(saved)) {
-        setView(saved);
-      }
+    // Restore last view from localStorage on mount
+    useEffect(() => {
+        const saved = lsGet("daybook-last-view");
+        if (saved) {
+            const validViews = [
+                "home", "plan", "grow", "hobbies", "guides", "finance", "wishlist",
+                "travel", "news", "people", "vault", "homecare", "vehicle",
+                "reflection", "media", "fitness", "music", "archive",
+            ];
+            if (validViews.includes(saved)) {
+                setView(saved);
+            }
+        }
+    }, []);
+
+    const [modal, setModal] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [moreOpen, setMoreOpen] = useState(false);
+    const [dark, setDark] = useState(false);
+    const [toast, setToast] = useState(null);
+    const [importing, setImporting] = useState(null);
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [notifications, setNotifications] = useState([]);
+    const [notifOpen, setNotifOpen] = useState(false);
+    const [recentlyCreated, setRecentlyCreated] = useState(new Set());
+    const importInputRef = useRef(null);
+    const previousStreaks = useRef(new Map());
+    const bulk = useBulkSelect();
+
+    // ─── DATA LOADING ──────────────────────────
+
+    const refresh = useCallback(async () => {
+        try {
+            const [itemRes, archiveRes, checkinRes] = await Promise.all([
+                fetch(`${API_URL}/items`, { cache: "no-store" }),
+                fetch(`${API_URL}/items?archived=true`, { cache: "no-store" }),
+                fetch(`${API_URL}/checkins`, { cache: "no-store" }),
+            ]);
+            const [itemData, archiveData, checkinData] = await Promise.all([
+                itemRes.json(),
+                archiveRes.json(),
+                checkinRes.json(),
+            ]);
+            setItems(itemData.items ?? []);
+            setArchivedItems(archiveData.items ?? []);
+            setCheckins(checkinData.checkins ?? []);
+        } catch {
+            setToast({ message: "Couldn't reach your local hub. Try refreshing.", kind: "error" });
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    const loadNotifications = useCallback(async () => {
+        try {
+            const res = await fetch(`${API_URL}/notifications`, { cache: "no-store" });
+            const data = await res.json();
+            setNotifications(data.notifications ?? []);
+        } catch {
+            // silent
+        }
+    }, []);
+
+    useEffect(() => {
+        async function boot() {
+            try {
+                await fetch(`${API_URL}/items/rollover`, { method: "POST" });
+            } catch { }
+            await refresh();
+            await loadNotifications();
+        }
+        boot();
+    }, [refresh, loadNotifications]);
+
+    // ─── THEME ──────────────────────────
+
+    useEffect(() => {
+        const saved = lsGet(LS_THEME_KEY);
+        setDark(saved === "dark");
+    }, []);
+
+    useEffect(() => {
+        document.documentElement.classList.toggle("dark", dark);
+        lsSet(LS_THEME_KEY, dark ? "dark" : "light");
+    }, [dark]);
+
+    // ─── LAST EXPORTED TRACKING ──────────────────────────
+
+    const daysSinceExport = useMemo(() => {
+        const saved = lsGet(LS_LAST_EXPORT_KEY);
+        if (!saved) return null;
+        const savedDate = new Date(saved);
+        if (Number.isNaN(savedDate.valueOf())) return null;
+        return Math.floor((Date.now() - savedDate.valueOf()) / 86_400_000);
+    }, [items.length, checkins.length]);
+
+    // ─── STREAK CELEBRATION WATCHER ──────────────────────────
+
+    useEffect(() => {
+        for (const [habitId, beforeStreak] of previousStreaks.current.entries()) {
+            const newStreak = habitStreak(habitId, checkins);
+            const milestone = crossedMilestone(beforeStreak, newStreak);
+            if (milestone) {
+                const habit = items.find((i) => i.id === habitId);
+                const habitName = habit?.title ?? "your habit";
+                fireConfetti(null);
+                setToast({
+                    message: `🎉 ${milestone}-day streak on "${habitName}"! Keep going.`,
+                    kind: "success",
+                });
+            }
+            previousStreaks.current.delete(habitId);
+        }
+    }, [checkins, items]);
+
+    // ─── NEW ENTRY HIGHLIGHT ──────────────────────────
+
+    useEffect(() => {
+        if (recentlyCreated.size === 0) return;
+        const timers = [];
+
+        for (const id of recentlyCreated) {
+            const timer = window.setTimeout(() => {
+                const els = document.querySelectorAll(`[data-item-id="${id}"]`);
+                els.forEach((el) => {
+                    el.classList.add("is-new-entry");
+                    window.setTimeout(() => el.classList.remove("is-new-entry"), 2000);
+                });
+            }, 100);
+            timers.push(timer);
+        }
+
+        return () => timers.forEach((t) => window.clearTimeout(t));
+    }, [recentlyCreated]);
+
+    function markAsNew(id) {
+        setRecentlyCreated((prev) => new Set([...prev, id]));
+        window.setTimeout(() => {
+            setRecentlyCreated((prev) => {
+                const next = new Set(prev);
+                next.delete(id);
+                return next;
+            });
+        }, 2500);
     }
-  }, []);
 
-  const [modal, setModal] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [dark, setDark] = useState(false);
-  const [toast, setToast] = useState(null);
-  const [importing, setImporting] = useState(null);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [notifications, setNotifications] = useState([]);
-  const [notifOpen, setNotifOpen] = useState(false);
-  const [recentlyCreated, setRecentlyCreated] = useState(new Set());
-  const importInputRef = useRef(null);
-  const previousStreaks = useRef(new Map());
-  const bulk = useBulkSelect();
+    // ─── ACTIONS ──────────────────────────
 
-  // ─── DATA LOADING ──────────────────────────
-
-  const refresh = useCallback(async () => {
-    try {
-      const [itemRes, archiveRes, checkinRes] = await Promise.all([
-        fetch(`${API_URL}/items`, { cache: "no-store" }),
-        fetch(`${API_URL}/items?archived=true`, { cache: "no-store" }),
-        fetch(`${API_URL}/checkins`, { cache: "no-store" }),
-      ]);
-      const [itemData, archiveData, checkinData] = await Promise.all([
-        itemRes.json(),
-        archiveRes.json(),
-        checkinRes.json(),
-      ]);
-      setItems(itemData.items ?? []);
-      setArchivedItems(archiveData.items ?? []);
-      setCheckins(checkinData.checkins ?? []);
-    } catch {
-      setToast({ message: "Couldn't reach your local hub. Try refreshing.", kind: "error" });
-    } finally {
-      setLoading(false);
+    function navigateFromNotification(kind, itemId) {
+        switch (kind) {
+            case "subscription":
+                selectView("finance");
+                window.history.replaceState(null, "", "/#subscriptions");
+                break;
+            case "birthday":
+                selectView("people");
+                break;
+            case "overdue":
+                selectView("plan");
+                break;
+            case "iou":
+                selectView("finance");
+                window.history.replaceState(null, "", "/#owed");
+                break;
+            default:
+                selectView("home");
+        }
     }
-  }, []);
 
-  const loadNotifications = useCallback(async () => {
-    try {
-      const res = await fetch(`${API_URL}/notifications`, { cache: "no-store" });
-      const data = await res.json();
-      setNotifications(data.notifications ?? []);
-    } catch {
-      // silent
+    async function patchItem(id, patch) {
+        try {
+            const res = await fetch(`${API_URL}/items/${id}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(patch),
+            });
+            if (!res.ok) throw new Error();
+            await refresh();
+            await loadNotifications();
+        } catch {
+            setToast({ message: "That change didn't save. Please try again.", kind: "error" });
+        }
     }
-  }, []);
 
-  useEffect(() => {
-    async function boot() {
-      try {
-        await fetch(`${API_URL}/items/rollover`, { method: "POST" });
-      } catch {}
-      await refresh();
-      await loadNotifications();
+    async function archiveItem(id) {
+        try {
+            const res = await fetch(`${API_URL}/items/${id}`, { method: "DELETE" });
+            if (!res.ok) throw new Error();
+            setToast({ message: "Moved safely to your archive.", kind: "success" });
+            await refresh();
+            await loadNotifications();
+        } catch {
+            setToast({ message: "That entry couldn't be archived.", kind: "error" });
+        }
     }
-    boot();
-  }, [refresh, loadNotifications]);
 
-  // ─── THEME ──────────────────────────
+    async function toggleCheckin(habitId) {
+        const beforeStreak = habitStreak(habitId, checkins);
+        previousStreaks.current.set(habitId, beforeStreak);
+        try {
+            const res = await fetch(`${API_URL}/checkins`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ habitId, date: todayISO() }),
+            });
+            if (!res.ok) throw new Error();
+            await refresh();
+        } catch {
+            setToast({ message: "Your check-in couldn't be saved.", kind: "error" });
+        }
+    }
 
-  useEffect(() => {
-    const saved = lsGet(LS_THEME_KEY);
-    setDark(saved === "dark");
-  }, []);
+    async function moveToMediaLog(item) {
+        try {
+            const details = item.details ?? {};
+            const mediaType = details.mediaType || "movie";
 
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
-    lsSet(LS_THEME_KEY, dark ? "dark" : "light");
-  }, [dark]);
+            const created = await fetch(`${API_URL}/items`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    section: "media",
+                    type: mediaType,
+                    title: item.title,
+                    note: item.note,
+                    status: "finished",
+                    details: {
+                        rating: details.rating,
+                        fromWishlist: true,
+                        finishedAt: todayISO(),
+                    },
+                    tags: item.tags,
+                }),
+            });
 
-  // ─── LAST EXPORTED TRACKING ──────────────────────────
+            if (created.ok) {
+                const data = await created.json();
+                if (data.item?.id) markAsNew(data.item.id);
+            }
 
-  const daysSinceExport = useMemo(() => {
-    const saved = lsGet(LS_LAST_EXPORT_KEY);
-    if (!saved) return null;
-    const savedDate = new Date(saved);
-    if (Number.isNaN(savedDate.valueOf())) return null;
-    return Math.floor((Date.now() - savedDate.valueOf()) / 86_400_000);
-  }, [items.length, checkins.length]);
+            await fetch(`${API_URL}/items/${item.id}`, { method: "DELETE" });
+            setToast({ message: `${item.title} moved to your media log.`, kind: "success" });
+            await refresh();
+        } catch {
+            setToast({ message: "Couldn't move that item. Please try again.", kind: "error" });
+        }
+    }
 
-  // ─── STREAK CELEBRATION WATCHER ──────────────────────────
+    async function quickAdd(parsed) {
+        try {
+            const res = await fetch(`${API_URL}/items`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    section: parsed.section,
+                    type: parsed.type,
+                    title: parsed.title,
+                    status: "active",
+                    dueDate: parsed.dueDate,
+                    amount: parsed.amount,
+                    isPinned: parsed.isPinned,
+                }),
+            });
+            if (res.ok) {
+                const data = await res.json();
+                if (data.item?.id) markAsNew(data.item.id);
+            }
+            setToast({
+                message: `Added to ${sectionConfigs[parsed.section].label}.`,
+                kind: "success",
+            });
+            await refresh();
+            await loadNotifications();
+        } catch {
+            setToast({ message: "Couldn't quick-add that.", kind: "error" });
+        }
+    }
 
-  useEffect(() => {
-    for (const [habitId, beforeStreak] of previousStreaks.current.entries()) {
-      const newStreak = habitStreak(habitId, checkins);
-      const milestone = crossedMilestone(beforeStreak, newStreak);
-      if (milestone) {
-        const habit = items.find((i) => i.id === habitId);
-        const habitName = habit?.title ?? "your habit";
-        fireConfetti(null);
-        setToast({
-          message: `🎉 ${milestone}-day streak on "${habitName}"! Keep going.`,
-          kind: "success",
+    // ─── BULK ACTIONS ──────────────────────────
+
+    async function bulkArchive() {
+        try {
+            const res = await fetch(`${API_URL}/items/bulk`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ids: bulk.ids, action: "archive" }),
+            });
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            setToast({ message: `Archived ${data.affected} items.`, kind: "success" });
+            bulk.clear();
+            await refresh();
+            await loadNotifications();
+        } catch {
+            setToast({ message: "Bulk archive failed.", kind: "error" });
+        }
+    }
+
+    async function bulkPin() {
+        try {
+            const res = await fetch(`${API_URL}/items/bulk`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ids: bulk.ids, action: "pin" }),
+            });
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            setToast({ message: `Pinned ${data.affected} items.`, kind: "success" });
+            bulk.clear();
+            await refresh();
+        } catch {
+            setToast({ message: "Bulk pin failed.", kind: "error" });
+        }
+    }
+
+    async function bulkTag(tag) {
+        try {
+            const res = await fetch(`${API_URL}/items/bulk`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ids: bulk.ids, action: "tag", tag }),
+            });
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            setToast({ message: `Tagged ${data.affected} items with #${tag}.`, kind: "success" });
+            bulk.clear();
+            await refresh();
+        } catch {
+            setToast({ message: "Bulk tag failed.", kind: "error" });
+        }
+    }
+
+    async function bulkRestore() {
+        try {
+            const res = await fetch(`${API_URL}/items/bulk`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ids: bulk.ids, action: "restore" }),
+            });
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            setToast({ message: `Restored ${data.affected} items.`, kind: "success" });
+            bulk.clear();
+            await refresh();
+        } catch {
+            setToast({ message: "Bulk restore failed.", kind: "error" });
+        }
+    }
+
+    async function bulkDelete() {
+        if (!confirm("Delete these items forever? This can't be undone.")) return;
+        try {
+            const res = await fetch(`${API_URL}/items/bulk`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ids: bulk.ids, action: "delete" }),
+            });
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            setToast({ message: `Permanently deleted ${data.affected} items.`, kind: "success" });
+            bulk.clear();
+            await refresh();
+        } catch {
+            setToast({ message: "Delete failed.", kind: "error" });
+        }
+    }
+
+    // ─── BACKUP ──────────────────────────
+
+    async function exportBackup() {
+        try {
+            const res = await fetch(`${API_URL}/backup`);
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `daybook-backup-${todayISO()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            lsSet(LS_LAST_EXPORT_KEY, new Date().toISOString());
+            setToast({ message: "Backup downloaded. Keep it somewhere you trust.", kind: "success" });
+        } catch {
+            setToast({ message: "The backup could not be created.", kind: "error" });
+        }
+    }
+
+    async function importBackupFile(event) {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (!file) return;
+        try {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            if (parsed.format !== "life-hub-backup" || !parsed.items || !parsed.checkins) {
+                throw new Error("bad-format");
+            }
+            setImporting({ file, parsed: { items: parsed.items, checkins: parsed.checkins } });
+        } catch {
+            setToast({ message: "That doesn't look like a Daybook backup file.", kind: "error" });
+        }
+    }
+
+    async function performImport(mode) {
+        if (!importing) return;
+        try {
+            const params = mode === "replace" ? "?confirmed=true" : "?mode=merge";
+            const res = await fetch(`${API_URL}/backup${params}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(importing.parsed),
+            });
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            setImporting(null);
+            await refresh();
+            await loadNotifications();
+            const dupeInfo =
+                data.skippedDuplicates > 0 ? ` (${data.skippedDuplicates} duplicates skipped)` : "";
+            setToast({
+                message: `Restored ${data.restoredItems} items + ${data.restoredCheckins} check-ins${dupeInfo}.`,
+                kind: "success",
+            });
+        } catch {
+            setToast({ message: "Could not restore this backup.", kind: "error" });
+        }
+    }
+
+    // ─── KEYBOARD SHORTCUTS ──────────────────────────
+
+    useEffect(() => {
+        function onKey(event) {
+            const t = event.target;
+            if (["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) || t.isContentEditable) return;
+
+            if (event.key === "n" || event.key === "N") {
+                event.preventDefault();
+                openAdd("plan", "task");
+            } else if (event.key === "h" || event.key === "H") {
+                event.preventDefault();
+                selectView("home");
+            } else if (event.key === "d" || event.key === "D") {
+                event.preventDefault();
+                setDark((d) => !d);
+            }
+        }
+        document.addEventListener("keydown", onKey);
+        return () => document.removeEventListener("keydown", onKey);
+    }, []);
+
+    // ─── NAV ──────────────────────────
+
+    function selectView(next) {
+        setView(next);
+        setMoreOpen(false);
+        setSidebarOpen(false);
+        lsSet("daybook-last-view", next);
+    }
+
+    function openAdd(section, type, presetTripId) {
+        const t = type ?? getDefaultTypeForSection(section);
+        setModal({ key: modalKeyFor(section, t), section, type: t, presetTripId });
+    }
+
+    function openEdit(item) {
+        setModal({
+            key: modalKeyFor(item.section, item.type),
+            section: item.section,
+            type: item.type,
+            existing: item,
         });
-      }
-      previousStreaks.current.delete(habitId);
-    }
-  }, [checkins, items]);
-
-  // ─── NEW ENTRY HIGHLIGHT ──────────────────────────
-
-  useEffect(() => {
-    if (recentlyCreated.size === 0) return;
-    const timers = [];
-
-    for (const id of recentlyCreated) {
-      const timer = window.setTimeout(() => {
-        const els = document.querySelectorAll(`[data-item-id="${id}"]`);
-        els.forEach((el) => {
-          el.classList.add("is-new-entry");
-          window.setTimeout(() => el.classList.remove("is-new-entry"), 2000);
-        });
-      }, 100);
-      timers.push(timer);
     }
 
-    return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [recentlyCreated]);
-
-  function markAsNew(id) {
-    setRecentlyCreated((prev) => new Set([...prev, id]));
-    window.setTimeout(() => {
-      setRecentlyCreated((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
-    }, 2500);
-  }
-
-  // ─── ACTIONS ──────────────────────────
-
-  function navigateFromNotification(kind, itemId) {
-    switch (kind) {
-      case "subscription":
-        selectView("finance");
-        window.history.replaceState(null, "", "/#subscriptions");
-        break;
-      case "birthday":
-        selectView("people");
-        break;
-      case "overdue":
-        selectView("plan");
-        break;
-      case "iou":
-        selectView("finance");
-        window.history.replaceState(null, "", "/#owed");
-        break;
-      default:
-        selectView("home");
+    function closeModal() {
+        setModal(null);
     }
-  }
 
-  async function patchItem(id, patch) {
-    try {
-      const res = await fetch(`${API_URL}/items/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(patch),
-      });
-      if (!res.ok) throw new Error();
-      await refresh();
-      await loadNotifications();
-    } catch {
-      setToast({ message: "That change didn't save. Please try again.", kind: "error" });
-    }
-  }
+    const habits = useMemo(
+        () => items.filter((i) => i.section === "plan" && i.type === "habit"),
+        [items],
+    );
 
-  async function archiveItem(id) {
-    try {
-      const res = await fetch(`${API_URL}/items/${id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error();
-      setToast({ message: "Moved safely to your archive.", kind: "success" });
-      await refresh();
-      await loadNotifications();
-    } catch {
-      setToast({ message: "That entry couldn't be archived.", kind: "error" });
-    }
-  }
+    const viewItems =
+        view === "archive" ? archivedItems : items.filter((i) => i.section === view);
 
-  async function toggleCheckin(habitId) {
-    const beforeStreak = habitStreak(habitId, checkins);
-    previousStreaks.current.set(habitId, beforeStreak);
-    try {
-      const res = await fetch(`${API_URL}/checkins`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ habitId, date: todayISO() }),
-      });
-      if (!res.ok) throw new Error();
-      await refresh();
-    } catch {
-      setToast({ message: "Your check-in couldn't be saved.", kind: "error" });
-    }
-  }
+    const config = view !== "home" && view !== "archive" ? sectionConfigs[view] : null;
 
-  async function moveToMediaLog(item) {
-    try {
-      const details = item.details ?? {};
-      const mediaType = details.mediaType || "movie";
-
-      const created = await fetch(`${API_URL}/items`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          section: "media",
-          type: mediaType,
-          title: item.title,
-          note: item.note,
-          status: "finished",
-          details: {
-            rating: details.rating,
-            fromWishlist: true,
-            finishedAt: todayISO(),
-          },
-          tags: item.tags,
-        }),
-      });
-
-      if (created.ok) {
-        const data = await created.json();
-        if (data.item?.id) markAsNew(data.item.id);
-      }
-
-      await fetch(`${API_URL}/items/${item.id}`, { method: "DELETE" });
-      setToast({ message: `${item.title} moved to your media log.`, kind: "success" });
-      await refresh();
-    } catch {
-      setToast({ message: "Couldn't move that item. Please try again.", kind: "error" });
-    }
-  }
-
-  async function quickAdd(parsed) {
-    try {
-      const res = await fetch(`${API_URL}/items`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          section: parsed.section,
-          type: parsed.type,
-          title: parsed.title,
-          status: "active",
-          dueDate: parsed.dueDate,
-          amount: parsed.amount,
-          isPinned: parsed.isPinned,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.item?.id) markAsNew(data.item.id);
-      }
-      setToast({
-        message: `Added to ${sectionConfigs[parsed.section].label}.`,
-        kind: "success",
-      });
-      await refresh();
-      await loadNotifications();
-    } catch {
-      setToast({ message: "Couldn't quick-add that.", kind: "error" });
-    }
-  }
-
-  // ─── BULK ACTIONS ──────────────────────────
-
-  async function bulkArchive() {
-    try {
-      const res = await fetch(`${API_URL}/items/bulk`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: bulk.ids, action: "archive" }),
-      });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setToast({ message: `Archived ${data.affected} items.`, kind: "success" });
-      bulk.clear();
-      await refresh();
-      await loadNotifications();
-    } catch {
-      setToast({ message: "Bulk archive failed.", kind: "error" });
-    }
-  }
-
-  async function bulkPin() {
-    try {
-      const res = await fetch(`${API_URL}/items/bulk`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: bulk.ids, action: "pin" }),
-      });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setToast({ message: `Pinned ${data.affected} items.`, kind: "success" });
-      bulk.clear();
-      await refresh();
-    } catch {
-      setToast({ message: "Bulk pin failed.", kind: "error" });
-    }
-  }
-
-  async function bulkTag(tag) {
-    try {
-      const res = await fetch(`${API_URL}/items/bulk`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: bulk.ids, action: "tag", tag }),
-      });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setToast({ message: `Tagged ${data.affected} items with #${tag}.`, kind: "success" });
-      bulk.clear();
-      await refresh();
-    } catch {
-      setToast({ message: "Bulk tag failed.", kind: "error" });
-    }
-  }
-
-  async function bulkRestore() {
-    try {
-      const res = await fetch(`${API_URL}/items/bulk`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: bulk.ids, action: "restore" }),
-      });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setToast({ message: `Restored ${data.affected} items.`, kind: "success" });
-      bulk.clear();
-      await refresh();
-    } catch {
-      setToast({ message: "Bulk restore failed.", kind: "error" });
-    }
-  }
-
-  async function bulkDelete() {
-    if (!confirm("Delete these items forever? This can't be undone.")) return;
-    try {
-      const res = await fetch(`${API_URL}/items/bulk`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: bulk.ids, action: "delete" }),
-      });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setToast({ message: `Permanently deleted ${data.affected} items.`, kind: "success" });
-      bulk.clear();
-      await refresh();
-    } catch {
-      setToast({ message: "Delete failed.", kind: "error" });
-    }
-  }
-
-  // ─── BACKUP ──────────────────────────
-
-  async function exportBackup() {
-    try {
-      const res = await fetch(`${API_URL}/backup`);
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `daybook-backup-${todayISO()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      lsSet(LS_LAST_EXPORT_KEY, new Date().toISOString());
-      setToast({ message: "Backup downloaded. Keep it somewhere you trust.", kind: "success" });
-    } catch {
-      setToast({ message: "The backup could not be created.", kind: "error" });
-    }
-  }
-
-  async function importBackupFile(event) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      if (parsed.format !== "life-hub-backup" || !parsed.items || !parsed.checkins) {
-        throw new Error("bad-format");
-      }
-      setImporting({ file, parsed: { items: parsed.items, checkins: parsed.checkins } });
-    } catch {
-      setToast({ message: "That doesn't look like a Daybook backup file.", kind: "error" });
-    }
-  }
-
-  async function performImport(mode) {
-    if (!importing) return;
-    try {
-      const params = mode === "replace" ? "?confirmed=true" : "?mode=merge";
-      const res = await fetch(`${API_URL}/backup${params}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(importing.parsed),
-      });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setImporting(null);
-      await refresh();
-      await loadNotifications();
-      const dupeInfo =
-        data.skippedDuplicates > 0 ? ` (${data.skippedDuplicates} duplicates skipped)` : "";
-      setToast({
-        message: `Restored ${data.restoredItems} items + ${data.restoredCheckins} check-ins${dupeInfo}.`,
-        kind: "success",
-      });
-    } catch {
-      setToast({ message: "Could not restore this backup.", kind: "error" });
-    }
-  }
-
-  // ─── KEYBOARD SHORTCUTS ──────────────────────────
-
-  useEffect(() => {
-    function onKey(event) {
-      const t = event.target;
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) || t.isContentEditable) return;
-
-      if (event.key === "n" || event.key === "N") {
-        event.preventDefault();
-        openAdd("plan", "task");
-      } else if (event.key === "h" || event.key === "H") {
-        event.preventDefault();
-        selectView("home");
-      } else if (event.key === "d" || event.key === "D") {
-        event.preventDefault();
-        setDark((d) => !d);
-      }
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
-
-  // ─── NAV ──────────────────────────
-
-  function selectView(next) {
-    setView(next);
-    setMoreOpen(false);
-    setSidebarOpen(false);
-    lsSet("daybook-last-view", next);
-  }
-
-  function openAdd(section, type, presetTripId) {
-    const t = type ?? getDefaultTypeForSection(section);
-    setModal({ key: modalKeyFor(section, t), section, type: t, presetTripId });
-  }
-
-  function openEdit(item) {
-    setModal({
-      key: modalKeyFor(item.section, item.type),
-      section: item.section,
-      type: item.type,
-      existing: item,
-    });
-  }
-
-  function closeModal() {
-    setModal(null);
-  }
-
-  const habits = useMemo(
-    () => items.filter((i) => i.section === "plan" && i.type === "habit"),
-    [items],
-  );
-
-  const viewItems =
-    view === "archive" ? archivedItems : items.filter((i) => i.section === view);
-
-  const config = view !== "home" && view !== "archive" ? sectionConfigs[view] : null;
-
-  return (
-    <main className={`app-shell ${sidebarOpen ? "sidebar-open" : ""}`}>
-      {/* Sidebar */}
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark">
-            <i />
-            <i />
-            <i />
-          </div>
-          <span>Daybook</span>
-        </div>
-
-        <nav>
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const displayLabel = personal.sectionLabels[item.id]?.trim() || item.label;
-            return (
-              <button
-                key={item.id}
-                onClick={() => selectView(item.id)}
-                className={view === item.id ? "nav-active" : ""}
-              >
-                <Icon size={17} />
-                <span>{displayLabel}</span>
-              </button>
-            );
-          })}
-
-          <Link to="/tags" className="sidebar-link-item">
-            <Hash size={17} />
-            <span>Tags</span>
-          </Link>
-
-          {personal.manifesto.showInNav && (
-            <Link to="/manifesto" className="sidebar-link-item">
-              <Feather size={17} />
-              <span>Manifesto</span>
-            </Link>
-          )}
-
-          <div className="nav-divider" />
-
-          <div className="more-nav-wrap">
-            <button
-              onClick={() => setMoreOpen(!moreOpen)}
-              className={moreItems.some((item) => item.id === view) ? "nav-active" : ""}
-            >
-              <Menu size={17} />
-              <span>More</span>
-              <ChevronRight className={moreOpen ? "chevron-open" : ""} size={13} />
-            </button>
-            {moreOpen && (
-              <div className="more-popover">
-                <p>More spaces</p>
-                <div className="more-grid">
-                  {moreItems.map((item) => {
-                    const displayLabel =
-                      personal.sectionLabels[item.id]?.trim() || item.label;
-                    return (
-                      <button
-                        key={item.id}
-                        onClick={() => selectView(item.id)}
-                        className={view === item.id ? "selected" : ""}
-                      >
-                        {displayLabel}
-                      </button>
-                    );
-                  })}
+    return (
+        <main className={`app-shell ${sidebarOpen ? "sidebar-open" : ""}`}>
+            {/* Sidebar */}
+            <aside className="sidebar">
+                <div className="brand">
+                    <div className="brand-mark">
+                        <i />
+                        <i />
+                        <i />
+                    </div>
+                    <span>Daybook</span>
                 </div>
-              </div>
-            )}
-          </div>
-        </nav>
 
-        <div className="sidebar-bottom">
-          <button
-            onClick={() => selectView("archive")}
-            className={view === "archive" ? "nav-active" : ""}
-          >
-            <Archive size={16} />
-            <span>Archive</span>
-          </button>
-          <button onClick={() => setDark(!dark)}>
-            <span className="theme-icon">
-              {dark ? <Sun size={16} /> : <Moon size={16} />}
-            </span>
-            <span>{dark ? "Light mode" : "Dark mode"}</span>
-          </button>
-          <div className="profile-card">
-            <div className="profile-avatar">
-              {personal.avatar.kind === "image" ? (
-                <img
-                  src={personal.avatar.value}
-                  alt={personal.name}
-                  className="profile-avatar-img"
-                />
-              ) : personal.avatar.kind === "emoji" ? (
-                personal.avatar.value
-              ) : (
-                personal.avatar.value.slice(0, 1).toUpperCase()
-              )}
-            </div>
-            <div>
-              <b>{personal.name}</b>
-              <span>{personal.role}</span>
-            </div>
-            <Settings2 size={14} />
-          </div>
-        </div>
-      </aside>
+                <nav>
+                    {navItems.map((item) => {
+                        const Icon = item.icon;
+                        const displayLabel = personal.sectionLabels[item.id]?.trim() || item.label;
+                        return (
+                            <button
+                                key={item.id}
+                                onClick={() => selectView(item.id)}
+                                className={view === item.id ? "nav-active" : ""}
+                            >
+                                <Icon size={17} />
+                                <span>{displayLabel}</span>
+                            </button>
+                        );
+                    })}
 
-      {/* Workspace */}
-      <section className="workspace">
-        <header className="topbar">
-          <button className="mobile-menu" onClick={() => setSidebarOpen(!sidebarOpen)}>
-            <Menu size={19} />
-          </button>
-          <div className="crumb">
-            <span>Personal life hub</span>
-            {view !== "home" && (
-              <>
-                <ChevronRight size={13} />
-                <b>
-                  {view === "archive"
-                    ? "Archive"
-                    : personal.sectionLabels[view]?.trim() || config?.label}
-                </b>
-              </>
-            )}
-          </div>
-          <div className="top-actions">
-            <SearchPalette
-              items={[...items, ...archivedItems]}
-              onSelect={(item) => {
-                if (item.isArchived) selectView("archive");
-                else selectView(item.section);
-              }}
-            />
-            <div className="notif-wrap">
-              <button
-                className="icon-button notification"
-                aria-label="Notifications"
-                onClick={() => setNotifOpen(!notifOpen)}
-              >
-                <Bell size={17} />
-                {notifications.length > 0 && <i />}
-              </button>
-              {notifOpen && (
-                <NotificationPanel
-                  notifications={notifications}
-                  onClose={() => setNotifOpen(false)}
-                  onRefresh={loadNotifications}
-                />
-              )}
-            </div>
-            <button className="top-avatar" aria-label="Profile">
-              {personal.avatar.kind === "image" ? (
-                <img
-                  src={personal.avatar.value}
-                  alt={personal.name}
-                  className="top-avatar-img"
-                />
-              ) : personal.avatar.kind === "emoji" ? (
-                personal.avatar.value
-              ) : (
-                personal.avatar.value.slice(0, 1).toUpperCase()
-              )}
-            </button>
-          </div>
-        </header>
+                    <Link to="/tags" className="sidebar-link-item">
+                        <Hash size={17} />
+                        <span>Tags</span>
+                    </Link>
 
-        <div className="content-scroll">
-          <div className="content-area">
-            {loading ? (
-              <div className="loading-stage">
-                <div className="loader-mark">
-                  <i />
-                  <i />
-                  <i />
-                </div>
-                <span>Opening your daybook…</span>
-              </div>
-            ) : (
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={view}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: ANIM.pageTransition, ease: "easeOut" }}
-                >
-                  {view === "home" && (
-                    <HomeView
-                      items={items}
-                      checkins={checkins}
-                      daysSinceExport={daysSinceExport}
-                      onQuickAdd={quickAdd}
-                      onAdd={openAdd}
-                      onPatch={patchItem}
-                      onArchive={archiveItem}
-                      onCheckin={toggleCheckin}
-                      onView={selectView}
-                      onExport={exportBackup}
-                    />
-                  )}
-                  {view === "plan" && (
-                    <PlanView
-                      items={viewItems}
-                      checkins={checkins}
-                      onAdd={(type) => openAdd("plan", type)}
-                      onPatch={patchItem}
-                      onArchive={archiveItem}
-                      onCheckin={toggleCheckin}
-                      onEdit={openEdit}
-                    />
-                  )}
-                  {view === "grow" && (
-                    <GrowView
-                      items={viewItems}
-                      onAdd={(type) => openAdd("grow", type)}
-                      onEdit={openEdit}
-                      onPatch={patchItem}
-                      onArchive={archiveItem}
-                    />
-                  )}
-                  {view === "finance" && (
-                    <FinanceView
-                      items={viewItems}
-                      onAdd={(type) => openAdd("finance", type)}
-                      onEdit={openEdit}
-                      onPatch={patchItem}
-                    />
-                  )}
-                  {view === "wishlist" && (
-                    <WishlistView
-                      items={viewItems}
-                      onAdd={(type) => openAdd("wishlist", type)}
-                      onEdit={openEdit}
-                      onPatch={patchItem}
-                      onMoveToMedia={moveToMediaLog}
-                    />
-                  )}
-                  {view === "travel" && (
-                    <TravelView
-                      items={viewItems}
-                      allItems={items}
-                      onAdd={(type) => openAdd("travel", type)}
-                      onAddTripExpense={(tripId) =>
-                        openAdd("finance", "tripExpense", tripId)
-                      }
-                      onEdit={openEdit}
-                      onPatch={patchItem}
-                      onArchive={archiveItem}
-                    />
-                  )}
-                  {view === "hobbies" && (
-                    <HobbiesView
-                      items={viewItems}
-                      onAdd={(type) => openAdd("hobbies", type)}
-                      onEdit={openEdit}
-                      onPatch={patchItem}
-                    />
-                  )}
-                  {view === "reflection" && (
-                    <ReflectionView
-                      items={viewItems}
-                      onAdd={(type) => openAdd("reflection", type)}
-                      onEdit={openEdit}
-                    />
-                  )}
-                  {view === "music" && (
-                    <MusicView
-                      items={viewItems}
-                      onAdd={(type) => openAdd("music", type)}
-                      onEdit={openEdit}
-                    />
-                  )}
-                  {view === "news" && (
-                    <NewsView
-                      items={viewItems}
-                      onAdd={(type) => openAdd("news", type)}
-                      onEdit={openEdit}
-                      onPatch={patchItem}
-                      onArchive={archiveItem}
-                      onRefreshItems={refresh}
-                    />
-                  )}
-                  {view === "archive" && (
-                    <ArchiveView items={archivedItems} onPatch={patchItem} />
-                  )}
-                  {view !== "home" &&
-                    view !== "plan" &&
-                    view !== "grow" &&
-                    view !== "finance" &&
-                    view !== "wishlist" &&
-                    view !== "travel" &&
-                    view !== "hobbies" &&
-                    view !== "reflection" &&
-                    view !== "music" &&
-                    view !== "news" &&
-                    view !== "archive" && (
-                      <GenericView
-                        section={view}
-                        items={viewItems}
-                        onAdd={(type) => openAdd(view, type)}
-                        onEdit={openEdit}
-                        onPatch={patchItem}
-                        onArchive={archiveItem}
-                      />
+                    {personal.manifesto.showInNav && (
+                        <Link to="/manifesto" className="sidebar-link-item">
+                            <Feather size={17} />
+                            <span>Manifesto</span>
+                        </Link>
                     )}
-                </motion.div>
-              </AnimatePresence>
+
+                    <div className="nav-divider" />
+
+                    <div className="more-nav-wrap">
+                        <button
+                            onClick={() => setMoreOpen(!moreOpen)}
+                            className={moreItems.some((item) => item.id === view) ? "nav-active" : ""}
+                        >
+                            <Menu size={17} />
+                            <span>More</span>
+                            <ChevronRight className={moreOpen ? "chevron-open" : ""} size={13} />
+                        </button>
+                        {moreOpen && (
+                            <div className="more-popover">
+                                <p>More spaces</p>
+                                <div className="more-grid">
+                                    {moreItems.map((item) => {
+                                        const displayLabel =
+                                            personal.sectionLabels[item.id]?.trim() || item.label;
+                                        return (
+                                            <button
+                                                key={item.id}
+                                                onClick={() => selectView(item.id)}
+                                                className={view === item.id ? "selected" : ""}
+                                            >
+                                                {displayLabel}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </nav>
+
+                <div className="sidebar-bottom">
+                    <button
+                        onClick={() => selectView("archive")}
+                        className={view === "archive" ? "nav-active" : ""}
+                    >
+                        <Archive size={16} />
+                        <span>Archive</span>
+                    </button>
+                    <button onClick={() => setDark(!dark)}>
+                        <span className="theme-icon">
+                            {dark ? <Sun size={16} /> : <Moon size={16} />}
+                        </span>
+                        <span>{dark ? "Light mode" : "Dark mode"}</span>
+                    </button>
+                    <div className="profile-card">
+                        <div className="profile-avatar">
+                            {personal.avatar.kind === "image" ? (
+                                <img
+                                    src={personal.avatar.value}
+                                    alt={personal.name}
+                                    className="profile-avatar-img"
+                                />
+                            ) : personal.avatar.kind === "emoji" ? (
+                                personal.avatar.value
+                            ) : (
+                                personal.avatar.value.slice(0, 1).toUpperCase()
+                            )}
+                        </div>
+                        <div>
+                            <b>{personal.name}</b>
+                            <span>{personal.role}</span>
+                        </div>
+                        <Settings2 size={14} />
+                    </div>
+                </div>
+            </aside>
+
+            {/* Workspace */}
+            <section className="workspace">
+                <header className="topbar">
+                    <button className="mobile-menu" onClick={() => setSidebarOpen(!sidebarOpen)}>
+                        <Menu size={19} />
+                    </button>
+                    <div className="crumb">
+                        <span>Personal life hub</span>
+                        {view !== "home" && (
+                            <>
+                                <ChevronRight size={13} />
+                                <b>
+                                    {view === "archive"
+                                        ? "Archive"
+                                        : personal.sectionLabels[view]?.trim() || config?.label}
+                                </b>
+                            </>
+                        )}
+                    </div>
+                    <div className="top-actions">
+                        <SearchPalette
+                            items={[...items, ...archivedItems]}
+                            onSelect={(item) => {
+                                if (item.isArchived) selectView("archive");
+                                else selectView(item.section);
+                            }}
+                        />
+                        <div className="notif-wrap">
+                            <button
+                                className="icon-button notification"
+                                aria-label="Notifications"
+                                onClick={() => setNotifOpen(!notifOpen)}
+                            >
+                                <Bell size={17} />
+                                {notifications.length > 0 && <i />}
+                            </button>
+                            {notifOpen && (
+                                <NotificationPanel
+                                    notifications={notifications}
+                                    onClose={() => setNotifOpen(false)}
+                                    onRefresh={loadNotifications}
+                                />
+                            )}
+                        </div>
+                        <button className="top-avatar" aria-label="Profile">
+                            {personal.avatar.kind === "image" ? (
+                                <img
+                                    src={personal.avatar.value}
+                                    alt={personal.name}
+                                    className="top-avatar-img"
+                                />
+                            ) : personal.avatar.kind === "emoji" ? (
+                                personal.avatar.value
+                            ) : (
+                                personal.avatar.value.slice(0, 1).toUpperCase()
+                            )}
+                        </button>
+                    </div>
+                </header>
+
+                <div className="content-scroll">
+                    <div className="content-area">
+                        {loading ? (
+                            <div className="loading-stage">
+                                <div className="loader-mark">
+                                    <i />
+                                    <i />
+                                    <i />
+                                </div>
+                                <span>Opening your daybook…</span>
+                            </div>
+                        ) : (
+                            <AnimatePresence mode="wait">
+                                <motion.div
+                                    key={view}
+                                    initial={{ opacity: 0, y: 6 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -4 }}
+                                    transition={{ duration: ANIM.pageTransition, ease: "easeOut" }}
+                                >
+                                    {view === "home" && (
+                                        <HomeView
+                                            items={items}
+                                            checkins={checkins}
+                                            notifications={notifications}
+                                            daysSinceExport={daysSinceExport}
+                                            onQuickAdd={quickAdd}
+                                            onAdd={openAdd}
+                                            onPatch={patchItem}
+                                            onArchive={archiveItem}
+                                            onCheckin={toggleCheckin}
+                                            onView={selectView}
+                                            onExport={exportBackup}
+                                            onNavigateNotification={navigateFromNotification}
+                                            onOpenReflection={() => openAdd("reflection", "weekly review")}
+                                        />
+                                    )}
+                                    {view === "plan" && (
+                                        <PlanView
+                                            items={viewItems}
+                                            checkins={checkins}
+                                            onAdd={(type) => openAdd("plan", type)}
+                                            onPatch={patchItem}
+                                            onArchive={archiveItem}
+                                            onCheckin={toggleCheckin}
+                                            onEdit={openEdit}
+                                        />
+                                    )}
+                                    {view === "grow" && (
+                                        <GrowView
+                                            items={viewItems}
+                                            onAdd={(type) => openAdd("grow", type)}
+                                            onEdit={openEdit}
+                                            onPatch={patchItem}
+                                            onArchive={archiveItem}
+                                        />
+                                    )}
+                                    {view === "finance" && (
+                                        <FinanceView
+                                            items={viewItems}
+                                            onAdd={(type) => openAdd("finance", type)}
+                                            onEdit={openEdit}
+                                            onPatch={patchItem}
+                                        />
+                                    )}
+                                    {view === "wishlist" && (
+                                        <WishlistView
+                                            items={viewItems}
+                                            onAdd={(type) => openAdd("wishlist", type)}
+                                            onEdit={openEdit}
+                                            onPatch={patchItem}
+                                            onMoveToMedia={moveToMediaLog}
+                                        />
+                                    )}
+                                    {view === "travel" && (
+                                        <TravelView
+                                            items={viewItems}
+                                            allItems={items}
+                                            onAdd={(type) => openAdd("travel", type)}
+                                            onAddTripExpense={(tripId) =>
+                                                openAdd("finance", "tripExpense", tripId)
+                                            }
+                                            onEdit={openEdit}
+                                            onPatch={patchItem}
+                                            onArchive={archiveItem}
+                                        />
+                                    )}
+                                    {view === "hobbies" && (
+                                        <HobbiesView
+                                            items={viewItems}
+                                            onAdd={(type) => openAdd("hobbies", type)}
+                                            onEdit={openEdit}
+                                            onPatch={patchItem}
+                                        />
+                                    )}
+                                    {view === "reflection" && (
+                                        <ReflectionView
+                                            items={viewItems}
+                                            onAdd={(type) => openAdd("reflection", type)}
+                                            onEdit={openEdit}
+                                        />
+                                    )}
+                                    {view === "music" && (
+                                        <MusicView
+                                            items={viewItems}
+                                            onAdd={(type) => openAdd("music", type)}
+                                            onEdit={openEdit}
+                                        />
+                                    )}
+                                    {view === "news" && (
+                                        <NewsView
+                                            items={viewItems}
+                                            onAdd={(type) => openAdd("news", type)}
+                                            onEdit={openEdit}
+                                            onPatch={patchItem}
+                                            onArchive={archiveItem}
+                                            onRefreshItems={refresh}
+                                        />
+                                    )}
+                                    {view === "archive" && (
+                                        <ArchiveView items={archivedItems} onPatch={patchItem} />
+                                    )}
+                                    {view !== "home" &&
+                                        view !== "plan" &&
+                                        view !== "grow" &&
+                                        view !== "finance" &&
+                                        view !== "wishlist" &&
+                                        view !== "travel" &&
+                                        view !== "hobbies" &&
+                                        view !== "reflection" &&
+                                        view !== "music" &&
+                                        view !== "news" &&
+                                        view !== "archive" && (
+                                            <GenericView
+                                                section={view}
+                                                items={viewItems}
+                                                onAdd={(type) => openAdd(view, type)}
+                                                onEdit={openEdit}
+                                                onPatch={patchItem}
+                                                onArchive={archiveItem}
+                                            />
+                                        )}
+                                </motion.div>
+                            </AnimatePresence>
+                        )}
+                    </div>
+
+                    <footer className="backup-strip">
+                        <div>
+                            <div className="backup-icon">💾</div>
+                            <span>
+                                <b>Your data is yours.</b> Export a portable JSON copy regularly, especially for finance and document reminders.
+                                {daysSinceExport !== null && (
+                                    <em className={daysSinceExport >= BACKUP_REMINDER_DAYS ? "warn" : ""}>
+                                        {" "}
+                                        Last export:{" "}
+                                        {daysSinceExport === 0
+                                            ? "today"
+                                            : `${daysSinceExport} day${daysSinceExport === 1 ? "" : "s"} ago`}
+                                    </em>
+                                )}
+                            </span>
+                        </div>
+                        <div>
+                            <button onClick={() => importInputRef.current?.click()}>
+                                <Upload size={13} /> Import
+                            </button>
+                            <button className="backup-download" onClick={() => exportBackup()}>
+                                <Download size={13} /> Export backup
+                            </button>
+                            <input
+                                ref={importInputRef}
+                                type="file"
+                                accept="application/json"
+                                onChange={importBackupFile}
+                                hidden
+                            />
+                        </div>
+                    </footer>
+                </div>
+            </section>
+
+            {/* Modals */}
+            {modal && renderModal(modal, closeModal, refresh, items)}
+
+            {/* Import confirm */}
+            {importing && (
+                <ImportConfirm
+                    fileName={importing.file.name}
+                    itemCount={importing.parsed.items.length}
+                    checkinCount={importing.parsed.checkins.length}
+                    onConfirm={performImport}
+                    onCancel={() => setImporting(null)}
+                />
             )}
-          </div>
 
-          <footer className="backup-strip">
-            <div>
-              <div className="backup-icon">💾</div>
-              <span>
-                <b>Your data is yours.</b> Export a portable JSON copy regularly, especially for finance and document reminders.
-                {daysSinceExport !== null && (
-                  <em className={daysSinceExport >= BACKUP_REMINDER_DAYS ? "warn" : ""}>
-                    {" "}
-                    Last export:{" "}
-                    {daysSinceExport === 0
-                      ? "today"
-                      : `${daysSinceExport} day${daysSinceExport === 1 ? "" : "s"} ago`}
-                  </em>
-                )}
-              </span>
-            </div>
-            <div>
-              <button onClick={() => importInputRef.current?.click()}>
-                <Upload size={13} /> Import
-              </button>
-              <button className="backup-download" onClick={() => exportBackup()}>
-                <Download size={13} /> Export backup
-              </button>
-              <input
-                ref={importInputRef}
-                type="file"
-                accept="application/json"
-                onChange={importBackupFile}
-                hidden
-              />
-            </div>
-          </footer>
-        </div>
-      </section>
+            {/* Bulk action bar */}
+            <BulkBar
+                selectedCount={bulk.selectedCount}
+                onClear={bulk.clear}
+                onArchive={bulkArchive}
+                onPin={bulkPin}
+                onTag={bulkTag}
+                onRestore={bulkRestore}
+                onDelete={bulkDelete}
+                isArchiveView={view === "archive"}
+            />
 
-      {/* Modals */}
-      {modal && renderModal(modal, closeModal, refresh, items)}
+            {/* Habit reminders (invisible watcher) */}
+            <ReminderWatcher
+                habits={habits}
+                checkins={checkins}
+                onRemind={(habit) => {
+                    const emoji = habit.details?.emoji ?? "🔔";
+                    setToast({
+                        message: `${emoji} Time for: ${habit.title}`,
+                        kind: "info",
+                    });
+                }}
+            />
 
-      {/* Import confirm */}
-      {importing && (
-        <ImportConfirm
-          fileName={importing.file.name}
-          itemCount={importing.parsed.items.length}
-          checkinCount={importing.parsed.checkins.length}
-          onConfirm={performImport}
-          onCancel={() => setImporting(null)}
-        />
-      )}
+            <PushNotifier
+                notifications={notifications}
+                onNavigate={navigateFromNotification}
+            />
 
-      {/* Bulk action bar */}
-      <BulkBar
-        selectedCount={bulk.selectedCount}
-        onClear={bulk.clear}
-        onArchive={bulkArchive}
-        onPin={bulkPin}
-        onTag={bulkTag}
-        onRestore={bulkRestore}
-        onDelete={bulkDelete}
-        isArchiveView={view === "archive"}
-      />
-
-      {/* Habit reminders (invisible watcher) */}
-      <ReminderWatcher
-        habits={habits}
-        checkins={checkins}
-        onRemind={(habit) => {
-          const emoji = habit.details?.emoji ?? "🔔";
-          setToast({
-            message: `${emoji} Time for: ${habit.title}`,
-            kind: "info",
-          });
-        }}
-      />
-
-      <PushNotifier
-        notifications={notifications}
-        onNavigate={navigateFromNotification}
-      />
-
-      {/* Toast */}
-      {toast && (
-        <Toast message={toast.message} kind={toast.kind} onDismiss={() => setToast(null)} />
-      )}
-    </main>
-  );
+            {/* Toast */}
+            {toast && (
+                <Toast message={toast.message} kind={toast.kind} onDismiss={() => setToast(null)} />
+            )}
+        </main>
+    );
 }
 
 // ─── MODAL ROUTER ──────────────────────────
 
 function modalKeyFor(section, type) {
-  const map = {
-    "plan:task": "task",
-    "plan:habit": "habit",
-    "plan:goal": "goal",
-    "grow:skill": "skill",
-    "grow:cooking": "cooking",
-    "grow:vocabulary": "vocabulary",
-    "grow:knowledge": "knowledge",
-    "finance:income": "transaction",
-    "finance:expense": "transaction",
-    "finance:tripExpense": "tripExpense",
-    "finance:iou": "iou",
-    "finance:subscription": "subscription",
-    "finance:investment": "investment",
-    "wishlist:entertainment": "entertainment",
-    "wishlist:clothes": "clothes",
-    "wishlist:skincare": "skincare",
-    "travel:trip": "trip",
-    "reflection:weekly review": "reflection",
-    "music:listening": "musicListening",
-    "music:playing": "musicPlaying",
-    "hobbies:hobby": "hobby",
-    "people:person": "person",
-  };
-  return map[`${section}:${type}`] ?? "generic";
+    const map = {
+        "plan:task": "task",
+        "plan:habit": "habit",
+        "plan:goal": "goal",
+        "grow:skill": "skill",
+        "grow:cooking": "cooking",
+        "grow:vocabulary": "vocabulary",
+        "grow:knowledge": "knowledge",
+        "finance:income": "transaction",
+        "finance:expense": "transaction",
+        "finance:tripExpense": "tripExpense",
+        "finance:iou": "iou",
+        "finance:subscription": "subscription",
+        "finance:investment": "investment",
+        "wishlist:entertainment": "entertainment",
+        "wishlist:clothes": "clothes",
+        "wishlist:skincare": "skincare",
+        "travel:trip": "trip",
+        "reflection:weekly review": "reflection",
+        "music:listening": "musicListening",
+        "music:playing": "musicPlaying",
+        "hobbies:hobby": "hobby",
+        "people:person": "person",
+    };
+    return map[`${section}:${type}`] ?? "generic";
 }
 
 function getDefaultTypeForSection(section) {
-  const defaults = {
-    plan: "task",
-    grow: "skill",
-    hobbies: "hobby",
-    guides: "guide",
-    finance: "expense",
-    wishlist: "entertainment",
-    travel: "trip",
-    news: "headline",
-    people: "person",
-    vault: "document",
-    homecare: "chore",
-    vehicle: "service",
-    reflection: "weekly review",
-    media: "movie",
-    fitness: "workout",
-    music: "listening",
-  };
-  return defaults[section];
+    const defaults = {
+        plan: "task",
+        grow: "skill",
+        hobbies: "hobby",
+        guides: "guide",
+        finance: "expense",
+        wishlist: "entertainment",
+        travel: "trip",
+        news: "headline",
+        people: "person",
+        vault: "document",
+        homecare: "chore",
+        vehicle: "service",
+        reflection: "weekly review",
+        media: "movie",
+        fitness: "workout",
+        music: "listening",
+    };
+    return defaults[section];
 }
 
 function renderModal(modal, onClose, onSaved, allItems) {
-  const commonProps = {
-    open: true,
-    onClose,
-    onSaved,
-    existing: modal.existing ?? null,
-  };
+    const commonProps = {
+        open: true,
+        onClose,
+        onSaved,
+        existing: modal.existing ?? null,
+    };
 
-  switch (modal.key) {
-    case "task":
-      return <TaskModal {...commonProps} />;
-    case "habit":
-      return <HabitModal {...commonProps} />;
-    case "goal":
-      return <GoalModal {...commonProps} />;
-    case "skill":
-      return <SkillModal {...commonProps} />;
-    case "cooking":
-      return <CookingModal {...commonProps} />;
-    case "vocabulary":
-      return <VocabularyModal {...commonProps} />;
-    case "knowledge":
-      return <KnowledgeModal {...commonProps} />;
-    case "transaction":
-      return (
-        <TransactionModal {...commonProps} presetType={modal.type} />
-      );
-    case "tripExpense":
-      return (
-        <TripExpenseModal
-          {...commonProps}
-          trips={allItems.filter((i) => i.section === "travel" && i.type === "trip")}
-          presetTripId={modal.presetTripId}
-        />
-      );
-    case "iou":
-      return <IOUModal {...commonProps} />;
-    case "subscription":
-      return <SubscriptionModal {...commonProps} />;
-    case "investment":
-      return <InvestmentModal {...commonProps} />;
-    case "entertainment":
-      return <EntertainmentModal {...commonProps} />;
-    case "clothes":
-      return <ClothesModal {...commonProps} />;
-    case "skincare":
-      return <SkincareModal {...commonProps} />;
-    case "trip":
-      return <TripModal {...commonProps} />;
-    case "reflection":
-      return <ReflectionModal {...commonProps} />;
-    case "musicListening":
-      return <MusicListeningModal {...commonProps} />;
-    case "musicPlaying":
-      return <MusicPlayingModal {...commonProps} />;
-    case "hobby":
-      return <HobbyModal {...commonProps} />;
-    case "person":
-      return <PersonModal {...commonProps} />;
-    default:
-      return <GenericModal {...commonProps} section={modal.section} presetType={modal.type} />;
-  }
+    switch (modal.key) {
+        case "task":
+            return <TaskModal {...commonProps} />;
+        case "habit":
+            return <HabitModal {...commonProps} />;
+        case "goal":
+            return <GoalModal {...commonProps} />;
+        case "skill":
+            return <SkillModal {...commonProps} />;
+        case "cooking":
+            return <CookingModal {...commonProps} />;
+        case "vocabulary":
+            return <VocabularyModal {...commonProps} />;
+        case "knowledge":
+            return <KnowledgeModal {...commonProps} />;
+        case "transaction":
+            return (
+                <TransactionModal {...commonProps} presetType={modal.type} />
+            );
+        case "tripExpense":
+            return (
+                <TripExpenseModal
+                    {...commonProps}
+                    trips={allItems.filter((i) => i.section === "travel" && i.type === "trip")}
+                    presetTripId={modal.presetTripId}
+                />
+            );
+        case "iou":
+            return <IOUModal {...commonProps} />;
+        case "subscription":
+            return <SubscriptionModal {...commonProps} />;
+        case "investment":
+            return <InvestmentModal {...commonProps} />;
+        case "entertainment":
+            return <EntertainmentModal {...commonProps} />;
+        case "clothes":
+            return <ClothesModal {...commonProps} />;
+        case "skincare":
+            return <SkincareModal {...commonProps} />;
+        case "trip":
+            return <TripModal {...commonProps} />;
+        case "reflection":
+            return <ReflectionModal {...commonProps} />;
+        case "musicListening":
+            return <MusicListeningModal {...commonProps} />;
+        case "musicPlaying":
+            return <MusicPlayingModal {...commonProps} />;
+        case "hobby":
+            return <HobbyModal {...commonProps} />;
+        case "person":
+            return <PersonModal {...commonProps} />;
+        default:
+            return <GenericModal {...commonProps} section={modal.section} presetType={modal.type} />;
+    }
 }
