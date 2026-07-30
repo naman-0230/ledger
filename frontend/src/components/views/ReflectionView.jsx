@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Calendar, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { MOOD_OPTIONS, REFLECTION_PROMPTS } from "../../lib/constants";
@@ -8,7 +9,16 @@ import SectionIntro from "../shared/SectionIntro";
 
 export default function ReflectionView({ items, onAdd, onEdit }) {
   const reflections = [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const [areaStats, setAreaStats] = useState(null);
 
+  useEffect(() => {
+    fetch(`${import.meta.env.VITE_API_URL}/reflection/stats?period=week`, {
+      cache: "no-store",
+    })
+      .then((r) => r.json())
+      .then((data) => setAreaStats(data))
+      .catch(() => { });
+  }, []);
   return (
     <>
       <SectionIntro
@@ -39,7 +49,50 @@ export default function ReflectionView({ items, onAdd, onEdit }) {
           label="Begin this week"
         />
       </section>
-
+      {areaStats && areaStats.breakdown.length > 0 && (
+        <section className="section-card reflection-area-breakdown">
+          <div className="section-card-head">
+            <h3>This week by area</h3>
+            <small>What you spent time on</small>
+          </div>
+          <div className="reflection-area-grid">
+            {areaStats.breakdown.map((a) => {
+              const total =
+                a.tasksCompleted +
+                a.habitsCheckedIn +
+                a.itemsCreated +
+                a.goalsUpdated;
+              if (total === 0) return null;
+              return (
+                <div
+                  key={a.areaId ?? "uncat"}
+                  className={`reflection-area-card tone-${a.areaColor}-soft`}
+                >
+                  <div className="reflection-area-card-head">
+                    <span className={`area-dot tone-${a.areaColor}-bg`} />
+                    <strong>{a.areaName}</strong>
+                    <em>{total}</em>
+                  </div>
+                  <div className="reflection-area-card-body">
+                    {a.tasksCompleted > 0 && (
+                      <span>{a.tasksCompleted} task{a.tasksCompleted > 1 ? "s" : ""} done</span>
+                    )}
+                    {a.habitsCheckedIn > 0 && (
+                      <span>{a.habitsCheckedIn} habit check-in{a.habitsCheckedIn > 1 ? "s" : ""}</span>
+                    )}
+                    {a.itemsCreated > 0 && (
+                      <span>{a.itemsCreated} new item{a.itemsCreated > 1 ? "s" : ""}</span>
+                    )}
+                    {a.goalsUpdated > 0 && (
+                      <span>{a.goalsUpdated} goal update{a.goalsUpdated > 1 ? "s" : ""}</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
       {/* Past reflections */}
       <section className="section-card">
         <div className="section-card-head">

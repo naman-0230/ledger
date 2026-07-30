@@ -13,11 +13,14 @@ const TRACKED_FIELDS = [
   "recurrence",
 ];
 
-// Records a revision. Silent on failure — history is nice-to-have, never breaks saves.
+// Fields inside `details` we specifically want to track for history
+const TRACKED_DETAIL_FIELDS = ["progress"];
+
 export async function recordRevision(itemId, action, before, after) {
   const changedFields = {};
 
   if (before) {
+    // Track top-level field changes
     for (const field of TRACKED_FIELDS) {
       const b = before[field];
       const a = after[field];
@@ -25,6 +28,16 @@ export async function recordRevision(itemId, action, before, after) {
         changedFields[field] = { from: b, to: a };
       }
     }
+
+    // Track specific details.* changes (like progress)
+    for (const df of TRACKED_DETAIL_FIELDS) {
+      const b = before.details?.[df];
+      const a = after.details?.[df];
+      if (JSON.stringify(b) !== JSON.stringify(a)) {
+        changedFields[df] = { from: b, to: a };
+      }
+    }
+
     if (Object.keys(changedFields).length === 0) return; // nothing changed
   }
 
@@ -36,6 +49,5 @@ export async function recordRevision(itemId, action, before, after) {
     );
   } catch (err) {
     console.warn("⚠️  Failed to record revision:", err.message);
-    // silent — don't break saves
   }
 }

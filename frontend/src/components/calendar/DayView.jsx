@@ -1,0 +1,163 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import EventBlock from "./EventBlock";
+import NowLine from "./NowLine";
+import { isToday, itemsOnDate, minutesToY, parseTime, yToMinutes, formatTime } from "../../lib/calendar";
+
+const HOUR_HEIGHT_PX = 60; // 1 hour = 60px vertical
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
+
+export default function DayView({ date, items, onScheduleAtTime, onMoveItem }) {
+  const gridRef = useRef(null);
+  const [drag, setDrag] = useState(null); // { item, startY, currentY }
+
+  // Get all scheduled items for this day
+  const dayItems = useMemo(() => {
+    const occurring = itemsOnDate(items, date);
+    return occurring
+      .map((item) => {
+        // Task with scheduledTime
+        if (item.type === "task" && item.scheduledTime) {
+          return { item, time: item.scheduledTime };
+        }
+        // Habit with reminderTime
+        if (item.type === "habit" && item.details?.reminderTime) {
+          return { item, time: item.details.reminderTime };
+        }
+        return null;
+      })
+      .filter(Boolean)
+      .filter((x) => parseTime(x.time) !== null);
+  }, [items, date]);
+
+  // Unscheduled items (task/habit occurring today with no time set)
+  const unscheduled = useMemo(() => {
+    return itemsOnDate(items, date).filter((item) => {
+      if (item.type === "task" && !item.scheduledTime) return true;
+      if (item.type === "habit" && !item.details?.reminderTime) return true;
+      return false;
+    });
+  }, [items, date]);
+
+  // ─── Drag handling ──────────────────────────
+
+  useEffect(() => {
+  if (!drag) return;
+  function onMove(e) {
+    // Support both mouse and touch
+    const clientY = e.touches ? e.touches[0]?.clientY : e.clientY;
+    if (clientY === undefined) return;
+    setDrag((d) => (d ? { ...d, currentY: clientY } : null));
+  }
+  async function onEnd(e) {
+    if (!drag) return;
+    const gridRect = gridRef.current?.getBoundingClientRect();
+    if (gridRect) {
+      const relY = drag.currentY - gridRect.top + gridRef.current.scrollTop;
+      const minutes = yToMinutes(relY, HOUR_HEIGHT_PX);
+      const time = formatTime(minutes);
+      await onMoveItem?.(drag.item, date, time);
+    }
+    setDrag(null);
+  }
+  document.addEventListener("mousemove", onMove);
+  document.addEventListener("mouseup", onEnd);
+  document.addEventListener("touchmove", onMove, { passive: false });
+  document.addEventListener("touchend", onEnd);
+  return () => {
+    document.removeEventListener("mousemove", onMove);
+    document.removeEventListener("mouseup", onEnd);
+    document.removeEventListener("touchmove", onMove);
+    document.removeEventListener("touchend", onEnd);
+  };
+}, [drag, date, onMoveItem]);
+
+  function startDrag(item, startY, srcDate) {
+    setDrag({ item, startY, currentY: startY, srcDate });
+  }
+
+function handleGridClick(e) {
+  // Only fire if user clicked on the grid or an hour row, not on the hour-label column
+  if (
+    !e.target.classList.contains("cal-grid") &&
+    !e.target.classList.contains("cal-hour-row")
+  ) {
+    return;
+  }
+  const gridRect = gridRef.current?.getBoundingClientRect();
+  if (!gridRect) return;
+  const relY = e.clientY - gridRect.top + gridRef.current.scrollTop;
+  const minutes = yToMinutes(relY, HOUR_HEIGHT_PX);
+  const time = formatTime(minutes);
+  onScheduleAtTime?.(date, time);
+}
+
+  // Compute ghost position while dragging
+  let ghostTop = null;
+  if (drag && gridRef.current) {
+    const gridRect = gridRef.current.getBoundingClientRect();
+    const relY = drag.currentY - gridRect.top + gridRef.current.scrollTop;
+    ghostTop = minutesToY(yToMinutes(relY, HOUR_HEIGHT_PX), HOUR_HEIGHT_PX);
+  }
+
+   return (
+    <div className="cal-day-view">
+      {/* Unscheduled row at top */}
+      {unscheduled.length > 0 && (
+        <div className="cal-unscheduled">
+          <div className="cal-unscheduled-label">Unscheduled</div>
+          <div className="cal-unscheduled-list">
+            {unscheduled.map((item) => (
+              <span key={item.id} className="cal-unscheduled-pill">
+                {item.title}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="cal-scroll-wrap" ref={gridRef}>
+        <div className="cal-hour-column">
+          {HOURS.map((h) => (
+            <div
+              key={h}
+              className="cal-hour-label"
+              style={{ height: HOUR_HEIGHT_PX }}
+            >
+              {String(h).padStart(2, "0")}:00
+            </div>
+          ))}
+        </div>
+
+        <div className="cal-grid" onClick={handleGridClick}>
+          {HOURS.map((h) => (
+            <div
+              key={h}
+              className="cal-hour-row"
+              style={{ height: HOUR_HEIGHT_PX }}
+            />
+          ))}
+
+          {/* Now line */}
+          {isToday(date) && <NowLine hourHeightPx={HOUR_HEIGHT_PX} />}
+
+          {/* Event blocks */}
+          {dayItems.map(({ item, time }) => {
+            const isBeingDragged = drag?.item?.id === item.id;
+            return (
+              <EventBlock
+                key={`${item.id}-${date}`}
+                item={item}
+                time={time}
+                date={date}
+                hourHeightPx={HOUR_HEIGHT_PX}
+                onDragStart={startDrag}
+                isGhost={isBeingDragged}
+                ghostTop={isBeingDragged ? ghostTop : undefined}
+              />
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

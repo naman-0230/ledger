@@ -1,0 +1,287 @@
+import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import DayView from "./DayView";
+import WeekView from "./WeekView";
+import MonthView from "./MonthView";
+import QuickCreatePopover from "./QuickCreatePopover";
+import {
+  addDays,
+  mondayOf,
+  monthLabel,
+  prettyDate,
+  todayIso,
+} from "../../lib/calendar";
+import { lsGet, lsSet } from "../../lib/utils";
+
+const API_URL = import.meta.env.VITE_API_URL;
+const LS_MODE_KEY = "daybook-cal-mode";
+
+export default function CalendarShell() {
+  const [mode, setMode] = useState(() => lsGet(LS_MODE_KEY) ?? "week");
+  const [anchorDate, setAnchorDate] = useState(todayIso());
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState(null);
+  const [quickCreate, setQuickCreate] = useState(null);
+
+  useEffect(() => lsSet(LS_MODE_KEY, mode), [mode]);
+
+  async function loadItems() {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/items?section=plan`, {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      setItems(data.items ?? []);
+    } catch {
+      setToast("Could not load calendar items.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadItems();
+  }, []);
+
+  const scheduledItems = useMemo(
+    () =>
+      items.filter((i) => {
+        if (i.type === "task" && (i.scheduledTime || i.dueDate)) return true;
+        if (i.type === "habit" && i.details?.reminderTime) return true;
+        return false;
+      }),
+    [items],
+  );
+
+  const timelessHabits = useMemo(
+    () =>
+      items.filter(
+        (i) => i.type === "habit" && !i.details?.reminderTime && !i.isArchived,
+      ),
+    [items],
+  );
+
+  function goToday() {
+    setAnchorDate(todayIso());
+  }
+
+  function prev() {
+    if (mode === "day") {
+      setAnchorDate(addDays(anchorDate, -1));
+    } else if (mode === "week") {
+      setAnchorDate(addDays(anchorDate, -7));
+    } else {
+      // month: back 1 month
+      const d = new Date(`${anchorDate}T00:00:00`);
+      d.setMonth(d.getMonth() - 1);
+      setAnchorDate(d.toISOString().slice(0, 10));
+    }
+  }
+
+  function next() {
+    if (mode === "day") {
+      setAnchorDate(addDays(anchorDate, 1));
+    } else if (mode === "week") {
+      setAnchorDate(addDays(anchorDate, 7));
+    } else {
+      const d = new Date(`${anchorDate}T00:00:00`);
+      d.setMonth(d.getMonth() + 1);
+      setAnchorDate(d.toISOString().slice(0, 10));
+    }
+  }
+
+  const weekStart = mondayOf(anchorDate);
+
+  const headerLabel =
+    mode === "day"
+      ? prettyDate(anchorDate)
+      : mode === "week"
+        ? `${monthLabel(anchorDate)} · Week of ${prettyDate(weekStart)}`
+        : monthLabel(anchorDate);
+
+  async function moveItem(item, newDate, newTime) {
+    setItems((prev) =>
+      prev.map((i) =>
+        i.id === item.id
+          ? {
+              ...i,
+              dueDate: newDate,
+              scheduledTime: item.type === "task" ? newTime : i.scheduledTime,
+              details:
+                item.type === "habit"
+                  ? { ...i.details, reminderTime: newTime }
+                  : i.details,
+            }
+          : i,
+      ),
+    );
+
+    const patch =
+      item.type === "task"
+        ? { dueDate: newDate, scheduledTime: newTime }
+        : {
+            dueDate: newDate,
+            details: { ...item.details, reminderTime: newTime },
+          };
+
+    try {
+      await fetch(`${API_URL}/items/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+    } catch {
+      setToast("Move failed — reloading.");
+      await loadItems();
+    }
+  }
+
+  function scheduleAtTime(date, time) {
+    setQuickCreate({ date, time });
+  }
+
+  async function submitQuickCreate(title) {
+    if (!quickCreate) return;
+    const { date, time } = quickCreate;
+    try {
+      const res = await fetch(`${API_URL}/items`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          section: "plan",
+          type: "task",
+          title,
+          status: "active",
+          dueDate: date,
+          scheduledTime: time,
+        }),
+      });
+      if (!res.ok) throw new Error();
+      setQuickCreate(null);
+      await loadItems();
+    } catch {
+      setToast("Could not create task.");
+    }
+  }
+
+  return (
+    <main className="calendar-shell">
+      <header className="calendar-header">
+        <Link to="/" className="detail-back">
+          <ArrowLeft size={15} /> Back to hub
+        </Link>
+
+        <div className="calendar-title-row">
+          <div>
+            <span className="eyebrow">
+              <CalendarDays size={12} /> Calendar
+            </span>
+            <h1>{headerLabel}</h1>
+          </div>
+
+          <div className="calendar-controls">
+            <button
+              className={`calendar-mode-btn ${mode === "day" ? "is-active" : ""}`}
+              onClick={() => setMode("day")}
+            >
+              Day
+            </button>
+            <button
+              className={`calendar-mode-btn ${mode === "week" ? "is-active" : ""}`}
+              onClick={() => setMode("week")}
+            >
+              Week
+            </button>
+            <button
+              className={`calendar-mode-btn ${mode === "month" ? "is-active" : ""}`}
+              onClick={() => setMode("month")}
+            >
+              Month
+            </button>
+
+            <div className="calendar-nav">
+              <button onClick={prev} aria-label="Previous">
+                <ChevronLeft size={15} />
+              </button>
+              <button onClick={goToday} className="calendar-today-btn">
+                Today
+              </button>
+              <button onClick={next} aria-label="Next">
+                <ChevronRight size={15} />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <p className="calendar-hint">
+          <Clock size={11} /> Click an empty slot to create a task · Click an event to open · Drag to reschedule
+        </p>
+
+        {timelessHabits.length > 0 && (
+          <div className="cal-timeless-strip">
+            <span className="cal-timeless-label">Also today (no set time):</span>
+            {timelessHabits.map((h) => (
+              <Link
+                key={h.id}
+                to={`/item/${h.id}`}
+                className="cal-timeless-pill"
+                title="Habit without reminder time — set one to place it on the grid"
+              >
+                {h.details?.emoji ?? "🌱"} {h.title}
+              </Link>
+            ))}
+          </div>
+        )}
+      </header>
+
+      <div className="calendar-body">
+        {loading ? (
+          <p className="detail-muted" style={{ padding: 40, textAlign: "center" }}>
+            Loading calendar…
+          </p>
+        ) : mode === "day" ? (
+          <DayView
+            date={anchorDate}
+            items={scheduledItems}
+            onScheduleAtTime={scheduleAtTime}
+            onMoveItem={moveItem}
+          />
+        ) : mode === "week" ? (
+          <WeekView
+            weekStart={weekStart}
+            items={scheduledItems}
+            onScheduleAtTime={scheduleAtTime}
+            onMoveItem={moveItem}
+          />
+        ) : (
+          <MonthView
+            anchorDate={anchorDate}
+            items={items}
+            onSelectDate={(date) => {
+              setAnchorDate(date);
+              setMode("day");
+            }}
+          />
+        )}
+      </div>
+
+      {quickCreate && (
+        <QuickCreatePopover
+          date={quickCreate.date}
+          time={quickCreate.time}
+          onSubmit={submitQuickCreate}
+          onClose={() => setQuickCreate(null)}
+        />
+      )}
+
+      {toast && (
+        <div className="calendar-toast" onClick={() => setToast(null)}>
+          {toast}
+        </div>
+      )}
+    </main>
+  );
+}

@@ -5,12 +5,14 @@ import {
     ChevronRight,
     Download,
     Feather,
+    LayoutGrid,
     Hash,
     Menu,
     Moon,
     Settings2,
     Sun,
     Upload,
+    CalendarDays,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -275,14 +277,21 @@ export default function LifeHub() {
         }
     }
 
-    async function toggleCheckin(habitId) {
+    async function toggleCheckin(habitId, extras = {}) {
         const beforeStreak = habitStreak(habitId, checkins);
         previousStreaks.current.set(habitId, beforeStreak);
         try {
+            const payload = {
+                habitId,
+                date: todayISO(),
+                ...(extras.note ? { note: extras.note } : {}),
+                ...(extras.unitCount !== undefined ? { unitCount: extras.unitCount } : {}),
+                ...(extras.updateOnly ? { updateOnly: true } : {}),
+            };
             const res = await fetch(`${API_URL}/checkins`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ habitId, date: todayISO() }),
+                body: JSON.stringify(payload),
             });
             if (!res.ok) throw new Error();
             await refresh();
@@ -539,9 +548,22 @@ export default function LifeHub() {
         lsSet("daybook-last-view", next);
     }
 
-    function openAdd(section, type, presetTripId) {
+    function openAdd(section, type, extras) {
         const t = type ?? getDefaultTypeForSection(section);
-        setModal({ key: modalKeyFor(section, t), section, type: t, presetTripId });
+
+        // Support legacy: openAdd("finance", "tripExpense", tripId) still works
+        const presetTripId = typeof extras === "number" ? extras : extras?.presetTripId;
+        const presetDueDate = typeof extras === "object" && extras !== null ? extras.presetDueDate : undefined;
+        const presetStatus = typeof extras === "object" && extras !== null ? extras.presetStatus : undefined;
+
+        setModal({
+            key: modalKeyFor(section, t),
+            section,
+            type: t,
+            presetTripId,
+            presetDueDate,
+            presetStatus,
+        });
     }
 
     function openEdit(item) {
@@ -596,17 +618,12 @@ export default function LifeHub() {
                         );
                     })}
 
-                    <Link to="/tags" className="sidebar-link-item">
-                        <Hash size={17} />
-                        <span>Tags</span>
+
+                    <Link to="/plan/calendar" className="sidebar-link-item">
+                        <CalendarDays size={17} />
+                        <span>Calendar</span>
                     </Link>
 
-                    {personal.manifesto.showInNav && (
-                        <Link to="/manifesto" className="sidebar-link-item">
-                            <Feather size={17} />
-                            <span>Manifesto</span>
-                        </Link>
-                    )}
 
                     <div className="nav-divider" />
 
@@ -636,6 +653,30 @@ export default function LifeHub() {
                                             </button>
                                         );
                                     })}
+                                    {/* NEW — Tags, Areas, Manifesto as grid entries */}
+                                    <Link
+                                        to="/tags"
+                                        className="more-grid-link"
+                                        onClick={() => setMoreOpen(false)}
+                                    >
+                                        Tags
+                                    </Link>
+                                    <Link
+                                        to="/areas"
+                                        className="more-grid-link"
+                                        onClick={() => setMoreOpen(false)}
+                                    >
+                                        Areas
+                                    </Link>
+                                    {personal.manifesto.showInNav && (
+                                        <Link
+                                            to="/manifesto"
+                                            className="more-grid-link"
+                                            onClick={() => setMoreOpen(false)}
+                                        >
+                                            Manifesto
+                                        </Link>
+                                    )}
                                 </div>
                             </div>
                         )}
@@ -785,6 +826,7 @@ export default function LifeHub() {
                                             onArchive={archiveItem}
                                             onCheckin={toggleCheckin}
                                             onEdit={openEdit}
+                                            onRefresh={refresh}
                                         />
                                     )}
                                     {view === "grow" && (
@@ -1035,7 +1077,13 @@ function renderModal(modal, onClose, onSaved, allItems) {
 
     switch (modal.key) {
         case "task":
-            return <TaskModal {...commonProps} />;
+            return (
+                <TaskModal
+                    {...commonProps}
+                    presetDueDate={modal.presetDueDate}
+                    presetStatus={modal.presetStatus}
+                />
+            );
         case "habit":
             return <HabitModal {...commonProps} />;
         case "goal":

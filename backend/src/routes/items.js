@@ -29,10 +29,7 @@ function mapItem(row) {
     details: row.details ?? {},
     amount: row.amount,
     currency: row.currency,
-    dueDate:
-      row.due_date instanceof Date
-        ? row.due_date.toISOString().slice(0, 10)
-        : row.due_date,
+    dueDate: row.due_date, // already a "YYYY-MM-DD" string thanks to pg type parser
     isPinned: row.is_pinned,
     isArchived: row.is_archived,
     recurrence: row.recurrence,
@@ -41,9 +38,25 @@ function mapItem(row) {
       ? new Date(row.last_rolled_at).toISOString()
       : null,
     attachments: row.attachments ?? [],
+    // Round 1 additions
+    areaId: row.area_id,
+    parentGoalId: row.parent_goal_id,
+    waitingFor: row.waiting_for,
+    scheduledTime: row.scheduled_time,
+    // Timestamps
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
   };
+}
+
+// ─── Validation helpers ──────────────────────────
+
+// Clean a foreign-key id: must be a positive integer, otherwise null.
+// Handles "", "0", 0, null, undefined, NaN — all resolve to null.
+function cleanForeignId(value) {
+  if (value === null || value === "" || value === undefined) return null;
+  const n = Number(value);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
 }
 
 // ═══════════════════════════════════════════════════════
@@ -51,6 +64,7 @@ function mapItem(row) {
 // ═══════════════════════════════════════════════════════
 
 // ─── ATTACHMENTS (nested router) ──────────────────────────
+
 router.use("/:id/attachments", attachmentsRouter);
 
 // ─── ROLLOVER ──────────────────────────
@@ -71,10 +85,7 @@ router.post("/rollover", async (req, res) => {
     let rolled = 0;
 
     for (const row of rows) {
-      const dueDate =
-        row.due_date instanceof Date
-          ? row.due_date.toISOString().slice(0, 10)
-          : row.due_date;
+      const dueDate = row.due_date;
 
       const nextDate = rollForwardToFuture(
         dueDate,
@@ -170,7 +181,6 @@ router.post("/bulk", async (req, res) => {
         if (!tag) {
           return res.status(400).json({ error: "Tag required." });
         }
-        // Fetch, merge, update per item
         const { rows: existing } = await pool.query(
           `SELECT id, tags FROM hub_items WHERE id = ANY($1::int[])`,
           [ids],
@@ -190,7 +200,6 @@ router.post("/bulk", async (req, res) => {
       }
 
       case "delete": {
-        // Hard delete — used from archive view
         const result = await pool.query(
           `DELETE FROM hub_items
            WHERE id = ANY($1::int[])
@@ -234,8 +243,8 @@ router.post("/duplicate", async (req, res) => {
     const { rows } = await pool.query(
       `INSERT INTO hub_items
         (section, type, title, note, status, tags, details, amount, currency,
-         due_date, is_pinned, is_archived)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         due_date, is_pinned, is_archived, area_id, parent_goal_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        RETURNING *`,
       [
         source.section,
@@ -250,6 +259,8 @@ router.post("/duplicate", async (req, res) => {
         null, // don't copy due date — user sets a fresh one
         false,
         false,
+        source.area_id,
+        source.parent_goal_id,
       ],
     );
 
@@ -266,6 +277,86 @@ router.post("/duplicate", async (req, res) => {
   }
 });
 
+// ─── PROGRESS HISTORY ──────────────────────────
+// Extracts progress-value snapshots for a goal from item_revisions.
+// Returns [{ date, value }] sorted oldest → newest.
+
+router.get("/progress-history/:id", async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) return res.status(400).json({ error: "Invalid id." });
+
+  try {
+    // Get the current item + all its revisions
+    const [itemResult, revResult] = await Promise.all([
+      pool.query("SELECT * FROM hub_items WHERE id = $1", [id]),
+      pool.query(
+        `SELECT * FROM item_revisions
+         WHERE item_id = $1
+         ORDER BY created_at ASC`,
+        [id],
+      ),
+    ]);
+
+    if (itemResult.rows.length === 0) {
+      return res.status(404).json({ error: "Item not found." });
+    }
+
+    const item = itemResult.rows[0];
+    const history = [];
+
+    // Seed with creation event if we can find it
+    const createRev = revResult.rows.find((r) => r.action === "create");
+    if (createRev) {
+      history.push({
+        date: new Date(createRev.created_at).toISOString(),
+        value: 0, // goals start at 0
+      });
+    }
+
+    // Extract every recorded change to details.progress
+    // (Currently recordRevision tracks top-level fields, not details.
+    // We approximate by reading the details snapshot from each rev where
+    // any tracked field changed.)
+    // Simpler approach: rely on item_revisions "update" entries and read
+    // the details.progress from the current item as the latest point.
+
+    // For now, we return the current progress plus creation baseline.
+    // As users update goals and we enhance recordRevision (see note below),
+    // this will grow richer.
+    const currentProgress = Number(item.details?.progress ?? 0);
+    history.push({
+      date: new Date(item.updated_at).toISOString(),
+      value: currentProgress,
+    });
+
+    // Also collect any intermediate revisions where we can infer progress
+    // (falls back to current if we don't have detailed tracking yet)
+    for (const rev of revResult.rows) {
+      if (rev.action === "update" && rev.changed_fields?.progress) {
+        history.push({
+          date: new Date(rev.created_at).toISOString(),
+          value: Number(rev.changed_fields.progress.to ?? 0),
+        });
+      }
+    }
+
+    // Deduplicate + sort
+    const seen = new Set();
+    const cleaned = history
+      .filter((p) => {
+        const key = `${p.date}-${p.value}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    res.json({ history: cleaned, current: currentProgress });
+  } catch (err) {
+    console.error("Progress history failed:", err);
+    res.status(500).json({ error: "Could not load progress history." });
+  }
+});
 // ─── HISTORY (revisions) ──────────────────────────
 
 router.get("/history/:id", async (req, res) => {
@@ -381,11 +472,26 @@ router.post("/", async (req, res) => {
     const recurrence = cleanRecurrence(input.recurrence);
     const recurrenceInterval = cleanInterval(input.recurrenceInterval);
 
+    // Round 1 fields — foreign keys must be positive ints or null
+    const areaId = cleanForeignId(input.areaId);
+    const parentGoalId = cleanForeignId(input.parentGoalId);
+    const waitingFor =
+      typeof input.waitingFor === "string"
+        ? input.waitingFor.trim().slice(0, 200) || null
+        : null;
+    const scheduledTime =
+      typeof input.scheduledTime === "string" &&
+      /^\d{2}:\d{2}$/.test(input.scheduledTime)
+        ? input.scheduledTime
+        : null;
+
     const { rows } = await pool.query(
       `INSERT INTO hub_items
         (section, type, title, note, status, tags, details, amount, currency,
-         due_date, is_pinned, recurrence, recurrence_interval)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         due_date, is_pinned, recurrence, recurrence_interval,
+         area_id, parent_goal_id, waiting_for, scheduled_time)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+               $14, $15, $16, $17)
        RETURNING *`,
       [
         section,
@@ -401,6 +507,10 @@ router.post("/", async (req, res) => {
         isPinned,
         recurrence,
         recurrenceInterval,
+        areaId,
+        parentGoalId,
+        waitingFor,
+        scheduledTime,
       ],
     );
 
@@ -517,6 +627,31 @@ router.patch("/:id", async (req, res) => {
         1,
         Math.min(99, input.recurrenceInterval),
       );
+    }
+
+    // Round 1 fields — foreign keys with proper validation
+    if ("areaId" in input) {
+      updates.area_id = cleanForeignId(input.areaId);
+    }
+    if ("parentGoalId" in input) {
+      updates.parent_goal_id = cleanForeignId(input.parentGoalId);
+    }
+    if ("waitingFor" in input) {
+      if (input.waitingFor === null || input.waitingFor === "") {
+        updates.waiting_for = null;
+      } else if (typeof input.waitingFor === "string") {
+        updates.waiting_for = input.waitingFor.trim().slice(0, 200);
+      }
+    }
+    if ("scheduledTime" in input) {
+      if (input.scheduledTime === null || input.scheduledTime === "") {
+        updates.scheduled_time = null;
+      } else if (
+        typeof input.scheduledTime === "string" &&
+        /^\d{2}:\d{2}$/.test(input.scheduledTime)
+      ) {
+        updates.scheduled_time = input.scheduledTime;
+      }
     }
 
     if (Object.keys(updates).length === 0) {

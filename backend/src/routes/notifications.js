@@ -14,10 +14,7 @@ router.get("/", async (req, res) => {
 
     for (const item of items) {
       // Normalize date columns (Postgres returns Date objects for DATE fields)
-      const dueDate =
-        item.due_date instanceof Date
-          ? item.due_date.toISOString().slice(0, 10)
-          : item.due_date;
+      const dueDate =item.due_date;
 
       // ─── Subscriptions renewing in ≤7 days ───
       if (item.type === "subscription" && dueDate) {

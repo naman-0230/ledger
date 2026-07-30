@@ -24,6 +24,7 @@ import PersonDetailBody from "./bodies/PersonDetailBody";
 import ReflectionDetailBody from "./bodies/ReflectionDetailBody";
 import GenericDetailBody from "./bodies/GenericDetailBody";
 import ItemHistoryCard from "./ItemHistoryCard";
+import GoalDetailBody from "./bodies/GoalDetailBody";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -200,7 +201,8 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
           )}
           {item.type === "person" && <PersonDetailBody item={item} />}
           {item.type === "weekly review" && <ReflectionDetailBody item={item} />}
-          {!["cooking", "trip", "person", "weekly review"].includes(item.type) && (
+          {item.type === "goal" && <GoalDetailBody item={item} />}
+          {!["cooking", "trip", "person", "weekly review", "goal"].includes(item.type) && (
             <GenericDetailBody item={item} />
           )}
 

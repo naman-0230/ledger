@@ -1,4 +1,5 @@
 import express from "express";
+import areasRouter from "./routes/areas.js";
 import cors from "cors";
 import dotenv from "dotenv";
 import { pool } from "./db/connection.js";
@@ -8,6 +9,8 @@ import notificationsRouter from "./routes/notifications.js";
 import backupRouter from "./routes/backup.js";
 import importCsvRouter from "./routes/importCsv.js";
 import newsRouter from "./routes/news.js";
+import templatesRouter from "./routes/templates.js";
+import reflectionRouter from "./routes/reflection.js";
 
 dotenv.config();
 
@@ -18,7 +21,9 @@ const PORT = process.env.PORT || 4000;
 
 app.use(cors());
 app.use(express.json({ limit: "50mb" })); // large for backups + base64 attachments
-
+app.use("/areas", areasRouter);
+app.use("/templates", templatesRouter);
+app.use("/reflection", reflectionRouter);
 // ─── Routes ──────────────────────────
 
 app.get("/", (req, res) => {
@@ -77,4 +82,7 @@ app.listen(PORT, () => {
   console.log(`   Backup:          http://localhost:${PORT}/backup`);
   console.log(`   Import CSV:      http://localhost:${PORT}/import/csv`);
   console.log(`   News:            http://localhost:${PORT}/news`);
+  console.log(`   Areas:           http://localhost:${PORT}/areas`);
+  console.log(`   Templates:       http://localhost:${PORT}/templates`);
+  console.log(`   Reflection:      http://localhost:${PORT}/reflection/stats`);
 });

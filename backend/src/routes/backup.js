@@ -17,10 +17,7 @@ function mapItem(row) {
     details: row.details ?? {},
     amount: row.amount,
     currency: row.currency,
-    dueDate:
-      row.due_date instanceof Date
-        ? row.due_date.toISOString().slice(0, 10)
-        : row.due_date,
+    dueDate: row.due_date,
     isPinned: row.is_pinned,
     isArchived: row.is_archived,
     recurrence: row.recurrence,
@@ -38,10 +35,7 @@ function mapCheckin(row) {
   return {
     id: row.id,
     habitId: row.habit_id,
-    checkedDate:
-      row.checked_date instanceof Date
-        ? row.checked_date.toISOString().slice(0, 10)
-        : row.checked_date,
+    checkedDate: row.checked_date,
     createdAt: new Date(row.created_at).toISOString(),
   };
 }

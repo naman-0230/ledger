@@ -112,34 +112,289 @@ export function isComplete(item) {
 
 // ─── HABIT UTILS ─────────────────────────────────────────
 
-export function habitStreak(habitId, checkins) {
-  const values = new Set(
-    checkins.filter((c) => c.habitId === habitId).map((c) => c.checkedDate),
-  );
-  const cursor = new Date(`${todayISO()}T00:00:00`);
-  if (!values.has(todayISO())) cursor.setDate(cursor.getDate() - 1);
-  let count = 0;
-  while (values.has(cursor.toISOString().slice(0, 10))) {
-    count += 1;
-    cursor.setDate(cursor.getDate() - 1);
+// Weekday index of a YYYY-MM-DD date, 0=Sun..6=Sat
+function weekdayOf(iso) {
+  return new Date(`${iso}T00:00:00`).getDay();
+}
+
+// Is this date an "expected" day for the given habit?
+// Handles all 6 frequency modes.
+export function habitExpectedOnDate(habit, iso) {
+  const details = habit?.details ?? {};
+  const mode = details.frequencyMode ?? details.frequency ?? "daily";
+  const day = weekdayOf(iso);
+
+  switch (mode) {
+    case "daily":
+      return true;
+    case "weekdays":
+      return day >= 1 && day <= 5;
+    case "weekends":
+      return day === 0 || day === 6;
+    case "specific-days":
+      return Array.isArray(details.frequencyDays)
+        ? details.frequencyDays.includes(day)
+        : false;
+    // For X-per-week and X-per-month, every day is "possible" — the streak
+    // logic evaluates the week/month totals instead.
+    case "x-per-week":
+    case "x-per-month":
+      return true;
+    default:
+      return true;
   }
+}
+
+// Get all check-in dates for a habit as a Set (for O(1) lookup)
+function checkinsSet(habitId, checkins) {
+  return new Set(
+    checkins
+      .filter((c) => c.habitId === habitId)
+      .map((c) => c.checkedDate),
+  );
+}
+
+// Return the Monday of the ISO week containing a given date
+function mondayOf(iso) {
+  const d = new Date(`${iso}T00:00:00`);
+  const day = d.getDay();
+  const daysBack = day === 0 ? 6 : day - 1;
+  d.setDate(d.getDate() - daysBack);
+  return d.toISOString().slice(0, 10);
+}
+
+// Return YYYY-MM (first day) of the month containing a given date
+function monthOf(iso) {
+  return iso.slice(0, 7) + "-01";
+}
+
+// Add N days to an ISO date
+function addDays(iso, n) {
+  const d = new Date(`${iso}T00:00:00`);
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+// Count check-ins for a habit within a date window (inclusive)
+function countCheckinsIn(habitId, checkins, fromIso, toIso) {
+  return checkins.filter(
+    (c) =>
+      c.habitId === habitId &&
+      c.checkedDate >= fromIso &&
+      c.checkedDate <= toIso,
+  ).length;
+}
+
+// Advance backward one "unit" for streak counting.
+// For daily-ish modes, one unit = one day.
+// For x-per-week, one unit = one week (evaluated Sun-Sat).
+// For x-per-month, one unit = one month.
+function prevUnit(iso, mode) {
+  if (mode === "x-per-week") {
+    // Go back to Monday of previous week
+    return addDays(mondayOf(iso), -7);
+  }
+  if (mode === "x-per-month") {
+    const d = new Date(`${iso}T00:00:00`);
+    d.setMonth(d.getMonth() - 1);
+    d.setDate(1);
+    return d.toISOString().slice(0, 10);
+  }
+  return addDays(iso, -1);
+}
+
+// Was the habit "satisfied" for the unit at this cursor date?
+// - Daily-ish: check-in exists for this exact date
+// - x-per-week: at least N check-ins in the ISO week
+// - x-per-month: at least N check-ins in the month
+function unitSatisfied(habit, cursor, checkinsList) {
+  const details = habit?.details ?? {};
+  const mode = details.frequencyMode ?? details.frequency ?? "daily";
+
+  if (mode === "x-per-week") {
+    const monday = mondayOf(cursor);
+    const sunday = addDays(monday, 6);
+    const target = Number(details.frequencyCount ?? 1);
+    return countCheckinsIn(habit.id, checkinsList, monday, sunday) >= target;
+  }
+  if (mode === "x-per-month") {
+    const first = monthOf(cursor);
+    const nextFirst = (() => {
+      const d = new Date(`${first}T00:00:00`);
+      d.setMonth(d.getMonth() + 1);
+      return d.toISOString().slice(0, 10);
+    })();
+    const lastDay = addDays(nextFirst, -1);
+    const target = Number(details.frequencyCount ?? 1);
+    return countCheckinsIn(habit.id, checkinsList, first, lastDay) >= target;
+  }
+
+  // Daily-ish modes → check for check-in on this exact date
+  const set = checkinsSet(habit.id, checkinsList);
+  return set.has(cursor);
+}
+
+// Advance the "cursor" to the previous expected day (used for streak counting
+// in daily-ish modes with skipAllowance).
+function prevExpected(habit, cursor) {
+  let c = addDays(cursor, -1);
+  let safety = 0;
+  while (!habitExpectedOnDate(habit, c) && safety < 30) {
+    c = addDays(c, -1);
+    safety += 1;
+  }
+  return c;
+}
+
+// STREAK — frequency-aware + skip-allowance-aware.
+// Returns the current streak count.
+export function habitStreak(habitOrId, checkins, habits) {
+  // Backward compatibility: allow (habitId, checkins) OR (habit, checkins, habits)
+  let habit = null;
+  if (typeof habitOrId === "object" && habitOrId !== null) {
+    habit = habitOrId;
+  } else if (Array.isArray(habits)) {
+    habit = habits.find((h) => h.id === habitOrId) ?? null;
+  }
+  const habitId = habit ? habit.id : habitOrId;
+
+  // If no habit metadata available, fall back to simple daily counting
+  if (!habit) {
+    const set = new Set(
+      checkins.filter((c) => c.habitId === habitId).map((c) => c.checkedDate),
+    );
+    const today = todayISO();
+    let cursor = today;
+    if (!set.has(cursor)) cursor = addDays(cursor, -1);
+    let count = 0;
+    while (set.has(cursor)) {
+      count += 1;
+      cursor = addDays(cursor, -1);
+    }
+    return count;
+  }
+
+  const details = habit.details ?? {};
+  const mode = details.frequencyMode ?? details.frequency ?? "daily";
+  const skipAllowance = Number(details.skipAllowance ?? 0);
+  const today = todayISO();
+
+  // ─── x-per-week / x-per-month ───
+  // Count backward by unit (week or month). Streak = consecutive units that hit target.
+  if (mode === "x-per-week" || mode === "x-per-month") {
+    let cursor = today;
+    // If current unit isn't satisfied yet, start counting from previous unit.
+    // But grace period: allow the current unit to still be in progress.
+    if (!unitSatisfied(habit, cursor, checkins)) {
+      cursor = prevUnit(cursor, mode);
+    }
+    let count = 0;
+    let safety = 0;
+    while (unitSatisfied(habit, cursor, checkins) && safety < 500) {
+      count += 1;
+      cursor = prevUnit(cursor, mode);
+      safety += 1;
+    }
+    return count;
+  }
+
+  // ─── Daily / weekdays / weekends / specific-days ───
+  // Walk backward through EXPECTED days. Count check-ins. Skip allowance = permitted misses
+  // per rolling 7-day window.
+  const set = checkinsSet(habitId, checkins);
+  let cursor = today;
+
+  // Skip to a valid expected day
+  if (!habitExpectedOnDate(habit, cursor)) {
+    cursor = prevExpected(habit, cursor);
+  }
+
+  // Grace: if today is expected but not yet checked, start from previous expected
+  if (habitExpectedOnDate(habit, cursor) && !set.has(cursor)) {
+    cursor = prevExpected(habit, cursor);
+  }
+
+  let count = 0;
+  let missesInLast7 = 0;
+  let safety = 0;
+  const missWindow = []; // rolling window of expected-day results
+
+  while (safety < 400) {
+    if (set.has(cursor)) {
+      count += 1;
+      missWindow.unshift(true);
+    } else {
+      // Missed an expected day
+      missWindow.unshift(false);
+      missesInLast7 = missWindow.slice(0, 7).filter((v) => !v).length;
+      if (missesInLast7 > skipAllowance) {
+        // Broken streak
+        break;
+      }
+      // Otherwise: still counted as "streak alive," add 1 for the miss? No — a miss
+      // shouldn't count toward count, but skipAllowance means we don't break.
+      // count stays same, streak continues.
+    }
+    // Trim window to 7 entries
+    if (missWindow.length > 7) missWindow.length = 7;
+
+    cursor = prevExpected(habit, cursor);
+    safety += 1;
+  }
+
   return count;
 }
 
 export function habitCheckedToday(habitId, checkins) {
-  return checkins.some((c) => c.habitId === habitId && c.checkedDate === todayISO());
+  return checkins.some(
+    (c) => c.habitId === habitId && c.checkedDate === todayISO(),
+  );
 }
 
-export function habitLastNDays(habitId, checkins, n = 30) {
+// Last N days for the heatmap, marked with "expected" and "checked" flags.
+// The habit object is optional — if provided, we can gray out non-target days.
+export function habitLastNDays(habitId, checkins, n = 30, habit = null) {
   const values = new Set(
     checkins.filter((c) => c.habitId === habitId).map((c) => c.checkedDate),
   );
   const result = [];
   for (let i = n - 1; i >= 0; i--) {
     const date = isoAddDays(todayISO(), -i);
-    result.push({ date, checked: values.has(date) });
+    const checked = values.has(date);
+    const expected = habit ? habitExpectedOnDate(habit, date) : true;
+    result.push({ date, checked, expected });
   }
   return result;
+}
+
+// Compare this week vs last week — for the "vs last week" indicator on cards
+export function habitWeekComparison(habitId, checkins) {
+  const today = todayISO();
+  const thisMonday = mondayOf(today);
+  const lastMonday = addDays(thisMonday, -7);
+  const lastSunday = addDays(thisMonday, -1);
+
+  const thisWeekCount = countCheckinsIn(habitId, checkins, thisMonday, today);
+  const lastWeekCount = countCheckinsIn(
+    habitId,
+    checkins,
+    lastMonday,
+    lastSunday,
+  );
+
+  return {
+    thisWeek: thisWeekCount,
+    lastWeek: lastWeekCount,
+    delta: thisWeekCount - lastWeekCount,
+  };
+}
+
+// Get the details for a specific day's check-in (note / unitCount / etc)
+export function getCheckinDetails(habitId, iso, checkins) {
+  const match = checkins.find(
+    (c) => c.habitId === habitId && c.checkedDate === iso,
+  );
+  return match?.details ?? null;
 }
 
 // ─── FINANCE UTILS ───────────────────────────────────────

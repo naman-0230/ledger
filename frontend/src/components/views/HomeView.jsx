@@ -24,6 +24,9 @@ import EmailAssistantTile from "../home/EmailAssistantTile";
 import AddButton from "../shared/AddButton";
 import QuickAdd from "../shared/QuickAdd";
 import TaskRow from "../shared/TaskRow";
+import AreaBalanceHomeTile from "../home/AreaBalanceHomeTile";
+import GoalReviewTile from "../home/GoalReviewTile";
+import SomedayReviewTile from "../home/SomedayReviewTile";
 
 import {
   personal,
@@ -119,8 +122,8 @@ export default function HomeView({
     .slice(0, 3);
 
   const completedToday = allTasks.filter(
-  (t) => isComplete(t) && toLocalDay(t.updatedAt) === today,
-);
+    (t) => isComplete(t) && toLocalDay(t.updatedAt) === today,
+  );
 
   const todayCount =
     overdueTasks.length + dueTodayTasks.length + completedToday.length;
@@ -194,6 +197,10 @@ export default function HomeView({
       {/* Momentum */}
       <MomentumTile items={items} checkins={checkins} />
 
+      <GoalReviewTile />
+      <SomedayReviewTile />
+      <AreaBalanceHomeTile />
+      
       {/* Time-based habit tile (morning / evening only) */}
       <HabitTimeBlockTile
         habits={habits}

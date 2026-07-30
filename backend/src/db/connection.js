@@ -3,24 +3,26 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-const { Pool } = pg;
+const { Pool, types } = pg;
 
 if (!process.env.DATABASE_URL) {
   throw new Error("DATABASE_URL is required in .env");
 }
 
+// ─── Tell pg to return DATE columns as plain strings, not Date objects.
+// Postgres OID 1082 = DATE. This avoids timezone shenanigans.
+types.setTypeParser(1082, (val) => val);
+
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false }, // Supabase requires SSL
+  ssl: { rejectUnauthorized: false },
 });
 
-// Small helper — makes queries cleaner in route files
 export async function query(text, params) {
   const result = await pool.query(text, params);
   return result;
 }
 
-// Test the connection on startup
 pool.on("error", (err) => {
   console.error("Unexpected error on idle Postgres client", err);
 });
