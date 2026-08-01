@@ -75,19 +75,53 @@ export function highlightMatch(text, term) {
 
 // ─── MONEY UTILS ─────────────────────────────────────────
 
-export function formatMoney(value, currency = "USD") {
+// ─── MONEY UTILS ─────────────────────────────────────────
+
+export function formatMoney(value, currency = "INR") {
   if (value === null || value === undefined || value === "") return null;
   const amount = Number(value);
   if (!Number.isFinite(amount)) return null;
+
   try {
-    return new Intl.NumberFormat(undefined, {
+    // INR displays as "₹1,23,456.78" (Indian numbering system)
+    // Others use Intl default
+    return new Intl.NumberFormat(currency === "INR" ? "en-IN" : undefined, {
       style: "currency",
       currency,
       maximumFractionDigits: amount % 1 === 0 ? 0 : 2,
     }).format(amount);
   } catch {
-    return `${currency} ${amount.toFixed(2)}`;
+    return `${currency} ${amount.toLocaleString(undefined, {
+      minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
+      maximumFractionDigits: 2,
+    })}`;
   }
+}
+
+// Compact money (₹12k, ₹1.2L, $1.5M) for tight spaces
+export function formatMoneyCompact(value, currency = "INR") {
+  if (value === null || value === undefined || value === "") return null;
+  const amount = Math.abs(Number(value));
+  if (!Number.isFinite(amount)) return null;
+
+  const sign = Number(value) < 0 ? "-" : "";
+  const symbol = getCurrencySymbol(currency);
+
+  if (currency === "INR") {
+    if (amount >= 10000000) return `${sign}${symbol}${(amount / 10000000).toFixed(1)}Cr`;
+    if (amount >= 100000) return `${sign}${symbol}${(amount / 100000).toFixed(1)}L`;
+    if (amount >= 1000) return `${sign}${symbol}${(amount / 1000).toFixed(1)}k`;
+    return `${sign}${symbol}${amount.toFixed(0)}`;
+  }
+
+  if (amount >= 1000000) return `${sign}${symbol}${(amount / 1000000).toFixed(1)}M`;
+  if (amount >= 1000) return `${sign}${symbol}${(amount / 1000).toFixed(1)}k`;
+  return `${sign}${symbol}${amount.toFixed(0)}`;
+}
+
+function getCurrencySymbol(currency) {
+  const map = { INR: "₹", USD: "$", EUR: "€", GBP: "£", JPY: "¥", CAD: "C$", AUD: "A$" };
+  return map[currency] ?? `${currency} `;
 }
 
 export function sumAmounts(items) {

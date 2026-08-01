@@ -15,13 +15,15 @@ export default function DayView({ date, items, onScheduleAtTime, onMoveItem }) {
     const occurring = itemsOnDate(items, date);
     return occurring
       .map((item) => {
-        // Task with scheduledTime
         if (item.type === "task" && item.scheduledTime) {
           return { item, time: item.scheduledTime };
         }
-        // Habit with reminderTime
         if (item.type === "habit" && item.details?.reminderTime) {
           return { item, time: item.details.reminderTime };
+        }
+        // Finance items with scheduledTime (rare but possible)
+        if (item.section === "finance" && item.scheduledTime) {
+          return { item, time: item.scheduledTime };
         }
         return null;
       })
@@ -32,8 +34,12 @@ export default function DayView({ date, items, onScheduleAtTime, onMoveItem }) {
   // Unscheduled items (task/habit occurring today with no time set)
   const unscheduled = useMemo(() => {
     return itemsOnDate(items, date).filter((item) => {
+      // Tasks without specific time
       if (item.type === "task" && !item.scheduledTime) return true;
+      // Habits without reminder time
       if (item.type === "habit" && !item.details?.reminderTime) return true;
+      // Finance items without specific time (subscriptions, income, expense)
+      if (item.section === "finance" && !item.scheduledTime) return true;
       return false;
     });
   }, [items, date]);
@@ -41,55 +47,55 @@ export default function DayView({ date, items, onScheduleAtTime, onMoveItem }) {
   // ─── Drag handling ──────────────────────────
 
   useEffect(() => {
-  if (!drag) return;
-  function onMove(e) {
-    // Support both mouse and touch
-    const clientY = e.touches ? e.touches[0]?.clientY : e.clientY;
-    if (clientY === undefined) return;
-    setDrag((d) => (d ? { ...d, currentY: clientY } : null));
-  }
-  async function onEnd(e) {
     if (!drag) return;
-    const gridRect = gridRef.current?.getBoundingClientRect();
-    if (gridRect) {
-      const relY = drag.currentY - gridRect.top + gridRef.current.scrollTop;
-      const minutes = yToMinutes(relY, HOUR_HEIGHT_PX);
-      const time = formatTime(minutes);
-      await onMoveItem?.(drag.item, date, time);
+    function onMove(e) {
+      // Support both mouse and touch
+      const clientY = e.touches ? e.touches[0]?.clientY : e.clientY;
+      if (clientY === undefined) return;
+      setDrag((d) => (d ? { ...d, currentY: clientY } : null));
     }
-    setDrag(null);
-  }
-  document.addEventListener("mousemove", onMove);
-  document.addEventListener("mouseup", onEnd);
-  document.addEventListener("touchmove", onMove, { passive: false });
-  document.addEventListener("touchend", onEnd);
-  return () => {
-    document.removeEventListener("mousemove", onMove);
-    document.removeEventListener("mouseup", onEnd);
-    document.removeEventListener("touchmove", onMove);
-    document.removeEventListener("touchend", onEnd);
-  };
-}, [drag, date, onMoveItem]);
+    async function onEnd(e) {
+      if (!drag) return;
+      const gridRect = gridRef.current?.getBoundingClientRect();
+      if (gridRect) {
+        const relY = drag.currentY - gridRect.top + gridRef.current.scrollTop;
+        const minutes = yToMinutes(relY, HOUR_HEIGHT_PX);
+        const time = formatTime(minutes);
+        await onMoveItem?.(drag.item, date, time);
+      }
+      setDrag(null);
+    }
+    document.addEventListener("mousemove", onMove);
+    document.addEventListener("mouseup", onEnd);
+    document.addEventListener("touchmove", onMove, { passive: false });
+    document.addEventListener("touchend", onEnd);
+    return () => {
+      document.removeEventListener("mousemove", onMove);
+      document.removeEventListener("mouseup", onEnd);
+      document.removeEventListener("touchmove", onMove);
+      document.removeEventListener("touchend", onEnd);
+    };
+  }, [drag, date, onMoveItem]);
 
   function startDrag(item, startY, srcDate) {
     setDrag({ item, startY, currentY: startY, srcDate });
   }
 
-function handleGridClick(e) {
-  // Only fire if user clicked on the grid or an hour row, not on the hour-label column
-  if (
-    !e.target.classList.contains("cal-grid") &&
-    !e.target.classList.contains("cal-hour-row")
-  ) {
-    return;
+  function handleGridClick(e) {
+    // Only fire if user clicked on the grid or an hour row, not on the hour-label column
+    if (
+      !e.target.classList.contains("cal-grid") &&
+      !e.target.classList.contains("cal-hour-row")
+    ) {
+      return;
+    }
+    const gridRect = gridRef.current?.getBoundingClientRect();
+    if (!gridRect) return;
+    const relY = e.clientY - gridRect.top + gridRef.current.scrollTop;
+    const minutes = yToMinutes(relY, HOUR_HEIGHT_PX);
+    const time = formatTime(minutes);
+    onScheduleAtTime?.(date, time);
   }
-  const gridRect = gridRef.current?.getBoundingClientRect();
-  if (!gridRect) return;
-  const relY = e.clientY - gridRect.top + gridRef.current.scrollTop;
-  const minutes = yToMinutes(relY, HOUR_HEIGHT_PX);
-  const time = formatTime(minutes);
-  onScheduleAtTime?.(date, time);
-}
 
   // Compute ghost position while dragging
   let ghostTop = null;
@@ -99,7 +105,7 @@ function handleGridClick(e) {
     ghostTop = minutesToY(yToMinutes(relY, HOUR_HEIGHT_PX), HOUR_HEIGHT_PX);
   }
 
-   return (
+  return (
     <div className="cal-day-view">
       {/* Unscheduled row at top */}
       {unscheduled.length > 0 && (

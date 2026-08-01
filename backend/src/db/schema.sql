@@ -163,3 +163,135 @@ INSERT INTO areas (name, color, icon, sort_order) VALUES
   ('Learning',  'violet',  'BookOpen',    5),
   ('Personal',  'purple',  'Sparkles',    6),
   ('Home',      'lime',    'Home',        7);
+
+
+  -- ============================================
+-- FINANCE — Round 1 additions
+-- ============================================
+
+CREATE TABLE IF NOT EXISTS finance_categories (
+  id          SERIAL PRIMARY KEY,
+  name        VARCHAR(60) NOT NULL,
+  color       VARCHAR(20) NOT NULL DEFAULT 'slate',
+  icon        VARCHAR(40),
+  is_income   BOOLEAN NOT NULL DEFAULT FALSE,
+  sort_order  INTEGER NOT NULL DEFAULT 0,
+  is_archived BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS finance_accounts (
+  id                SERIAL PRIMARY KEY,
+  name              VARCHAR(60) NOT NULL,
+  type              VARCHAR(20) NOT NULL DEFAULT 'cash', -- cash/checking/savings/credit/investment/other
+  color             VARCHAR(20) NOT NULL DEFAULT 'slate',
+  icon              VARCHAR(40),
+  currency          VARCHAR(8) NOT NULL DEFAULT 'INR',
+  opening_balance   NUMERIC(14, 2) NOT NULL DEFAULT 0,
+  sort_order        INTEGER NOT NULL DEFAULT 0,
+  is_archived       BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Extend hub_items with finance-specific columns
+ALTER TABLE hub_items
+  ADD COLUMN IF NOT EXISTS account_id INTEGER REFERENCES finance_accounts(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS category_id INTEGER REFERENCES finance_categories(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS is_refund BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE INDEX IF NOT EXISTS idx_hub_items_account_id ON hub_items(account_id);
+CREATE INDEX IF NOT EXISTS idx_hub_items_category_id ON hub_items(category_id);
+CREATE INDEX IF NOT EXISTS idx_hub_items_is_refund ON hub_items(is_refund);
+CREATE INDEX IF NOT EXISTS idx_finance_categories_sort ON finance_categories(sort_order);
+CREATE INDEX IF NOT EXISTS idx_finance_accounts_sort ON finance_accounts(sort_order);
+
+-- Auto-update triggers for new tables
+DROP TRIGGER IF EXISTS trg_finance_categories_updated_at ON finance_categories;
+CREATE TRIGGER trg_finance_categories_updated_at
+BEFORE UPDATE ON finance_categories
+FOR EACH ROW
+EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_finance_accounts_updated_at ON finance_accounts;
+CREATE TRIGGER trg_finance_accounts_updated_at
+BEFORE UPDATE ON finance_accounts
+FOR EACH ROW
+EXECUTE FUNCTION set_updated_at();
+
+-- Seed default categories (10 expense + 4 income)
+INSERT INTO finance_categories (name, color, icon, is_income, sort_order) VALUES
+  ('Groceries',     'emerald', 'ShoppingCart',  FALSE, 1),
+  ('Restaurants',   'orange',  'UtensilsCrossed', FALSE, 2),
+  ('Transport',     'blue',    'Car',           FALSE, 3),
+  ('Housing',       'indigo',  'Home',          FALSE, 4),
+  ('Utilities',     'cyan',    'Zap',           FALSE, 5),
+  ('Health',        'rose',    'HeartPulse',    FALSE, 6),
+  ('Shopping',      'pink',    'ShoppingBag',   FALSE, 7),
+  ('Entertainment', 'violet',  'Film',          FALSE, 8),
+  ('Travel',        'sky',     'Plane',         FALSE, 9),
+  ('Gifts',         'purple',  'Gift',          FALSE, 10),
+  ('Personal',      'amber',   'User',          FALSE, 11),
+  ('Other',         'slate',   'MoreHorizontal', FALSE, 12),
+  ('Salary',        'emerald', 'Briefcase',     TRUE,  13),
+  ('Freelance',     'blue',    'Laptop',        TRUE,  14),
+  ('Refund',        'lime',    'RotateCcw',     TRUE,  15),
+  ('Other Income',  'teal',    'PlusCircle',    TRUE,  16)
+ON CONFLICT DO NOTHING;
+
+
+-- ============================================
+-- FINANCE BUDGETS — Round 7
+-- ============================================
+
+CREATE TABLE IF NOT EXISTS finance_budgets (
+  id            SERIAL PRIMARY KEY,
+  category_id   INTEGER NOT NULL REFERENCES finance_categories(id) ON DELETE CASCADE,
+  amount        NUMERIC(14, 2) NOT NULL,
+  currency      VARCHAR(8) NOT NULL DEFAULT 'INR',
+  period        VARCHAR(10) NOT NULL DEFAULT 'monthly',  -- monthly / yearly
+  rollover      BOOLEAN NOT NULL DEFAULT FALSE,
+  is_archived   BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_finance_budgets_category ON finance_budgets(category_id);
+CREATE INDEX IF NOT EXISTS idx_finance_budgets_archived ON finance_budgets(is_archived);
+
+DROP TRIGGER IF EXISTS trg_finance_budgets_updated_at ON finance_budgets;
+CREATE TRIGGER trg_finance_budgets_updated_at
+BEFORE UPDATE ON finance_budgets
+FOR EACH ROW
+EXECUTE FUNCTION set_updated_at();
+
+-- ============================================
+-- FINANCE GOALS — Round 8
+-- ============================================
+
+CREATE TABLE IF NOT EXISTS finance_goals (
+  id              SERIAL PRIMARY KEY,
+  title           VARCHAR(240) NOT NULL,
+  target_amount   NUMERIC(14, 2) NOT NULL,
+  currency        VARCHAR(8) NOT NULL DEFAULT 'INR',
+  deadline        DATE,
+  account_id      INTEGER REFERENCES finance_accounts(id) ON DELETE SET NULL,
+  current_amount  NUMERIC(14, 2) NOT NULL DEFAULT 0,
+  note            TEXT,
+  status          VARCHAR(20) NOT NULL DEFAULT 'active', -- active / achieved / paused / dropped
+  milestones      JSONB NOT NULL DEFAULT '[]'::jsonb,
+  progress_history JSONB NOT NULL DEFAULT '[]'::jsonb,
+  is_archived     BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_finance_goals_status ON finance_goals(status);
+CREATE INDEX IF NOT EXISTS idx_finance_goals_account ON finance_goals(account_id);
+
+DROP TRIGGER IF EXISTS trg_finance_goals_updated_at ON finance_goals;
+CREATE TRIGGER trg_finance_goals_updated_at
+BEFORE UPDATE ON finance_goals
+FOR EACH ROW
+EXECUTE FUNCTION set_updated_at();

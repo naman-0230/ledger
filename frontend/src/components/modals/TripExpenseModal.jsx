@@ -30,7 +30,7 @@ export default function TripExpenseModal({
   );
   const [category, setCategory] = useState(details.category ?? "food");
   const [amount, setAmount] = useState(existing?.amount ?? "");
-  const [currency, setCurrency] = useState(existing?.currency ?? "USD");
+  const [currency, setCurrency] = useState(existing?.currency ?? "INR");
   const [date, setDate] = useState(
     existing?.dueDate ?? new Date().toISOString().slice(0, 10),
   );

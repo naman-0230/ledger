@@ -21,7 +21,7 @@ export default function TripModal({ open, onClose, onSaved, existing }) {
   );
   const [endDate, setEndDate] = useState(details.endDate ?? "");
   const [amount, setAmount] = useState(existing?.amount ?? "");
-  const [currency, setCurrency] = useState(existing?.currency ?? "USD");
+  const [currency, setCurrency] = useState(existing?.currency ?? "INR");
   const [visa, setVisa] = useState(details.visa ?? false);
   const [photosUrl, setPhotosUrl] = useState(details.photosUrl ?? "");
   const [note, setNote] = useState(existing?.note ?? "");

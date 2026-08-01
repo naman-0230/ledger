@@ -29,7 +29,7 @@ export default function ClothesModal({ open, onClose, onSaved, existing }) {
   const [priority, setPriority] = useState(details.priority ?? "someday");
   const [status, setStatus] = useState(existing?.status ?? "want to");
   const [amount, setAmount] = useState(existing?.amount ?? "");
-  const [currency, setCurrency] = useState(existing?.currency ?? "USD");
+  const [currency, setCurrency] = useState(existing?.currency ?? "INR");
   const [link, setLink] = useState(details.link ?? "");
   const [imageUrl, setImageUrl] = useState(details.imageUrl ?? "");
   const [note, setNote] = useState(existing?.note ?? "");

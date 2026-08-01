@@ -28,33 +28,50 @@ export default function CalendarShell() {
   useEffect(() => lsSet(LS_MODE_KEY, mode), [mode]);
 
   async function loadItems() {
-    setLoading(true);
+  setLoading(true);
+  try {
+    const planRes = await fetch(`${API_URL}/items?section=plan`, { cache: "no-store" });
+    const planData = await planRes.json();
+    let financeItems = [];
+
     try {
-      const res = await fetch(`${API_URL}/items?section=plan`, {
-        cache: "no-store",
-      });
-      const data = await res.json();
-      setItems(data.items ?? []);
+      const financeRes = await fetch(`${API_URL}/items?section=finance`, { cache: "no-store" });
+      const financeData = await financeRes.json();
+      financeItems = (financeData.items ?? []).filter(
+        (i) => i.dueDate && !i.isArchived &&
+          (i.type === "subscription" || i.type === "income" || i.type === "expense"),
+      );
     } catch {
-      setToast("Could not load calendar items.");
-    } finally {
-      setLoading(false);
+      // Finance fetch failed — still show plan items
+      console.warn("Could not load finance items for calendar.");
     }
+
+    setItems([...(planData.items ?? []), ...financeItems]);
+  } catch {
+    setToast("Could not load calendar items.");
+  } finally {
+    setLoading(false);
   }
+}
 
   useEffect(() => {
     loadItems();
   }, []);
 
   const scheduledItems = useMemo(
-    () =>
-      items.filter((i) => {
-        if (i.type === "task" && (i.scheduledTime || i.dueDate)) return true;
-        if (i.type === "habit" && i.details?.reminderTime) return true;
-        return false;
-      }),
-    [items],
-  );
+  () =>
+    items.filter((i) => {
+      if (i.isArchived) return false;
+      // Tasks with a time or date
+      if (i.type === "task" && (i.scheduledTime || i.dueDate)) return true;
+      // Habits with reminder time
+      if (i.type === "habit" && i.details?.reminderTime) return true;
+      // Finance items with dates (subscriptions, income, expense)
+      if (i.section === "finance" && i.dueDate) return true;
+      return false;
+    }),
+  [items],
+);
 
   const timelessHabits = useMemo(
     () =>

@@ -43,6 +43,10 @@ function mapItem(row) {
     parentGoalId: row.parent_goal_id,
     waitingFor: row.waiting_for,
     scheduledTime: row.scheduled_time,
+    // Finance Round 1 additions
+    accountId: row.account_id,
+    categoryId: row.category_id,
+    isRefund: row.is_refund,
     // Timestamps
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
@@ -205,6 +209,40 @@ router.post("/bulk", async (req, res) => {
            WHERE id = ANY($1::int[])
            RETURNING id`,
           [ids],
+        );
+        affected = result.rowCount;
+        break;
+      }
+
+      case "set-category": {
+        const categoryId = body.categoryId === null
+          ? null
+          : Number.isSafeInteger(Number(body.categoryId)) && Number(body.categoryId) > 0
+            ? Number(body.categoryId)
+            : null;
+
+        const result = await pool.query(
+          `UPDATE hub_items SET category_id = $1
+           WHERE id = ANY($2::int[])
+           RETURNING id`,
+          [categoryId, ids],
+        );
+        affected = result.rowCount;
+        break;
+      }
+
+      case "set-account": {
+        const accountId = body.accountId === null
+          ? null
+          : Number.isSafeInteger(Number(body.accountId)) && Number(body.accountId) > 0
+            ? Number(body.accountId)
+            : null;
+
+        const result = await pool.query(
+          `UPDATE hub_items SET account_id = $1
+           WHERE id = ANY($2::int[])
+           RETURNING id`,
+          [accountId, ids],
         );
         affected = result.rowCount;
         break;
@@ -475,13 +513,16 @@ router.post("/", async (req, res) => {
     // Round 1 fields — foreign keys must be positive ints or null
     const areaId = cleanForeignId(input.areaId);
     const parentGoalId = cleanForeignId(input.parentGoalId);
+    const accountId = cleanForeignId(input.accountId);
+    const categoryId = cleanForeignId(input.categoryId);
+    const isRefund = input.isRefund === true;
     const waitingFor =
       typeof input.waitingFor === "string"
         ? input.waitingFor.trim().slice(0, 200) || null
         : null;
     const scheduledTime =
       typeof input.scheduledTime === "string" &&
-      /^\d{2}:\d{2}$/.test(input.scheduledTime)
+        /^\d{2}:\d{2}$/.test(input.scheduledTime)
         ? input.scheduledTime
         : null;
 
@@ -489,28 +530,17 @@ router.post("/", async (req, res) => {
       `INSERT INTO hub_items
         (section, type, title, note, status, tags, details, amount, currency,
          due_date, is_pinned, recurrence, recurrence_interval,
-         area_id, parent_goal_id, waiting_for, scheduled_time)
+         area_id, parent_goal_id, waiting_for, scheduled_time,
+         account_id, category_id, is_refund)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
-               $14, $15, $16, $17)
+               $14, $15, $16, $17, $18, $19, $20)
        RETURNING *`,
       [
-        section,
-        type,
-        title,
-        note,
-        status,
-        tags,
-        JSON.stringify(details),
-        amount,
-        currency,
-        dueDate,
-        isPinned,
-        recurrence,
-        recurrenceInterval,
-        areaId,
-        parentGoalId,
-        waitingFor,
-        scheduledTime,
+        section, type, title, note, status, tags,
+        JSON.stringify(details), amount, currency, dueDate, isPinned,
+        recurrence, recurrenceInterval,
+        areaId, parentGoalId, waitingFor, scheduledTime,
+        accountId, categoryId, isRefund,
       ],
     );
 
@@ -653,6 +683,15 @@ router.patch("/:id", async (req, res) => {
         updates.scheduled_time = input.scheduledTime;
       }
     }
+    if ("accountId" in input) {
+      updates.account_id = cleanForeignId(input.accountId);
+    }
+    if ("categoryId" in input) {
+      updates.category_id = cleanForeignId(input.categoryId);
+    }
+    if (typeof input.isRefund === "boolean") {
+      updates.is_refund = input.isRefund;
+    }
 
     if (Object.keys(updates).length === 0) {
       // Nothing to update; return existing item
@@ -731,6 +770,28 @@ router.delete("/:id", async (req, res) => {
   } catch (err) {
     console.error("Archive item failed:", err);
     res.status(500).json({ error: "Could not archive this entry." });
+  }
+});
+
+// ─── HARD DELETE — truly removes from DB, no archive ──────────────────────
+// Only used for finance transactions where mistakes need to be truly gone.
+
+router.delete("/:id/hard", async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) return res.status(400).json({ error: "Invalid item." });
+
+  try {
+    const result = await pool.query(
+      "DELETE FROM hub_items WHERE id = $1 RETURNING id",
+      [id],
+    );
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: "Item not found." });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("Hard delete failed:", err);
+    res.status(500).json({ error: "Could not delete." });
   }
 });
 

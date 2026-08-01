@@ -8,6 +8,8 @@ import TagsPage from "./pages/TagsPage.jsx";
 import ManifestoPage from "./pages/ManifestoPage.jsx";
 import "./styles/App.css";
 import CalendarPage from "./pages/CalendarPage.jsx";
+import CategoriesPage from "./pages/CategoriesPage.jsx";
+import AccountsPage from "./pages/AccountsPage.jsx";
 
 function App() {
   useEffect(() => {
@@ -30,6 +32,8 @@ function App() {
       />
       <Route path="/areas" element={<AreasPage />} />
       <Route path="/plan/calendar" element={<CalendarPage />} />
+      <Route path="/finance/categories" element={<CategoriesPage />} />
+<Route path="/finance/accounts" element={<AccountsPage />} />
     </Routes>
   );
 }

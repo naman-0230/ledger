@@ -124,6 +124,54 @@ router.get("/", async (req, res) => {
       }
     }
 
+          // ─── Over-budget alerts ───
+      // Check each active budget
+      try {
+        const now = new Date();
+        const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+        const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+        const monthEnd = `${lastDay.getFullYear()}-${String(lastDay.getMonth() + 1).padStart(2, "0")}-${String(lastDay.getDate()).padStart(2, "0")}`;
+
+        const { rows: budgets } = await pool.query(
+          `SELECT b.*, c.name AS cat_name
+           FROM finance_budgets b
+           LEFT JOIN finance_categories c ON c.id = b.category_id
+           WHERE b.is_archived = FALSE AND b.period = 'monthly'`,
+        );
+
+        for (const b of budgets) {
+          const { rows: spendRows } = await pool.query(
+            `SELECT COALESCE(SUM(amount), 0) AS spent
+             FROM hub_items
+             WHERE section = 'finance'
+               AND is_archived = FALSE
+               AND type = 'expense'
+               AND is_refund = FALSE
+               AND category_id = $1
+               AND due_date >= $2
+               AND due_date <= $3`,
+            [b.category_id, monthStart, monthEnd],
+          );
+          const spent = Number(spendRows[0]?.spent ?? 0);
+          const budgetAmt = Number(b.amount);
+          const pct = budgetAmt > 0 ? Math.round((spent / budgetAmt) * 100) : 0;
+
+          if (pct >= 90) {
+            notifications.push({
+              id: `budget-${b.id}`,
+              kind: "reminder",
+              title: `${b.cat_name ?? "Budget"} at ${pct}%`,
+              subtitle:
+                pct >= 100
+                  ? `Over budget by ₹${(spent - budgetAmt).toFixed(0)}`
+                  : `₹${(budgetAmt - spent).toFixed(0)} remaining`,
+              urgency: pct >= 100 ? "urgent" : "soon",
+            });
+          }
+        }
+      } catch (budgetErr) {
+        console.warn("Budget notification check failed:", budgetErr.message);
+      }
     // Sort: urgent first, then soon, then info; then by days
     const order = { urgent: 0, soon: 1, info: 2 };
     notifications.sort((a, b) => {

@@ -26,7 +26,7 @@ export default function SkincareModal({ open, onClose, onSaved, existing }) {
   const [status, setStatus] = useState(existing?.status ?? "want to");
   const [purchaseDate, setPurchaseDate] = useState(details.purchaseDate ?? "");
   const [amount, setAmount] = useState(existing?.amount ?? "");
-  const [currency, setCurrency] = useState(existing?.currency ?? "USD");
+  const [currency, setCurrency] = useState(existing?.currency ?? "INR");
   const [repurchase, setRepurchase] = useState(details.repurchase ?? "maybe");
   const [note, setNote] = useState(existing?.note ?? "");
   const { save, saving, error } = useSaveItem(existing ?? null, onSaved);

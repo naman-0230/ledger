@@ -11,6 +11,10 @@ import importCsvRouter from "./routes/importCsv.js";
 import newsRouter from "./routes/news.js";
 import templatesRouter from "./routes/templates.js";
 import reflectionRouter from "./routes/reflection.js";
+import financeCategoriesRouter from "./routes/finance-categories.js";
+import financeAccountsRouter from "./routes/finance-accounts.js";
+import financeBudgetsRouter from "./routes/finance-budgets.js";
+import financeGoalsRouter from "./routes/finance-goals.js";
 
 dotenv.config();
 
@@ -24,6 +28,10 @@ app.use(express.json({ limit: "50mb" })); // large for backups + base64 attachme
 app.use("/areas", areasRouter);
 app.use("/templates", templatesRouter);
 app.use("/reflection", reflectionRouter);
+app.use("/finance/categories", financeCategoriesRouter);
+app.use("/finance/accounts", financeAccountsRouter);
+app.use("/finance/budgets", financeBudgetsRouter);
+app.use("/finance/goals", financeGoalsRouter);
 // ─── Routes ──────────────────────────
 
 app.get("/", (req, res) => {
@@ -85,4 +93,6 @@ app.listen(PORT, () => {
   console.log(`   Areas:           http://localhost:${PORT}/areas`);
   console.log(`   Templates:       http://localhost:${PORT}/templates`);
   console.log(`   Reflection:      http://localhost:${PORT}/reflection/stats`);
+  console.log(`   Categories:      http://localhost:${PORT}/finance/categories`);
+console.log(`   Accounts:        http://localhost:${PORT}/finance/accounts`);
 });

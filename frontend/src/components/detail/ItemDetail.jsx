@@ -25,6 +25,7 @@ import ReflectionDetailBody from "./bodies/ReflectionDetailBody";
 import GenericDetailBody from "./bodies/GenericDetailBody";
 import ItemHistoryCard from "./ItemHistoryCard";
 import GoalDetailBody from "./bodies/GoalDetailBody";
+import DeleteForeverPopover from "../shared/DeleteForeverPopover";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -34,6 +35,7 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
   const config = sectionConfigs[item.section];
   const Icon = config?.icon;
   const [busy, setBusy] = useState(false);
+  const [deleteForeverOpen, setDeleteForeverOpen] = useState(false);
 
   async function refreshItem() {
     const res = await fetch(`${API_URL}/items/${item.id}`, { cache: "no-store" });
@@ -177,12 +179,26 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
             <Button variant="outline" size="sm" onClick={share}>
               <Share2 size={13} /> Share
             </Button>
-            <Link to={`/?edit=${item.id}`} className="btn btn-outline btn-sm">
+            <button
+              className="btn btn-outline btn-sm"
+              onClick={() => navigate(`/?edit=${item.id}`)}
+            >
               <Pencil size={13} /> Edit
-            </Link>
+            </button>
             <Button variant="ghost" size="sm" onClick={archive} disabled={busy}>
               <Trash2 size={13} /> Archive
             </Button>
+            {item.section === "finance" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setDeleteForeverOpen(true)}
+                disabled={busy}
+                style={{ color: "var(--warn)" }}
+              >
+                <Trash2 size={13} /> Delete forever
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -259,6 +275,21 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
           <ItemHistoryCard itemId={item.id} />
         </aside>
       </div>
+      {deleteForeverOpen && (
+        <DeleteForeverPopover
+          title={`Delete "${item.title}" forever?`}
+          message="This transaction will be permanently removed from your ledger and all calculations."
+          onConfirm={async () => {
+            try {
+              await fetch(`${API_URL}/items/${item.id}/hard`, { method: "DELETE" });
+              navigate("/");
+            } catch {
+              alert("Could not delete.");
+            }
+          }}
+          onCancel={() => setDeleteForeverOpen(false)}
+        />
+      )}
     </main>
   );
 }

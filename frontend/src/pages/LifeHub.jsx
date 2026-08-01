@@ -13,8 +13,10 @@ import {
     Sun,
     Upload,
     CalendarDays,
+    Tag, Wallet,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { moreItems, navItems, sectionConfigs } from "../lib/sections";
@@ -60,6 +62,7 @@ import MusicPlayingModal from "../components/modals/MusicPlayingModal";
 import HobbyModal from "../components/modals/HobbyModal";
 import PersonModal from "../components/modals/PersonModal";
 import GenericModal from "../components/modals/GenericModal";
+import TransferModal from "../components/modals/TransferModal";
 
 // Shared
 import BulkBar from "../components/shared/BulkBar";
@@ -74,6 +77,13 @@ import { useBulkSelect } from "../components/shared/useBulkSelect";
 const API_URL = import.meta.env.VITE_API_URL;
 const LS_THEME_KEY = "daybook-theme";
 const LS_LAST_EXPORT_KEY = "daybook-last-export";
+
+// At the top of LifeHub.jsx, outside the component:
+
+function checkEditParam() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("edit") ? Number(params.get("edit")) : null;
+}
 
 export default function LifeHub() {
     const [items, setItems] = useState([]);
@@ -106,9 +116,11 @@ export default function LifeHub() {
     const [notifications, setNotifications] = useState([]);
     const [notifOpen, setNotifOpen] = useState(false);
     const [recentlyCreated, setRecentlyCreated] = useState(new Set());
+    const [transferOpen, setTransferOpen] = useState(false);
     const importInputRef = useRef(null);
     const previousStreaks = useRef(new Map());
     const bulk = useBulkSelect();
+    const location = useLocation();
 
     // ─── DATA LOADING ──────────────────────────
 
@@ -166,6 +178,37 @@ export default function LifeHub() {
         document.documentElement.classList.toggle("dark", dark);
         lsSet(LS_THEME_KEY, dark ? "dark" : "light");
     }, [dark]);
+
+
+    // Watch for ?edit=ID in URL — works even when navigating within same route
+    useEffect(() => {
+        function check() {
+            const editId = checkEditParam();
+            if (!editId) return;
+            if (items.length === 0) return;
+
+            const item = [...items, ...archivedItems].find((i) => i.id === editId);
+            if (item) {
+                openEdit(item);
+                // Clean the URL immediately
+                window.history.replaceState(null, "", "/");
+            }
+        }
+
+        // Check immediately
+        check();
+
+        // Also listen for popstate (back/forward navigation)
+        window.addEventListener("popstate", check);
+
+        // And a short interval as fallback (catches programmatic navigate())
+        const interval = window.setInterval(check, 300);
+
+        return () => {
+            window.removeEventListener("popstate", check);
+            window.clearInterval(interval);
+        };
+    }, [items, archivedItems]);
 
     // ─── LAST EXPORTED TRACKING ──────────────────────────
 
@@ -653,28 +696,31 @@ export default function LifeHub() {
                                             </button>
                                         );
                                     })}
-                                    {/* NEW — Tags, Areas, Manifesto as grid entries */}
-                                    <Link
-                                        to="/tags"
-                                        className="more-grid-link"
-                                        onClick={() => setMoreOpen(false)}
-                                    >
-                                        Tags
+                                </div>
+
+                                <div className="more-divider" />
+                                <p>Utilities</p>
+                                <div className="more-links">
+                                    <Link to="/tags" className="more-link" onClick={() => setMoreOpen(false)}>
+                                        <Hash size={13} />
+                                        <span>Tags</span>
                                     </Link>
-                                    <Link
-                                        to="/areas"
-                                        className="more-grid-link"
-                                        onClick={() => setMoreOpen(false)}
-                                    >
-                                        Areas
+                                    <Link to="/areas" className="more-link" onClick={() => setMoreOpen(false)}>
+                                        <LayoutGrid size={13} />
+                                        <span>Areas</span>
+                                    </Link>
+                                    <Link to="/finance/categories" className="more-link" onClick={() => setMoreOpen(false)}>
+                                        <Tag size={13} />
+                                        <span>Finance categories</span>
+                                    </Link>
+                                    <Link to="/finance/accounts" className="more-link" onClick={() => setMoreOpen(false)}>
+                                        <Wallet size={13} />
+                                        <span>Accounts</span>
                                     </Link>
                                     {personal.manifesto.showInNav && (
-                                        <Link
-                                            to="/manifesto"
-                                            className="more-grid-link"
-                                            onClick={() => setMoreOpen(false)}
-                                        >
-                                            Manifesto
+                                        <Link to="/manifesto" className="more-link" onClick={() => setMoreOpen(false)}>
+                                            <Feather size={13} />
+                                            <span>Manifesto</span>
                                         </Link>
                                     )}
                                 </div>
@@ -844,6 +890,7 @@ export default function LifeHub() {
                                             onAdd={(type) => openAdd("finance", type)}
                                             onEdit={openEdit}
                                             onPatch={patchItem}
+                                            onTransfer={() => setTransferOpen(true)}
                                         />
                                     )}
                                     {view === "wishlist" && (
@@ -1011,6 +1058,12 @@ export default function LifeHub() {
             {toast && (
                 <Toast message={toast.message} kind={toast.kind} onDismiss={() => setToast(null)} />
             )}
+
+            <TransferModal
+                open={transferOpen}
+                onClose={() => setTransferOpen(false)}
+                onSaved={refresh}
+            />
         </main>
     );
 }

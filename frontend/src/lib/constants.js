@@ -2,7 +2,8 @@
 
 export const APP_NAME = "Daybook";
 
-export const CURRENCIES = ["USD", "EUR", "GBP", "INR", "JPY", "CAD", "AUD"];
+export const CURRENCIES = ["INR", "USD", "EUR", "GBP", "JPY", "CAD", "AUD"];
+export const DEFAULT_CURRENCY = "INR";
 
 export const REFLECTION_PROMPTS = [
   { key: "wentWell", label: "What went well this week?", placeholder: "The small wins count." },

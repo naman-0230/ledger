@@ -39,8 +39,21 @@ export default function GenericDetailBody({ item }) {
 }
 
 function formatValue(value) {
-  if (Array.isArray(value)) return value.join(", ");
+  if (Array.isArray(value)) {
+    // If items are objects (like splits), stringify them nicely
+    if (value.length > 0 && typeof value[0] === "object") {
+      return value
+        .map((v) => {
+          if (v.amount && v.categoryId) {
+            return `₹${v.amount} (cat #${v.categoryId})${v.note ? " — " + v.note : ""}`;
+          }
+          return JSON.stringify(v);
+        })
+        .join(", ");
+    }
+    return value.join(", ");
+  }
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "object") return JSON.stringify(value);
+  if (typeof value === "object" && value !== null) return JSON.stringify(value);
   return String(value);
 }
