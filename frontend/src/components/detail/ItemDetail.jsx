@@ -26,6 +26,7 @@ import GenericDetailBody from "./bodies/GenericDetailBody";
 import ItemHistoryCard from "./ItemHistoryCard";
 import GoalDetailBody from "./bodies/GoalDetailBody";
 import DeleteForeverPopover from "../shared/DeleteForeverPopover";
+import MediaDetailBody from "./bodies/MediaDetailBody";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -126,7 +127,16 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
             <span>{titleCase(item.type)}</span>
           </div>
 
-          <h1 className="detail-title">{item.title}</h1>
+          <div className="detail-title-row">
+            {item.section === "media" && item.details?.poster && (
+              <img
+                src={item.details.posterLarge ?? item.details.poster}
+                alt={item.title}
+                className="detail-hero-poster"
+              />
+            )}
+            <h1 className="detail-title">{item.title}</h1>
+          </div>
 
           <div className="detail-meta">
             <StatusPill
@@ -218,9 +228,11 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
           {item.type === "person" && <PersonDetailBody item={item} />}
           {item.type === "weekly review" && <ReflectionDetailBody item={item} />}
           {item.type === "goal" && <GoalDetailBody item={item} />}
-          {!["cooking", "trip", "person", "weekly review", "goal"].includes(item.type) && (
-            <GenericDetailBody item={item} />
-          )}
+          {item.section === "media" && <MediaDetailBody item={item} />}
+          {!["cooking", "trip", "person", "weekly review", "goal"].includes(item.type) &&
+            item.section !== "media" && (
+              <GenericDetailBody item={item} />
+            )}
 
           <div className="detail-attachments-block">
             <AttachmentZone

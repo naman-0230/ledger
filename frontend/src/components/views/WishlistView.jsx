@@ -8,15 +8,14 @@ import SectionIntro from "../shared/SectionIntro";
 import StatusPill from "../shared/StatusPill";
 
 const TAB_LABELS = {
-  entertainment: "Entertainment",
   clothes: "Closet",
   skincare: "Cosmetics & care",
 };
 
 export default function WishlistView({ items, onAdd, onEdit, onPatch, onMoveToMedia }) {
-  const [tab, setTab] = useState("entertainment");
+  const [tab, setTab] = useState("clothes");
   const filtered = items.filter((i) => i.type === tab);
-  const tabList = ["entertainment", "clothes", "skincare"];
+  const tabList = ["clothes", "skincare"];
 
   return (
     <>
@@ -48,13 +47,7 @@ export default function WishlistView({ items, onAdd, onEdit, onPatch, onMoveToMe
         <i className="wish-orb" />
       </div>
 
-      {tab === "entertainment" && (
-        <EntertainmentTab
-          items={filtered}
-          onAdd={onAdd}
-          onMoveToMedia={onMoveToMedia}
-        />
-      )}
+      
       {tab === "clothes" && (
         <ClothesTab items={filtered} onAdd={onAdd} onPatch={onPatch} />
       )}
@@ -65,106 +58,7 @@ export default function WishlistView({ items, onAdd, onEdit, onPatch, onMoveToMe
   );
 }
 
-function EntertainmentTab({ items, onAdd, onMoveToMedia }) {
-  if (!items.length) {
-    return (
-      <section className="section-card">
-        <EmptyState
-          title="Nothing saved yet."
-          copy="Your movies, books, series, and manga will wait here."
-          section="wishlist"
-          onAdd={() => onAdd("entertainment")}
-        />
-      </section>
-    );
-  }
 
-  const grouped = {
-    "want to": items.filter((i) => i.status === "want to"),
-    "in progress": items.filter((i) => i.status === "in progress"),
-    finished: items.filter((i) => i.status === "finished"),
-  };
-  const statuses = ["want to", "in progress", "finished"];
-
-  return (
-    <div className="entertainment-columns">
-      {statuses.map((status) => (
-        <section key={status} className="section-card">
-          <div className="section-card-head">
-            <div>
-              <h3>
-                {status === "want to"
-                  ? "Want to"
-                  : status === "in progress"
-                    ? "In progress"
-                    : "Finished"}
-              </h3>
-              <small>{grouped[status].length} saved</small>
-            </div>
-            {status === "want to" && (
-              <AddButton
-                section="wishlist"
-                onClick={() => onAdd("entertainment")}
-                compact
-              />
-            )}
-          </div>
-          {grouped[status].length ? (
-            <div className="ent-list">
-              {grouped[status].map((item) => {
-                const d = item.details ?? {};
-                return (
-                  <Link key={item.id} to={`/item/${item.id}`} className="ent-card">
-                    <div className="ent-type-chip">{d.mediaType || "media"}</div>
-                    <strong>{item.title}</strong>
-                    {status === "finished" && d.rating && (
-                      <div className="ent-rating">
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <Star
-                            key={n}
-                            size={11}
-                            fill={n <= (d.rating ?? 0) ? "currentColor" : "none"}
-                          />
-                        ))}
-                      </div>
-                    )}
-                    {item.note && <p>{item.note}</p>}
-                    <div className="ent-actions">
-                      {d.link && (
-                        <a
-                          href={d.link}
-                          target="_blank"
-                          rel="noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <ExternalLink size={12} />
-                        </a>
-                      )}
-                      {status === "finished" && (
-                        <button
-                          className="move-to-media"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            onMoveToMedia(item);
-                          }}
-                          title="Move to Media log"
-                        >
-                          Move to log <ArrowRight size={11} />
-                        </button>
-                      )}
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="muted-inline">Nothing here yet.</p>
-          )}
-        </section>
-      ))}
-    </div>
-  );
-}
 
 function ClothesTab({ items, onAdd, onPatch }) {
   const categories = ["upper", "lower", "shoes", "accessories"];

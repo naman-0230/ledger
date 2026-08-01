@@ -14,7 +14,7 @@ router.get("/", async (req, res) => {
 
     for (const item of items) {
       // Normalize date columns (Postgres returns Date objects for DATE fields)
-      const dueDate =item.due_date;
+      const dueDate = item.due_date;
 
       // ─── Subscriptions renewing in ≤7 days ───
       if (item.type === "subscription" && dueDate) {
@@ -60,16 +60,19 @@ router.get("/", async (req, res) => {
           }
         }
       }
-            // ─── Person anniversaries in ≤7 days ───
+
+      // ─── Person anniversaries in ≤7 days ───
       if (item.type === "person") {
         const anniversary = item.details?.anniversary;
         if (anniversary) {
-          const days = daysToNextBirthday(anniversary); // reuse the helper — same logic
+          const days = daysToNextBirthday(anniversary);
+
           if (days !== null && days <= 7) {
             const label = item.details?.anniversaryLabel || "anniversary";
+
             notifications.push({
               id: `anniv-${item.id}`,
-              kind: "birthday", // reuses birthday styling in the frontend
+              kind: "birthday",
               title: `${item.title}'s ${label}`,
               subtitle:
                 days === 0
@@ -88,9 +91,11 @@ router.get("/", async (req, res) => {
       // ─── Overdue tasks ───
       if (item.type === "task" && dueDate) {
         const days = dateDistance(dueDate);
+
         const isDone = ["done", "complete", "completed"].includes(
           item.status.toLowerCase(),
         );
+
         if (days !== null && days < 0 && !isDone) {
           notifications.push({
             id: `overdue-${item.id}`,
@@ -110,7 +115,9 @@ router.get("/", async (req, res) => {
           item.created_at instanceof Date
             ? item.created_at.toISOString().slice(0, 10)
             : String(item.created_at).slice(0, 10);
+
         const age = dateDistance(created);
+
         if (age !== null && age <= -14) {
           notifications.push({
             id: `iou-${item.id}`,
@@ -122,62 +129,93 @@ router.get("/", async (req, res) => {
           });
         }
       }
+
+      // ─── Media reminders ───
+      if (item.section === "media" && item.details?.reminderDate) {
+        const reminderDate = item.details.reminderDate;
+        const days = dateDistance(reminderDate);
+
+        if (days !== null && days >= 0 && days <= 7) {
+          const reminderNote =
+            item.details.reminderNote ?? "Media reminder";
+
+          notifications.push({
+            id: `media-reminder-${item.id}`,
+            kind: "reminder",
+            title: `${item.title} — ${reminderNote}`,
+            subtitle:
+              days === 0
+                ? "Today!"
+                : days === 1
+                  ? "Tomorrow"
+                  : `In ${days} days`,
+            itemId: item.id,
+            urgency: days <= 1 ? "urgent" : days <= 3 ? "soon" : "info",
+            daysUntil: days,
+          });
+        }
+      }
     }
 
-          // ─── Over-budget alerts ───
-      // Check each active budget
-      try {
-        const now = new Date();
-        const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
-        const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-        const monthEnd = `${lastDay.getFullYear()}-${String(lastDay.getMonth() + 1).padStart(2, "0")}-${String(lastDay.getDate()).padStart(2, "0")}`;
+    // ─── Over-budget alerts ───
+    // Check each active budget
+    try {
+      const now = new Date();
+      const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+      const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      const monthEnd = `${lastDay.getFullYear()}-${String(lastDay.getMonth() + 1).padStart(2, "0")}-${String(lastDay.getDate()).padStart(2, "0")}`;
 
-        const { rows: budgets } = await pool.query(
-          `SELECT b.*, c.name AS cat_name
-           FROM finance_budgets b
-           LEFT JOIN finance_categories c ON c.id = b.category_id
-           WHERE b.is_archived = FALSE AND b.period = 'monthly'`,
+      const { rows: budgets } = await pool.query(
+        `SELECT b.*, c.name AS cat_name
+         FROM finance_budgets b
+         LEFT JOIN finance_categories c ON c.id = b.category_id
+         WHERE b.is_archived = FALSE AND b.period = 'monthly'`,
+      );
+
+      for (const b of budgets) {
+        const { rows: spendRows } = await pool.query(
+          `SELECT COALESCE(SUM(amount), 0) AS spent
+           FROM hub_items
+           WHERE section = 'finance'
+             AND is_archived = FALSE
+             AND type = 'expense'
+             AND is_refund = FALSE
+             AND category_id = $1
+             AND due_date >= $2
+             AND due_date <= $3`,
+          [b.category_id, monthStart, monthEnd],
         );
 
-        for (const b of budgets) {
-          const { rows: spendRows } = await pool.query(
-            `SELECT COALESCE(SUM(amount), 0) AS spent
-             FROM hub_items
-             WHERE section = 'finance'
-               AND is_archived = FALSE
-               AND type = 'expense'
-               AND is_refund = FALSE
-               AND category_id = $1
-               AND due_date >= $2
-               AND due_date <= $3`,
-            [b.category_id, monthStart, monthEnd],
-          );
-          const spent = Number(spendRows[0]?.spent ?? 0);
-          const budgetAmt = Number(b.amount);
-          const pct = budgetAmt > 0 ? Math.round((spent / budgetAmt) * 100) : 0;
+        const spent = Number(spendRows[0]?.spent ?? 0);
+        const budgetAmt = Number(b.amount);
+        const pct =
+          budgetAmt > 0 ? Math.round((spent / budgetAmt) * 100) : 0;
 
-          if (pct >= 90) {
-            notifications.push({
-              id: `budget-${b.id}`,
-              kind: "reminder",
-              title: `${b.cat_name ?? "Budget"} at ${pct}%`,
-              subtitle:
-                pct >= 100
-                  ? `Over budget by ₹${(spent - budgetAmt).toFixed(0)}`
-                  : `₹${(budgetAmt - spent).toFixed(0)} remaining`,
-              urgency: pct >= 100 ? "urgent" : "soon",
-            });
-          }
+        if (pct >= 90) {
+          notifications.push({
+            id: `budget-${b.id}`,
+            kind: "reminder",
+            title: `${b.cat_name ?? "Budget"} at ${pct}%`,
+            subtitle:
+              pct >= 100
+                ? `Over budget by ₹${(spent - budgetAmt).toFixed(0)}`
+                : `₹${(budgetAmt - spent).toFixed(0)} remaining`,
+            urgency: pct >= 100 ? "urgent" : "soon",
+          });
         }
-      } catch (budgetErr) {
-        console.warn("Budget notification check failed:", budgetErr.message);
       }
+    } catch (budgetErr) {
+      console.warn("Budget notification check failed:", budgetErr.message);
+    }
+
     // Sort: urgent first, then soon, then info; then by days
     const order = { urgent: 0, soon: 1, info: 2 };
+
     notifications.sort((a, b) => {
       if (order[a.urgency] !== order[b.urgency]) {
         return order[a.urgency] - order[b.urgency];
       }
+
       return (a.daysUntil ?? 999) - (b.daysUntil ?? 999);
     });
 
@@ -187,7 +225,9 @@ router.get("/", async (req, res) => {
     });
   } catch (err) {
     console.error("Notifications failed:", err);
-    res.status(500).json({ error: "Could not compute notifications." });
+    res.status(500).json({
+      error: "Could not compute notifications.",
+    });
   }
 });
 

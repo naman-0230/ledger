@@ -38,6 +38,7 @@ import MusicView from "../components/views/MusicView";
 import NewsView from "../components/views/NewsView";
 import GenericView from "../components/views/GenericView";
 import ArchiveView from "../components/views/ArchiveView";
+import MediaView from "../components/views/MediaView";
 
 // Modals
 import TaskModal from "../components/modals/TaskModal";
@@ -63,6 +64,7 @@ import HobbyModal from "../components/modals/HobbyModal";
 import PersonModal from "../components/modals/PersonModal";
 import GenericModal from "../components/modals/GenericModal";
 import TransferModal from "../components/modals/TransferModal";
+import MediaModal from "../components/modals/MediaModal";
 
 // Shared
 import BulkBar from "../components/shared/BulkBar";
@@ -950,6 +952,17 @@ export default function LifeHub() {
                                     {view === "archive" && (
                                         <ArchiveView items={archivedItems} onPatch={patchItem} />
                                     )}
+                                    {/* Media view */}
+                                    {view === "media" && (
+                                        <MediaView
+                                            items={viewItems}
+                                            onAdd={(type) => openAdd("media", type)}
+                                            onEdit={openEdit}
+                                            onPatch={patchItem}
+                                        />
+                                    )}
+
+                                    {/* Generic fallback */}
                                     {view !== "home" &&
                                         view !== "plan" &&
                                         view !== "grow" &&
@@ -960,7 +973,8 @@ export default function LifeHub() {
                                         view !== "reflection" &&
                                         view !== "music" &&
                                         view !== "news" &&
-                                        view !== "archive" && (
+                                        view !== "archive" &&
+                                        view !== "media" && (
                                             <GenericView
                                                 section={view}
                                                 items={viewItems}
@@ -1085,7 +1099,6 @@ function modalKeyFor(section, type) {
         "finance:iou": "iou",
         "finance:subscription": "subscription",
         "finance:investment": "investment",
-        "wishlist:entertainment": "entertainment",
         "wishlist:clothes": "clothes",
         "wishlist:skincare": "skincare",
         "travel:trip": "trip",
@@ -1094,6 +1107,16 @@ function modalKeyFor(section, type) {
         "music:playing": "musicPlaying",
         "hobbies:hobby": "hobby",
         "people:person": "person",
+        "media:movie": "media",
+        "media:series": "media",
+        "media:anime": "media",
+        "media:manga": "media",
+        "media:manhwa": "media",
+        "media:novel": "media",
+        "media:lightnovel": "media",
+        "media:webnovel": "media",
+        "media:book": "media",
+        "media:game": "media",
     };
     return map[`${section}:${type}`] ?? "generic";
 }
@@ -1185,6 +1208,8 @@ function renderModal(modal, onClose, onSaved, allItems) {
             return <HobbyModal {...commonProps} />;
         case "person":
             return <PersonModal {...commonProps} />;
+        case "media":
+            return <MediaModal {...commonProps} presetType={modal.type} />;
         default:
             return <GenericModal {...commonProps} section={modal.section} presetType={modal.type} />;
     }

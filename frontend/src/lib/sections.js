@@ -175,7 +175,7 @@ export const typeOptions = {
   hobbies: ["hobby"],
   guides: ["guide"],
   finance: ["expense", "income", "iou", "subscription", "investment"],
-  wishlist: ["entertainment", "clothes", "skincare"],
+  wishlist: ["clothes", "skincare"],
   travel: ["trip", "itinerary", "packing", "document"],
   news: ["headline"],
   people: ["person"],
