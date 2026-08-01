@@ -80,3 +80,27 @@ Secret notes — the location where you hid something, an emergency phone number
 
 /////////////////////////////////////////////////
 /////////////////////////////////////////////////////
+
+
+
+Group D — Home integration (to plan Grow's presence there)
+
+frontend/src/components/home/GoalReviewTile.jsx — pattern for a "learning review" tile
+
+frontend/src/components/home/MomentumTile.jsx — pattern for streaks/progress
+
+frontend/src/components/home/AreaBalanceHomeTile.jsx — pattern for area balance
+
+
+
+Group E — Backend (data model check)
+
+backend/src/routes/items.js — see how details JSONB is handled
+
+backend/src/db/schema.sql — confirm hub_items structure
+
+
+
+Group F — Pending notes
+
+pending.md (the whole file if there are Grow-related notes)

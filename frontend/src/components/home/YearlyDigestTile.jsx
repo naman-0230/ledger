@@ -107,21 +107,43 @@ export default function YearlyDigestTile({ items, checkins }) {
         )}
       </div>
 
-      {digest.topHabits.length > 0 && (
+            {(digest.topHabits.length > 0 || digest.mediaBreakdown?.length > 0) && (
         <div className="digest-body">
-          <div className="digest-line">
-            <span className="digest-icon">🌱</span>
-            <p>
-              Your top habits were{" "}
-              {digest.topHabits.map((h, i) => (
-                <span key={i}>
-                  {i > 0 && (i === digest.topHabits.length - 1 ? ", and " : ", ")}
-                  <b>{h.title}</b> ({h.count})
-                </span>
-              ))}
-              .
-            </p>
-          </div>
+          {digest.topHabits.length > 0 && (
+            <div className="digest-line">
+              <span className="digest-icon">🌱</span>
+              <p>
+                Your top habits were{" "}
+                {digest.topHabits.map((h, i) => (
+                  <span key={i}>
+                    {i > 0 && (i === digest.topHabits.length - 1 ? ", and " : ", ")}
+                    <b>{h.title}</b> ({h.count})
+                  </span>
+                ))}
+                .
+              </p>
+            </div>
+          )}
+
+          {digest.mediaBreakdown?.length > 0 && (
+            <div className="digest-line">
+              <span className="digest-icon">🎬</span>
+              <p>
+                You finished{" "}
+                {digest.mediaBreakdown.map((m, i) => (
+                  <span key={m.type}>
+                    {i > 0 &&
+                      (i === digest.mediaBreakdown.length - 1 ? ", and " : ", ")}
+                    <b>
+                      {m.count} {m.type}
+                      {m.count === 1 ? "" : "s"}
+                    </b>
+                  </span>
+                ))}{" "}
+                across the year.
+              </p>
+            </div>
+          )}
         </div>
       )}
     </section>

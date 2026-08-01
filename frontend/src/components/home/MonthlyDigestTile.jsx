@@ -1,4 +1,4 @@
-import { CheckCircle2, DollarSign, Sparkles, TrendingUp, X } from "lucide-react";
+import { CheckCircle2, Film, DollarSign, Sparkles, TrendingUp, X } from "lucide-react";
 import { useState } from "react";
 import { computeMonthlyDigest } from "../../lib/digest";
 import { formatMoney, lsGet, lsSet } from "../../lib/utils";
@@ -24,10 +24,11 @@ export default function MonthlyDigestTile({ items, checkins }) {
   if (dismissed) return null;
 
   // Skip if the month was empty
-  const isMeaningful =
+   const isMeaningful =
     digest.tasksCompleted > 0 ||
     digest.habitCheckins > 0 ||
-    digest.itemsCreated > 0;
+    digest.itemsCreated > 0 ||
+    digest.mediaFinished > 0;
 
   if (!isMeaningful) return null;
 
@@ -79,6 +80,15 @@ export default function MonthlyDigestTile({ items, checkins }) {
             </div>
           </div>
         )}
+          {digest.mediaFinished > 0 && (
+          <div className="digest-stat">
+            <Film size={15} />
+            <div>
+              <b>{digest.mediaFinished}</b>
+              <small>media finished</small>
+            </div>
+          </div>
+        )}
         {(digest.moneyEarned > 0 || digest.moneySpent > 0) && (
           <div className="digest-stat">
             <DollarSign size={15} />
@@ -107,6 +117,26 @@ export default function MonthlyDigestTile({ items, checkins }) {
             <p>
               You spent most on <b>{digest.topCategory.name}</b>:{" "}
               <b>{formatMoney(digest.topCategory.total.toFixed(2), digest.currency)}</b>.
+            </p>
+          </div>
+        )}
+
+          {digest.mediaBreakdown.length > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">🎬</span>
+            <p>
+              You finished{" "}
+              {digest.mediaBreakdown.map((m, i) => (
+                <span key={m.type}>
+                  {i > 0 &&
+                    (i === digest.mediaBreakdown.length - 1 ? " and " : ", ")}
+                  <b>
+                    {m.count} {m.type}
+                    {m.count === 1 ? "" : "s"}
+                  </b>
+                </span>
+              ))}{" "}
+              this month.
             </p>
           </div>
         )}

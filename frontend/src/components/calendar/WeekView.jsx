@@ -17,7 +17,7 @@ import { sectionConfigs } from "../../lib/sections";
 const HOUR_HEIGHT_PX = 48; // slightly compressed for week view
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
-export default function WeekView({ weekStart, items, onScheduleAtTime, onMoveItem }) {
+export default function WeekView({ weekStart, items, mediaReleases = [], onScheduleAtTime, onMoveItem }) {
   const gridRef = useRef(null);
   const [drag, setDrag] = useState(null);
   const navigate = useNavigate();
@@ -53,21 +53,20 @@ export default function WeekView({ weekStart, items, onScheduleAtTime, onMoveIte
 
       result.set(date, { timed, allDay });
     }
-    // DEBUG — remove after testing
-console.log("=== WEEK VIEW DEBUG ===");
-for (const [date, data] of result.entries()) {
-  if (data.timed.length > 0 || data.allDay.length > 0) {
-    console.log(`${date}: ${data.timed.length} timed, ${data.allDay.length} all-day`);
-    data.allDay.forEach(i => console.log(`  allDay: ${i.title} (${i.type})`));
-    data.timed.forEach(({item}) => console.log(`  timed: ${item.title}`));
-  }
-}
-console.log("Total items passed to WeekView:", items.length);
-console.log("Days:", days);
-console.log("=======================");
-
     return result;
   }, [items, days]);
+
+    // Media releases grouped by date (read-only)
+  const releasesByDay = useMemo(() => {
+    const map = new Map();
+    for (const date of days) {
+      map.set(
+        date,
+        mediaReleases.filter((r) => r.date === date),
+      );
+    }
+    return map;
+  }, [mediaReleases, days]);
 
   // Drag handling
   useEffect(() => {
@@ -183,8 +182,8 @@ console.log("=======================");
                 data-date={date}
                 onClick={(e) => handleColumnClick(e, date)}
               >
-                {/* All-day items strip */}
-                {allDay.length > 0 && (
+                {/* All-day items + media releases strip */}
+                {(allDay.length > 0 || (releasesByDay.get(date) ?? []).length > 0) && (
                   <div className="cal-allday-strip">
                     {allDay.map((item) => (
                       <div
@@ -198,6 +197,22 @@ console.log("=======================");
                         title={item.title}
                       >
                         {item.title}
+                      </div>
+                    ))}
+                    {(releasesByDay.get(date) ?? []).map((release) => (
+                      <div
+                        key={release.id}
+                        className="cal-allday-pill cal-media-release-inline"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (release.itemId) navigate(`/item/${release.itemId}`);
+                        }}
+                        title={release.subtitle}
+                      >
+                        <span className="cal-media-release-icon">
+                          {release.type === "next-episode" ? "▶" : "🔔"}
+                        </span>
+                        {release.title}
                       </div>
                     ))}
                   </div>

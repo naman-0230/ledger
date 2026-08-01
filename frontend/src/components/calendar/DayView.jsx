@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import EventBlock from "./EventBlock";
 import NowLine from "./NowLine";
 import { isToday, itemsOnDate, minutesToY, parseTime, yToMinutes, formatTime } from "../../lib/calendar";
@@ -6,7 +7,7 @@ import { isToday, itemsOnDate, minutesToY, parseTime, yToMinutes, formatTime } f
 const HOUR_HEIGHT_PX = 60; // 1 hour = 60px vertical
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
-export default function DayView({ date, items, onScheduleAtTime, onMoveItem }) {
+export default function DayView({ date, items, mediaReleases = [], onScheduleAtTime, onMoveItem }) {
   const gridRef = useRef(null);
   const [drag, setDrag] = useState(null); // { item, startY, currentY }
 
@@ -44,6 +45,12 @@ export default function DayView({ date, items, onScheduleAtTime, onMoveItem }) {
     });
   }, [items, date]);
 
+
+  // Media releases for THIS date (read-only, not draggable)
+  const releasesToday = useMemo(
+    () => mediaReleases.filter((r) => r.date === date),
+    [mediaReleases, date],
+  );
   // ─── Drag handling ──────────────────────────
 
   useEffect(() => {
@@ -107,15 +114,20 @@ export default function DayView({ date, items, onScheduleAtTime, onMoveItem }) {
 
   return (
     <div className="cal-day-view">
-      {/* Unscheduled row at top */}
-      {unscheduled.length > 0 && (
+      {/* Unscheduled + media releases */}
+      {(unscheduled.length > 0 || releasesToday.length > 0) && (
         <div className="cal-unscheduled">
-          <div className="cal-unscheduled-label">Unscheduled</div>
+          <div className="cal-unscheduled-label">
+            {unscheduled.length > 0 ? "Unscheduled" : "Today"}
+          </div>
           <div className="cal-unscheduled-list">
             {unscheduled.map((item) => (
               <span key={item.id} className="cal-unscheduled-pill">
                 {item.title}
               </span>
+            ))}
+            {releasesToday.map((release) => (
+              <MediaReleasePill key={release.id} release={release} />
             ))}
           </div>
         </div>
@@ -165,5 +177,27 @@ export default function DayView({ date, items, onScheduleAtTime, onMoveItem }) {
         </div>
       </div>
     </div>
+  );
+}
+
+function MediaReleasePill({ release }) {
+  const navigate = useNavigate();
+  const isEpisode = release.type === "next-episode";
+
+  return (
+    <button
+      className="cal-media-release-pill"
+      onClick={(e) => {
+        e.stopPropagation();
+        if (release.itemId) navigate(`/item/${release.itemId}`);
+      }}
+      title={release.subtitle}
+    >
+      {release.poster && (
+        <img src={release.poster} alt="" loading="lazy" />
+      )}
+      <span className="cal-media-release-icon">{isEpisode ? "▶" : "🔔"}</span>
+      <span className="cal-media-release-title">{release.title}</span>
+    </button>
   );
 }

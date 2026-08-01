@@ -23,22 +23,31 @@ async function searchMedia(query, mediaType) {
         switch (mediaType) {
             case "movie":
                 return await searchTMDB(query, "movie");
+
             case "series":
                 return await searchTMDB(query, "tv");
+
             case "anime":
                 return await searchJikan(query, "anime");
+
             case "manga":
             case "manhwa":
                 return await searchJikan(query, "manga");
-            case "book":
-            case "novel":
+
             case "lightnovel":
             case "webnovel": {
-                // Try anime/manga databases first (they have LNs), then OpenLibrary as fallback
+                // LNs/WNs overlap with anime source material → try Jikan first,
+                // fall back to OpenLibrary if nothing found
                 const jikanResults = await searchJikan(query, "manga");
                 if (jikanResults.length > 0) return jikanResults;
                 return await searchOpenLibrary(query);
             }
+
+            case "book":
+            case "novel":
+                // Real books/novels → OpenLibrary is the authoritative source
+                return await searchOpenLibrary(query);
+
             default:
                 return [];
         }

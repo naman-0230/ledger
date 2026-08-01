@@ -16,19 +16,20 @@ function buildMonthGrid(anchorIso) {
   return days;
 }
 
-export default function MonthView({ anchorDate, items, onSelectDate }) {
+export default function MonthView({ anchorDate, items, mediaReleases = [], onSelectDate }) {
   const days = useMemo(() => buildMonthGrid(anchorDate), [anchorDate]);
   const currentMonth = new Date(`${anchorDate}T00:00:00`).getMonth();
 
-  // Count events per day
+   // Count events + media releases per day
   const dayCounts = useMemo(() => {
     const map = new Map();
     for (const date of days) {
       const events = itemsOnDate(items, date);
-      map.set(date, events);
+      const releases = mediaReleases.filter((r) => r.date === date);
+      map.set(date, { events, releases });
     }
     return map;
-  }, [days, items]);
+  }, [days, items, mediaReleases]);
 
   const weekdayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -43,14 +44,17 @@ export default function MonthView({ anchorDate, items, onSelectDate }) {
       </div>
 
       <div className="cal-month-grid">
-        {days.map((date) => {
-          const events = dayCounts.get(date) ?? [];
+                {days.map((date) => {
+          const { events = [], releases = [] } = dayCounts.get(date) ?? {};
           const dayObj = new Date(`${date}T00:00:00`);
           const inMonth = dayObj.getMonth() === currentMonth;
           const today = isToday(date);
-          // Preview first 3 events + count of remainder
-          const preview = events.slice(0, 3);
-          const remainder = events.length - preview.length;
+          const totalCount = events.length + releases.length;
+          // Preview first 3 combined items (events first, then releases)
+          const eventPreview = events.slice(0, 3);
+          const remainingSlots = Math.max(0, 3 - eventPreview.length);
+          const releasePreview = releases.slice(0, remainingSlots);
+          const remainder = totalCount - eventPreview.length - releasePreview.length;
 
           return (
             <button
@@ -60,13 +64,13 @@ export default function MonthView({ anchorDate, items, onSelectDate }) {
             >
               <div className="cal-month-cell-head">
                 <span className="cal-month-day-num">{dayObj.getDate()}</span>
-                {events.length > 0 && (
-                  <span className="cal-month-count">{events.length}</span>
+                {totalCount > 0 && (
+                  <span className="cal-month-count">{totalCount}</span>
                 )}
               </div>
 
               <div className="cal-month-events">
-                {preview.map((event) => {
+                {eventPreview.map((event) => {
                   const config = sectionConfigs[event.section];
                   const tone = config?.tone ?? "slate";
                   return (
@@ -79,6 +83,16 @@ export default function MonthView({ anchorDate, items, onSelectDate }) {
                     </div>
                   );
                 })}
+                {releasePreview.map((release) => (
+                  <div
+                    key={release.id}
+                    className="cal-month-event cal-month-media-release"
+                    title={release.subtitle}
+                  >
+                    {release.type === "next-episode" ? "▶ " : "🔔 "}
+                    {release.title}
+                  </div>
+                ))}
                 {remainder > 0 && (
                   <div className="cal-month-more">+{remainder} more</div>
                 )}

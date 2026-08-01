@@ -1,4 +1,4 @@
-import { CheckCircle2, Sparkles, TrendingUp, X } from "lucide-react";
+import { CheckCircle2, Film, Sparkles, TrendingUp, X } from "lucide-react";
 import { useState } from "react";
 import { computeWeeklyDigest } from "../../lib/digest";
 import { MOOD_OPTIONS } from "../../lib/constants";
@@ -13,10 +13,11 @@ export default function WeeklyDigestTile({ items, checkins }) {
 
   if (dismissed) return null;
 
-  const isMeaningful =
+    const isMeaningful =
     digest.tasksCompleted > 0 ||
     digest.habitCheckins > 0 ||
-    digest.itemsCreated > 0;
+    digest.itemsCreated > 0 ||
+    digest.mediaFinished > 0;
 
   if (!isMeaningful) return null;
 
@@ -74,6 +75,15 @@ export default function WeeklyDigestTile({ items, checkins }) {
             </div>
           </div>
         )}
+          {digest.mediaFinished > 0 && (
+          <div className="digest-stat">
+            <Film size={15} />
+            <div>
+              <b>{digest.mediaFinished}</b>
+              <small>media finished</small>
+            </div>
+          </div>
+        )}
         {(digest.moneyEarned > 0 || digest.moneySpent > 0) && (
           <div className="digest-stat">
             <span className="digest-money-glyph">$</span>
@@ -100,7 +110,25 @@ export default function WeeklyDigestTile({ items, checkins }) {
             </p>
           </div>
         )}
-
+          {digest.mediaBreakdown.length > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">🎬</span>
+            <p>
+              You finished{" "}
+              {digest.mediaBreakdown.map((m, i) => (
+                <span key={m.type}>
+                  {i > 0 &&
+                    (i === digest.mediaBreakdown.length - 1 ? " and " : ", ")}
+                  <b>
+                    {m.count} {m.type}
+                    {m.count === 1 ? "" : "s"}
+                  </b>
+                </span>
+              ))}{" "}
+              this week.
+            </p>
+          </div>
+        )}
         {digest.reflectionsWritten > 0 && moodInfo && (
           <div className="digest-line">
             <span className="digest-icon">{moodInfo.emoji}</span>

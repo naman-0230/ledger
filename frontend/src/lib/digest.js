@@ -17,6 +17,32 @@ function weekWindow(fromDate = new Date()) {
   };
 }
 
+// ─── Media stats helper (shared by weekly/monthly) ─────────────
+
+function computeMediaStats(items, inWindow) {
+  const finished = items.filter(
+    (i) =>
+      i.section === "media" &&
+      i.status === "finished" &&
+      inWindow(i.updatedAt),
+  );
+
+  const byType = new Map();
+  for (const m of finished) {
+    const t = m.details?.mediaType ?? m.type ?? "other";
+    byType.set(t, (byType.get(t) ?? 0) + 1);
+  }
+
+  const breakdown = [...byType.entries()]
+    .map(([type, count]) => ({ type, count }))
+    .sort((a, b) => b.count - a.count);
+
+  return {
+    mediaFinished: finished.length,
+    mediaBreakdown: breakdown,
+  };
+}
+
 export function computeWeeklyDigest(items, checkins, fromDate = new Date()) {
   const { start, end, weekOf } = weekWindow(fromDate);
   const startIso = start.toISOString();
@@ -95,6 +121,11 @@ export function computeWeeklyDigest(items, checkins, fromDate = new Date()) {
     day: "numeric",
   }).format(start);
 
+    // Media (Round 6)
+  const mediaStats = computeMediaStats(items, inWindow);
+
+    
+
   return {
     weekOf,
     weekOfLabel,
@@ -109,6 +140,8 @@ export function computeWeeklyDigest(items, checkins, fromDate = new Date()) {
     reflectionsWritten,
     moodAverage,
     entriesBySection,
+    ...mediaStats,
+
   };
 }
 
@@ -203,6 +236,8 @@ export function computeMonthlyDigest(items, checkins, fromDate = new Date()) {
     year: "numeric",
   }).format(start);
 
+    const mediaStats = computeMediaStats(items, inWindow);
+
   return {
     monthOf,
     monthLabel,
@@ -217,6 +252,7 @@ export function computeMonthlyDigest(items, checkins, fromDate = new Date()) {
     itemsCreated,
     reflectionsWritten,
     entriesBySection,
+    ...mediaStats,
   };
 }
 
@@ -275,9 +311,7 @@ export function computeYearlyDigest(items, checkins, fromDate = new Date()) {
     (i) => i.section === "travel" && i.type === "trip" && inWindow(i.createdAt),
   );
 
-  const finishedMedia = items.filter(
-    (i) => i.section === "media" && i.status === "finished" && inWindow(i.updatedAt),
-  );
+    const mediaStats = computeMediaStats(items, inWindow);
 
   return {
     year,
@@ -289,6 +323,6 @@ export function computeYearlyDigest(items, checkins, fromDate = new Date()) {
     moneyEarned,
     currency,
     tripsCount: trips.length,
-    mediaFinished: finishedMedia.length,
+    ...mediaStats,
   };
 }

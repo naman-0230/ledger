@@ -13,6 +13,7 @@ import {
   todayIso,
 } from "../../lib/calendar";
 import { lsGet, lsSet } from "../../lib/utils";
+import { useMediaReleases } from "../../hooks/useMediaReleases";
 
 const API_URL = import.meta.env.VITE_API_URL;
 const LS_MODE_KEY = "daybook-cal-mode";
@@ -28,50 +29,58 @@ export default function CalendarShell() {
   useEffect(() => lsSet(LS_MODE_KEY, mode), [mode]);
 
   async function loadItems() {
-  setLoading(true);
-  try {
-    const planRes = await fetch(`${API_URL}/items?section=plan`, { cache: "no-store" });
-    const planData = await planRes.json();
-    let financeItems = [];
-
+    setLoading(true);
     try {
-      const financeRes = await fetch(`${API_URL}/items?section=finance`, { cache: "no-store" });
-      const financeData = await financeRes.json();
-      financeItems = (financeData.items ?? []).filter(
-        (i) => i.dueDate && !i.isArchived &&
-          (i.type === "subscription" || i.type === "income" || i.type === "expense"),
-      );
-    } catch {
-      // Finance fetch failed — still show plan items
-      console.warn("Could not load finance items for calendar.");
-    }
+      const planRes = await fetch(`${API_URL}/items?section=plan`, { cache: "no-store" });
+      const planData = await planRes.json();
+      let financeItems = [];
+      let mediaItems = [];
 
-    setItems([...(planData.items ?? []), ...financeItems]);
-  } catch {
-    setToast("Could not load calendar items.");
-  } finally {
-    setLoading(false);
+      try {
+        const financeRes = await fetch(`${API_URL}/items?section=finance`, { cache: "no-store" });
+        const financeData = await financeRes.json();
+        financeItems = (financeData.items ?? []).filter(
+          (i) => i.dueDate && !i.isArchived &&
+            (i.type === "subscription" || i.type === "income" || i.type === "expense"),
+        );
+      } catch {
+        console.warn("Could not load finance items for calendar.");
+      }
+
+      try {
+        const mediaRes = await fetch(`${API_URL}/items?section=media`, { cache: "no-store" });
+        const mediaData = await mediaRes.json();
+        mediaItems = (mediaData.items ?? []).filter((i) => !i.isArchived);
+      } catch {
+        console.warn("Could not load media items for calendar.");
+      }
+
+      setItems([...(planData.items ?? []), ...financeItems, ...mediaItems]);
+    } catch {
+      setToast("Could not load calendar items.");
+    } finally {
+      setLoading(false);
+    }
   }
-}
 
   useEffect(() => {
     loadItems();
   }, []);
 
   const scheduledItems = useMemo(
-  () =>
-    items.filter((i) => {
-      if (i.isArchived) return false;
-      // Tasks with a time or date
-      if (i.type === "task" && (i.scheduledTime || i.dueDate)) return true;
-      // Habits with reminder time
-      if (i.type === "habit" && i.details?.reminderTime) return true;
-      // Finance items with dates (subscriptions, income, expense)
-      if (i.section === "finance" && i.dueDate) return true;
-      return false;
-    }),
-  [items],
-);
+    () =>
+      items.filter((i) => {
+        if (i.isArchived) return false;
+        // Tasks with a time or date
+        if (i.type === "task" && (i.scheduledTime || i.dueDate)) return true;
+        // Habits with reminder time
+        if (i.type === "habit" && i.details?.reminderTime) return true;
+        // Finance items with dates (subscriptions, income, expense)
+        if (i.section === "finance" && i.dueDate) return true;
+        return false;
+      }),
+    [items],
+  );
 
   const timelessHabits = useMemo(
     () =>
@@ -80,6 +89,13 @@ export default function CalendarShell() {
       ),
     [items],
   );
+
+  // Media items with release dates (from TMDB) + manual reminders
+  const mediaItems = useMemo(
+    () => items.filter((i) => i.section === "media" && !i.isArchived),
+    [items],
+  );
+  const { releases: mediaReleases } = useMediaReleases(mediaItems);
 
   function goToday() {
     setAnchorDate(todayIso());
@@ -124,14 +140,14 @@ export default function CalendarShell() {
       prev.map((i) =>
         i.id === item.id
           ? {
-              ...i,
-              dueDate: newDate,
-              scheduledTime: item.type === "task" ? newTime : i.scheduledTime,
-              details:
-                item.type === "habit"
-                  ? { ...i.details, reminderTime: newTime }
-                  : i.details,
-            }
+            ...i,
+            dueDate: newDate,
+            scheduledTime: item.type === "task" ? newTime : i.scheduledTime,
+            details:
+              item.type === "habit"
+                ? { ...i.details, reminderTime: newTime }
+                : i.details,
+          }
           : i,
       ),
     );
@@ -140,9 +156,9 @@ export default function CalendarShell() {
       item.type === "task"
         ? { dueDate: newDate, scheduledTime: newTime }
         : {
-            dueDate: newDate,
-            details: { ...item.details, reminderTime: newTime },
-          };
+          dueDate: newDate,
+          details: { ...item.details, reminderTime: newTime },
+        };
 
     try {
       await fetch(`${API_URL}/items/${item.id}`, {
@@ -263,6 +279,7 @@ export default function CalendarShell() {
           <DayView
             date={anchorDate}
             items={scheduledItems}
+            mediaReleases={mediaReleases}
             onScheduleAtTime={scheduleAtTime}
             onMoveItem={moveItem}
           />
@@ -270,6 +287,7 @@ export default function CalendarShell() {
           <WeekView
             weekStart={weekStart}
             items={scheduledItems}
+            mediaReleases={mediaReleases}
             onScheduleAtTime={scheduleAtTime}
             onMoveItem={moveItem}
           />
@@ -277,6 +295,7 @@ export default function CalendarShell() {
           <MonthView
             anchorDate={anchorDate}
             items={items}
+            mediaReleases={mediaReleases}
             onSelectDate={(date) => {
               setAnchorDate(date);
               setMode("day");

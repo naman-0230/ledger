@@ -27,6 +27,7 @@ import TaskRow from "../shared/TaskRow";
 import AreaBalanceHomeTile from "../home/AreaBalanceHomeTile";
 import GoalReviewTile from "../home/GoalReviewTile";
 import SomedayReviewTile from "../home/SomedayReviewTile";
+import CurrentlyConsumingTile from "../home/CurrentlyConsumingTile";
 
 import {
   personal,
@@ -200,7 +201,7 @@ export default function HomeView({
       <GoalReviewTile />
       <SomedayReviewTile />
       <AreaBalanceHomeTile />
-      
+
       {/* Time-based habit tile (morning / evening only) */}
       <HabitTimeBlockTile
         habits={habits}
@@ -383,8 +384,17 @@ export default function HomeView({
           </section>
         )}
 
-        {/* Pinned */}
-        {pinned.length > 0 && (
+      </div>
+
+            {/* Context row — Currently consuming + Recent activity side-by-side */}
+      <div className="home-strips-row">
+        <CurrentlyConsumingTile items={items} onView={onView} />
+        <RecentActivityTile items={items} />
+      </div>
+
+      {/* Pinned notes — full-width reference row */}
+      {pinned.length > 0 && (
+        <div className="home-strips-full">
           <section className="pinned-card card-shell">
             <div className="panel-head compact">
               <div>
@@ -414,11 +424,9 @@ export default function HomeView({
               })}
             </div>
           </section>
-        )}
+        </div>
+      )}
 
-        {/* Recent activity */}
-        <RecentActivityTile items={items} />
-      </div>
 
       {/* Backup reminder banner */}
       {backupWarn && (
