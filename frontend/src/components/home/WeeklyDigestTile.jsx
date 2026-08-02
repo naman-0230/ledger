@@ -1,4 +1,4 @@
-import { CheckCircle2, Film, GraduationCap, Sparkles, TrendingUp, X } from "lucide-react";
+import { CheckCircle2, Film, GraduationCap, Heart, Sparkles, TrendingUp, X } from "lucide-react";
 import { useState } from "react";
 import { computeWeeklyDigest } from "../../lib/digest";
 import { MOOD_OPTIONS } from "../../lib/constants";
@@ -20,7 +20,8 @@ export default function WeeklyDigestTile({ items, checkins }) {
     digest.mediaFinished > 0 ||
     digest.practiceSessions > 0 ||
     digest.newVocab > 0 ||
-    digest.cardsMastered > 0;
+    digest.cardsMastered > 0 ||
+    digest.hobbySessions > 0;
 
   if (!isMeaningful) return null;
 
@@ -94,6 +95,17 @@ export default function WeeklyDigestTile({ items, checkins }) {
               <b>{digest.practiceSessions + digest.cookCount}</b>
               <small>
                 {digest.practiceHours ? `${digest.practiceHours}h practice` : "sessions"}
+              </small>
+            </div>
+          </div>
+        )}
+        {digest.hobbySessions > 0 && (
+          <div className="digest-stat">
+            <Heart size={15} />
+            <div>
+              <b>{digest.hobbySessions}</b>
+              <small>
+                {digest.hobbyHours ? `${digest.hobbyHours}h hobbies` : "hobby sessions"}
               </small>
             </div>
           </div>
@@ -189,6 +201,26 @@ export default function WeeklyDigestTile({ items, checkins }) {
             </p>
           </div>
         )}
+
+        {digest.hobbySessions > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">🎨</span>
+            <p>
+              <b>{digest.hobbySessions}</b> hobby session
+              {digest.hobbySessions === 1 ? "" : "s"} across{" "}
+              <b>{digest.hobbyContributors}</b> hobb
+              {digest.hobbyContributors === 1 ? "y" : "ies"}
+              {digest.topHobby && (
+                <>
+                  {" — most on "}
+                  <b>{digest.topHobby.title}</b>
+                </>
+              )}
+              .
+            </p>
+          </div>
+        )}
+
         {digest.reflectionsWritten > 0 && moodInfo && (
           <div className="digest-line">
             <span className="digest-icon">{moodInfo.emoji}</span>

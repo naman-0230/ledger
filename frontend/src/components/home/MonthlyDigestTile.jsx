@@ -1,4 +1,4 @@
-import { CheckCircle2, DollarSign, Film, GraduationCap, Sparkles, TrendingUp, X } from "lucide-react";
+import { CheckCircle2, DollarSign, Film, GraduationCap, Heart, Sparkles, TrendingUp, X } from "lucide-react";
 import { useState } from "react";
 import { computeMonthlyDigest } from "../../lib/digest";
 import { formatMoney, lsGet, lsSet } from "../../lib/utils";
@@ -31,7 +31,8 @@ export default function MonthlyDigestTile({ items, checkins }) {
     digest.itemsCreated > 0 ||
     digest.mediaFinished > 0 ||
     digest.practiceSessions > 0 ||
-    digest.newVocab > 0;
+    digest.newVocab > 0 ||
+    digest.hobbySessions > 0;
 
   if (!isMeaningful) return null;
 
@@ -98,6 +99,15 @@ export default function MonthlyDigestTile({ items, checkins }) {
             <div>
               <b>{digest.practiceSessions + digest.cookCount}</b>
               <small>practice sessions</small>
+            </div>
+          </div>
+        )}
+        {digest.hobbySessions > 0 && (
+          <div className="digest-stat">
+            <Heart size={15} />
+            <div>
+              <b>{digest.hobbySessions}</b>
+              <small>hobby sessions</small>
             </div>
           </div>
         )}
@@ -168,6 +178,37 @@ export default function MonthlyDigestTile({ items, checkins }) {
                 </>
               )}
               .
+            </p>
+          </div>
+        )}
+
+        {digest.hobbySessions > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">🎨</span>
+            <p>
+              <b>{digest.hobbySessions}</b> hobby session
+              {digest.hobbySessions === 1 ? "" : "s"}
+              {digest.hobbyHours && ` (${digest.hobbyHours}h)`}
+              {" across "}
+              <b>{digest.hobbyContributors}</b> hobb
+              {digest.hobbyContributors === 1 ? "y" : "ies"}
+              {digest.topHobby && (
+                <>
+                  {". Most consistent: "}
+                  <b>{digest.topHobby.title}</b>
+                </>
+              )}
+              .
+            </p>
+          </div>
+        )}
+
+        {digest.newHobbies > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">🌱</span>
+            <p>
+              Started <b>{digest.newHobbies}</b> new hobb
+              {digest.newHobbies === 1 ? "y" : "ies"} this month.
             </p>
           </div>
         )}

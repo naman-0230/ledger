@@ -8,6 +8,7 @@ import NextActionField from "../shared/NextActionField";
 import PracticeLogList from "../shared/PracticeLogList";
 import ModalShell from "./ModalShell";
 import { useSaveItem } from "./useSaveItem";
+import { todayISO } from "../../lib/utils";
 
 const STATUS_OPTIONS = [
   { value: "active", label: "Currently doing", hint: "In your regular rotation" },
@@ -126,6 +127,12 @@ export default function HobbyModal({ open, onClose, onSaved, existing }) {
   const [reminderDate, setReminderDate] = useState(migrated.reminderDate ?? "");
   const [reminderNote, setReminderNote] = useState(migrated.reminderNote ?? "");
 
+  // Recurrence (for repeating hobby sessions on the calendar)
+  const [recurrence, setRecurrence] = useState(existing?.recurrence ?? "");
+  const [recurrenceInterval, setRecurrenceInterval] = useState(
+    existing?.recurrenceInterval ?? 1,
+  );
+
   // Practice log
   const [practiceLog, setPracticeLog] = useState(migrated.practiceLog ?? []);
 
@@ -170,6 +177,10 @@ export default function HobbyModal({ open, onClose, onSaved, existing }) {
       .filter(Boolean)
       .slice(0, 12);
 
+    // Recurrence uses top-level dueDate + recurrence fields (calendar's existing engine).
+    // Non-recurring reminders stay in details.reminderDate (routed via growCalendar helper).
+    const usesRecurrence = Boolean(recurrence);
+
     const ok = await save({
       section: "hobbies",
       type: "hobby",
@@ -179,6 +190,9 @@ export default function HobbyModal({ open, onClose, onSaved, existing }) {
       isPinned: pinned,
       areaId,
       tags: parsedTags,
+      dueDate: usesRecurrence ? (reminderDate || todayISO()) : null,
+      recurrence: usesRecurrence ? recurrence : null,
+      recurrenceInterval: usesRecurrence ? Number(recurrenceInterval) || 1 : null,
       details: {
         // New canonical shape
         intensity,
@@ -519,15 +533,24 @@ export default function HobbyModal({ open, onClose, onSaved, existing }) {
           </small>
         </div>
 
-        {/* ─── Reminder ─── */}
+        {/* ─── Reminder + Recurrence ─── */}
         <div className="form-grid">
           <label className="field">
-            <span>Reminder date (optional)</span>
+            <span>{recurrence ? "Start date" : "Reminder date (optional)"}</span>
             <input
               type="date"
               value={reminderDate}
               onChange={(e) => setReminderDate(e.target.value)}
             />
+            {recurrence && (
+              <small className="field-hint">
+                First occurrence — repeats {recurrence}
+                {Number(recurrenceInterval) > 1
+                  ? ` every ${recurrenceInterval} ${recurrence === "daily" ? "days" : recurrence === "weekly" ? "weeks" : recurrence === "monthly" ? "months" : "yrs"}`
+                  : ""}
+                .
+              </small>
+            )}
           </label>
           <label className="field">
             <span>Reminder note</span>
@@ -540,6 +563,42 @@ export default function HobbyModal({ open, onClose, onSaved, existing }) {
           </label>
         </div>
 
+        <div className="form-grid">
+          <label className="field">
+            <span>Recurring session (optional)</span>
+            <Dropdown
+              options={[
+                { value: "", label: "One-off (no repeat)" },
+                { value: "daily", label: "Daily" },
+                { value: "weekly", label: "Weekly" },
+                { value: "monthly", label: "Monthly" },
+                { value: "yearly", label: "Yearly" },
+              ]}
+              value={recurrence}
+              onChange={setRecurrence}
+              fullWidth
+            />
+            <small className="field-hint">
+              Recurring sessions show on the calendar; click one to log it.
+            </small>
+          </label>
+          {recurrence && recurrence !== "yearly" && (
+            <label className="field">
+              <span>Every</span>
+              <input
+                type="number"
+                min="1"
+                max="99"
+                value={recurrenceInterval}
+                onChange={(e) => setRecurrenceInterval(e.target.value)}
+              />
+              <small className="field-hint">
+                E.g. 2 = every 2 {recurrence === "daily" ? "days" : recurrence === "weekly" ? "weeks" : "months"}.
+              </small>
+            </label>
+          )}
+        </div>
+
         {/* ─── Practice log ─── */}
         <PracticeLogList
           entries={practiceLog}
@@ -549,6 +608,8 @@ export default function HobbyModal({ open, onClose, onSaved, existing }) {
           showDuration
           showQuality
           showStat
+          showCost
+          currency="INR"
           compact={practiceLog.length > 0}
         />
 

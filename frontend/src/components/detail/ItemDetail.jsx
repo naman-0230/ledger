@@ -31,6 +31,7 @@ import SkillDetailBody from "./bodies/SkillDetailBody";
 import FlashcardDetailBody from "./bodies/FlashcardDetailBody";
 import KnowledgeDetailBody from "./bodies/KnowledgeDetailBody";
 import VocabularyDetailBody from "./bodies/VocabularyDetailBody";
+import HobbyDetailBody from "./bodies/HobbyDetailBody";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -236,6 +237,7 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
           {item.type === "flashcard" && <FlashcardDetailBody item={item} />}
           {item.type === "knowledge" && <KnowledgeDetailBody item={item} />}
           {item.type === "vocabulary" && <VocabularyDetailBody item={item} />}
+          {item.type === "hobby" && <HobbyDetailBody item={item} />}
           {item.section === "media" && <MediaDetailBody item={item} />}
           {![
             "cooking",
@@ -247,6 +249,7 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
             "flashcard",
             "knowledge",
             "vocabulary",
+            "hobby",
           ].includes(item.type) &&
             item.section !== "media" && (
               <GenericDetailBody item={item} />

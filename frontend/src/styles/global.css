@@ -18421,3 +18421,1978 @@ html { transition: background-color 0.2s, color 0.2s; }
   color: rgb(21, 128, 61);
   border-left: 2px solid rgba(34, 197, 94, 0.6);
 }
+
+/* ═══════════════════════════════════════════════════
+   HOBBIES ROUND 2 — View redesign
+   ═══════════════════════════════════════════════════ */
+
+/* ─── Stats bar ─── */
+.hobby-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0 20px 0;
+}
+
+.hobby-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 10px 14px;
+  background: var(--soft-line);
+  border-radius: 10px;
+  min-width: 80px;
+}
+
+.hobby-stat b {
+  font-size: 20px;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.hobby-stat small {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.hobby-stat-warn {
+  background: rgba(234, 179, 8, 0.12);
+}
+
+.hobby-stat-warn b {
+  color: rgb(180, 130, 8);
+}
+
+/* ─── Practice streaks strip (rose-tinted for hobbies) ─── */
+.hobby-streaks {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: rgba(244, 63, 94, 0.08);
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.hobby-streaks-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgb(190, 18, 60);
+  flex-shrink: 0;
+}
+
+.hobby-streaks-list {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hobby-streak-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  background: white;
+  border: 1px solid rgba(244, 63, 94, 0.30);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.dark .hobby-streak-chip {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.hobby-streak-chip:hover {
+  transform: translateY(-1px);
+}
+
+.hobby-streak-days {
+  background: linear-gradient(135deg, rgb(244, 63, 94), rgb(190, 18, 60));
+  color: white;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.1);
+}
+
+/* ─── Category tabs ─── */
+.hobby-category-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--soft-line);
+}
+
+.hobby-category-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.hobby-category-tab:hover {
+  background: var(--soft-line);
+  color: var(--ink);
+}
+
+.hobby-category-tab.is-active {
+  background: rgb(244, 63, 94);
+  color: white;
+  border-color: rgb(244, 63, 94);
+}
+
+.hobby-category-tab em {
+  font-style: normal;
+  font-size: 10px;
+  opacity: 0.75;
+  background: rgba(255, 255, 255, 0.2);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.hobby-category-tab:not(.is-active) em {
+  background: var(--soft-line);
+}
+
+/* ─── Toolbar ─── */
+.hobby-toolbar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.hobby-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--soft-line);
+  border-radius: 8px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.hobby-search-bar input {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--ink);
+  font-size: 13px;
+  outline: none;
+}
+
+.hobby-search-bar button {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.hobby-toolbar-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.hobby-view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--soft-line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.hobby-view-toggle button {
+  padding: 6px 10px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.hobby-view-toggle button.is-active {
+  background: rgb(244, 63, 94);
+  color: white;
+}
+
+/* ─── Sections ─── */
+.hobby-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hobby-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hobby-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  width: fit-content;
+}
+
+.hobby-section-head > svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.hobby-section-head em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 2px 8px;
+  background: var(--soft-line);
+  border-radius: 999px;
+}
+
+.hobby-section-warn .hobby-section-head {
+  color: rgb(180, 130, 8);
+}
+
+/* ─── Grid ─── */
+.hobby-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.hobby-list-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ─── Card ─── */
+.hobby-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: var(--surface, white);
+  border: 1px solid var(--soft-line);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+}
+
+.hobby-card:hover {
+  border-color: rgb(244, 63, 94);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.12);
+}
+
+.hobby-card.is-stale {
+  border-color: rgba(234, 179, 8, 0.4);
+  border-style: dashed;
+}
+
+.hobby-card h4 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.hobby-card-photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+
+.hobby-card-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hobby-card-photo-rating {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: rgba(0, 0, 0, 0.7);
+  color: rgb(234, 179, 8);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  backdrop-filter: blur(4px);
+}
+
+.hobby-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.hobby-card-cat-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hobby-card-edit {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  transition: background 0.15s ease, color 0.15s ease;
+  margin-left: auto;
+}
+
+.hobby-card-edit:hover {
+  background: var(--soft-line);
+  color: var(--ink);
+}
+
+.hobby-card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.hobby-chip {
+  font-style: normal;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--soft-line);
+  color: var(--ink);
+}
+
+.hobby-card-enjoyment {
+  display: flex;
+  gap: 2px;
+  color: rgb(234, 179, 8);
+}
+
+.hobby-card-enjoyment .off {
+  color: var(--soft-line);
+}
+
+.hobby-card-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.hobby-card-next {
+  padding: 6px 8px;
+  background: var(--soft-line);
+  border-radius: 6px;
+}
+
+.hobby-card-next small {
+  font-size: 11px;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.hobby-card-foot {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--soft-line);
+  font-size: 10px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+
+.hobby-card-foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.hobby-card-streak {
+  color: rgb(21, 128, 61);
+}
+
+.hobby-card-today {
+  color: rgb(21, 128, 61);
+  font-weight: 500;
+}
+
+.hobby-card-stale {
+  color: rgb(180, 130, 8);
+}
+
+/* Quick "log a session" button on active-hobby cards */
+.hobby-card-log-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 12px;
+  background: rgba(244, 63, 94, 0.10);
+  color: rgb(190, 18, 60);
+  border: 1px dashed rgba(244, 63, 94, 0.35);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 500;
+  transition: background 0.15s ease, border-style 0.15s ease;
+  margin-top: 4px;
+}
+
+.hobby-card-log-btn:hover {
+  background: rgba(244, 63, 94, 0.18);
+  border-style: solid;
+}
+
+/* ─── List row ─── */
+.hobby-list-row {
+  display: grid;
+  grid-template-columns: 36px 1fr auto auto auto;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface, white);
+  border: 1px solid var(--soft-line);
+  border-radius: 10px;
+  cursor: pointer;
+  align-items: center;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.hobby-list-row:hover {
+  border-color: rgb(244, 63, 94);
+  transform: translateY(-1px);
+}
+
+.hobby-list-row.is-stale {
+  border-style: dashed;
+  border-color: rgba(234, 179, 8, 0.4);
+}
+
+.hobby-list-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hobby-list-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.hobby-list-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hobby-list-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hobby-list-title-row strong {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.hobby-list-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+
+.hobby-list-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.hobby-list-streak {
+  color: rgb(21, 128, 61);
+}
+
+.hobby-list-next {
+  color: var(--muted);
+  font-size: 11px;
+  font-style: italic;
+}
+
+.hobby-log-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--soft-line);
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.hobby-log-btn:hover {
+  background: rgb(244, 63, 94);
+  color: white;
+  border-color: rgb(244, 63, 94);
+}
+
+/* ─── Mobile ─── */
+@media (max-width: 700px) {
+  .hobby-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+
+  .hobby-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hobby-toolbar-controls {
+    justify-content: space-between;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   HOBBIES ROUND 3 — Detail page + activity heatmap + feed
+   ═══════════════════════════════════════════════════ */
+
+/* ─── Hobby detail body ─── */
+.hobby-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hobby-snapshot {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.hobby-snapshot > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--soft-line);
+  border-radius: 8px;
+}
+
+.hobby-snapshot .detail-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.hobby-snapshot b {
+  font-size: 14px;
+  color: var(--ink);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hobby-snapshot-category {
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.hobby-enjoyment-stars {
+  color: rgb(234, 179, 8);
+  display: inline-flex;
+  gap: 2px;
+}
+
+.hobby-enjoyment-stars .off {
+  color: var(--muted);
+  opacity: 0.4;
+}
+
+/* Next action highlight */
+.hobby-next-action {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.08), rgba(244, 63, 94, 0.03));
+  border-left: 3px solid rgb(244, 63, 94);
+  padding: 12px 16px;
+  border-radius: 8px;
+}
+
+.hobby-next-action-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Practice stats */
+.hobby-practice-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.hobby-practice-stat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--soft-line);
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.hobby-practice-stat b {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.hobby-practice-stat small {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.hobby-stat-icon-streak {
+  color: rgb(21, 128, 61);
+}
+
+.hobby-heatmap-wrap {
+  margin-top: 12px;
+  padding: 14px;
+  background: var(--soft-line);
+  border-radius: 10px;
+}
+
+/* Achievements */
+.hobby-achievements {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hobby-achievements li {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--soft-line);
+  border-radius: 6px;
+  transition: opacity 0.15s ease;
+}
+
+.hobby-achievements li.is-done {
+  opacity: 0.6;
+}
+
+.hobby-achievements li.is-done .hobby-achievement-text {
+  text-decoration: line-through;
+}
+
+.hobby-achievement-check {
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--muted);
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgb(34, 197, 94);
+  flex-shrink: 0;
+}
+
+.hobby-achievements li.is-done .hobby-achievement-check {
+  background: rgb(34, 197, 94);
+  border-color: rgb(34, 197, 94);
+  color: white;
+}
+
+.hobby-achievement-text {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.hobby-achievement-date {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Photos grid */
+.hobby-photos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.hobby-photo-thumb {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  background: var(--soft-line);
+  transition: transform 0.15s ease;
+}
+
+.hobby-photo-thumb:hover {
+  transform: scale(1.02);
+}
+
+.hobby-photo-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Equipment list */
+.hobby-equipment-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 6px;
+}
+
+.hobby-equipment-list li {
+  padding: 8px 12px;
+  background: var(--soft-line);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+/* Cost summary */
+.hobby-cost-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.hobby-cost-summary > div {
+  padding: 10px 12px;
+  background: var(--soft-line);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hobby-cost-summary .detail-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.hobby-cost-summary b {
+  font-size: 16px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* Reminder */
+.hobby-reminder {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: rgba(244, 63, 94, 0.08);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.hobby-reminder b {
+  font-weight: 500;
+}
+
+.hobby-reminder span {
+  color: var(--muted);
+}
+
+/* Practice log */
+.hobby-practice-log {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+.hobby-practice-entry {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--soft-line);
+  border-radius: 8px;
+  align-items: start;
+}
+
+.hobby-practice-entry-date {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.hobby-practice-entry-date em {
+  font-style: normal;
+  font-size: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.hobby-practice-entry-body p {
+  margin: 0 0 4px 0;
+  font-size: 13px;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.hobby-practice-entry-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hobby-practice-entry-quality {
+  display: inline-flex;
+  gap: 1px;
+  color: rgb(234, 179, 8);
+}
+
+.hobby-practice-stat-chip {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--muted);
+  padding: 2px 6px;
+  background: var(--surface, white);
+  border-radius: 4px;
+}
+
+.hobby-practice-more {
+  text-align: center;
+  font-style: italic;
+  padding: 8px;
+  font-size: 11px;
+}
+
+/* Photo lightbox */
+.hobby-lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.9);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
+  padding: 40px;
+}
+
+.hobby-lightbox img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 8px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.hobby-lightbox-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 40px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 18px;
+  backdrop-filter: blur(6px);
+}
+
+/* ═══════════════════════════════════════════════════
+   ACTIVITY HEATMAP (reusable component)
+   ═══════════════════════════════════════════════════ */
+
+.activity-heatmap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.heatmap-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+  min-height: 20px;
+}
+
+.heatmap-total b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.heatmap-tooltip-text {
+  font-size: 11px;
+  color: var(--ink);
+  padding: 2px 8px;
+  background: var(--surface, white);
+  border-radius: 4px;
+  border: 1px solid var(--soft-line);
+}
+
+.heatmap-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  grid-template-rows: 16px 1fr;
+  gap: 4px;
+  min-width: fit-content;
+}
+
+.heatmap-month-labels {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  height: 14px;
+}
+
+.heatmap-month-label {
+  position: absolute;
+  font-size: 10px;
+  color: var(--muted);
+  top: 0;
+}
+
+.heatmap-day-labels {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  gap: 2px;
+  align-items: center;
+}
+
+.heatmap-day-labels span {
+  font-size: 9px;
+  color: var(--muted);
+  height: 12px;
+  line-height: 12px;
+}
+
+.heatmap-columns {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  gap: 2px;
+}
+
+.heatmap-column {
+  display: grid;
+  grid-template-rows: repeat(7, 12px);
+  gap: 2px;
+}
+
+
+
+.heatmap-cell:hover {
+  transform: scale(1.3);
+}
+
+.heatmap-cell-empty {
+  visibility: hidden;
+  cursor: default;
+}
+
+/* Rose tone (default for hobbies) */
+
+.heatmap-tone-rose .heatmap-level-1 { background: rgba(244, 63, 94, 0.25); }
+.heatmap-tone-rose .heatmap-level-2 { background: rgba(244, 63, 94, 0.5); }
+.heatmap-tone-rose .heatmap-level-3 { background: rgba(244, 63, 94, 0.75); }
+.heatmap-tone-rose .heatmap-level-4 { background: rgb(244, 63, 94); }
+
+/* Violet tone (for grow) */
+
+.heatmap-tone-violet .heatmap-level-1 { background: rgba(139, 92, 246, 0.25); }
+.heatmap-tone-violet .heatmap-level-2 { background: rgba(139, 92, 246, 0.5); }
+.heatmap-tone-violet .heatmap-level-3 { background: rgba(139, 92, 246, 0.75); }
+.heatmap-tone-violet .heatmap-level-4 { background: rgb(139, 92, 246); }
+
+/* Green tone */
+
+.heatmap-tone-green .heatmap-level-1 { background: rgba(34, 197, 94, 0.25); }
+.heatmap-tone-green .heatmap-level-2 { background: rgba(34, 197, 94, 0.5); }
+.heatmap-tone-green .heatmap-level-3 { background: rgba(34, 197, 94, 0.75); }
+.heatmap-tone-green .heatmap-level-4 { background: rgb(34, 197, 94); }
+
+/* Amber tone */
+
+.heatmap-tone-amber .heatmap-level-1 { background: rgba(234, 179, 8, 0.25); }
+.heatmap-tone-amber .heatmap-level-2 { background: rgba(234, 179, 8, 0.5); }
+.heatmap-tone-amber .heatmap-level-3 { background: rgba(234, 179, 8, 0.75); }
+.heatmap-tone-amber .heatmap-level-4 { background: rgb(234, 179, 8); }
+
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: flex-end;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.heatmap-legend small {
+  padding: 0 4px;
+}
+
+/* ═══════════════════════════════════════════════════
+   ACTIVITY FEED PAGE
+   ═══════════════════════════════════════════════════ */
+
+.activity-feed-shell {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+.activity-feed-header {
+  margin-bottom: 32px;
+}
+
+.activity-feed-title-row {
+  margin-top: 12px;
+}
+
+.activity-feed-title-row h1 {
+  font-size: 32px;
+  margin: 4px 0 0 0;
+  color: var(--ink);
+}
+
+.activity-feed-stats {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.activity-feed-stat {
+  padding: 10px 14px;
+  background: var(--soft-line);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  min-width: 80px;
+}
+
+.activity-feed-stat b {
+  font-size: 20px;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.activity-feed-stat small {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.activity-feed-toolbar {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.activity-feed-body {
+  min-height: 400px;
+}
+
+.activity-feed-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.activity-feed-month {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.activity-feed-month-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--soft-line);
+}
+
+.activity-feed-month-head h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--ink);
+}
+
+.activity-feed-month-head span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.activity-feed-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.activity-feed-entry {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 14px;
+  padding: 12px 14px;
+  background: var(--soft-line);
+  border-radius: 8px;
+  text-decoration: none;
+  color: inherit;
+  align-items: start;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.activity-feed-entry:hover {
+  transform: translateX(2px);
+  box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.15);
+}
+
+.activity-feed-entry-date {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.activity-feed-entry-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.activity-feed-entry-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.activity-feed-entry-title strong {
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.activity-feed-entry-body p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.activity-feed-entry-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.activity-feed-entry-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.activity-feed-quality {
+  color: rgb(234, 179, 8);
+}
+
+.hobbies-feed-link {
+  text-decoration: none;
+}
+
+/* ═══════════════════════════════════════════════════
+   HEATMAP FIX — visible cells + full-year toggle
+   ═══════════════════════════════════════════════════ */
+
+/* Cell base: distinct border so structure is always visible */
+.heatmap-cell {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.dark .heatmap-cell {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.heatmap-cell:hover {
+  transform: scale(1.3);
+  z-index: 2;
+  position: relative;
+}
+
+.heatmap-cell-empty {
+  visibility: hidden;
+  cursor: default;
+}
+
+/* Level 0 is same as base — empty */
+.heatmap-tone-rose .heatmap-level-0,
+.heatmap-tone-violet .heatmap-level-0,
+.heatmap-tone-green .heatmap-level-0,
+.heatmap-tone-amber .heatmap-level-0 {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+.dark .heatmap-tone-rose .heatmap-level-0,
+.dark .heatmap-tone-violet .heatmap-level-0,
+.dark .heatmap-tone-green .heatmap-level-0,
+.dark .heatmap-tone-amber .heatmap-level-0 {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+/* Rose tone (activity levels) */
+.heatmap-tone-rose .heatmap-level-1 {
+  background: rgba(244, 63, 94, 0.30);
+  border-color: rgba(244, 63, 94, 0.40);
+}
+.heatmap-tone-rose .heatmap-level-2 {
+  background: rgba(244, 63, 94, 0.55);
+  border-color: rgba(244, 63, 94, 0.65);
+}
+.heatmap-tone-rose .heatmap-level-3 {
+  background: rgba(244, 63, 94, 0.80);
+  border-color: rgba(244, 63, 94, 0.90);
+}
+.heatmap-tone-rose .heatmap-level-4 {
+  background: rgb(244, 63, 94);
+  border-color: rgb(190, 18, 60);
+}
+
+/* Violet */
+.heatmap-tone-violet .heatmap-level-1 {
+  background: rgba(139, 92, 246, 0.30);
+  border-color: rgba(139, 92, 246, 0.40);
+}
+.heatmap-tone-violet .heatmap-level-2 {
+  background: rgba(139, 92, 246, 0.55);
+  border-color: rgba(139, 92, 246, 0.65);
+}
+.heatmap-tone-violet .heatmap-level-3 {
+  background: rgba(139, 92, 246, 0.80);
+  border-color: rgba(139, 92, 246, 0.90);
+}
+.heatmap-tone-violet .heatmap-level-4 {
+  background: rgb(139, 92, 246);
+  border-color: rgb(109, 40, 217);
+}
+
+/* Green */
+.heatmap-tone-green .heatmap-level-1 {
+  background: rgba(34, 197, 94, 0.30);
+  border-color: rgba(34, 197, 94, 0.40);
+}
+.heatmap-tone-green .heatmap-level-2 {
+  background: rgba(34, 197, 94, 0.55);
+  border-color: rgba(34, 197, 94, 0.65);
+}
+.heatmap-tone-green .heatmap-level-3 {
+  background: rgba(34, 197, 94, 0.80);
+  border-color: rgba(34, 197, 94, 0.90);
+}
+.heatmap-tone-green .heatmap-level-4 {
+  background: rgb(34, 197, 94);
+  border-color: rgb(21, 128, 61);
+}
+
+/* Amber */
+.heatmap-tone-amber .heatmap-level-1 {
+  background: rgba(234, 179, 8, 0.30);
+  border-color: rgba(234, 179, 8, 0.40);
+}
+.heatmap-tone-amber .heatmap-level-2 {
+  background: rgba(234, 179, 8, 0.55);
+  border-color: rgba(234, 179, 8, 0.65);
+}
+.heatmap-tone-amber .heatmap-level-3 {
+  background: rgba(234, 179, 8, 0.80);
+  border-color: rgba(234, 179, 8, 0.90);
+}
+.heatmap-tone-amber .heatmap-level-4 {
+  background: rgb(234, 179, 8);
+  border-color: rgb(180, 130, 8);
+}
+
+/* ─── Heatmap wrap uses a different background than cells ─── */
+.hobby-heatmap-wrap {
+  margin-top: 12px;
+  padding: 16px;
+  background: var(--surface, white);
+  border: 1px solid var(--soft-line);
+  border-radius: 10px;
+}
+
+.dark .hobby-heatmap-wrap {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* Heatmap toggle row */
+.hobby-heatmap-toggle-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  justify-content: flex-end;
+}
+
+.hobby-heatmap-toggle {
+  padding: 4px 12px;
+  background: transparent;
+  border: 1px solid var(--soft-line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.hobby-heatmap-toggle:hover {
+  color: var(--ink);
+  border-color: var(--muted);
+}
+
+.hobby-heatmap-toggle.is-active {
+  background: rgb(244, 63, 94);
+  color: white;
+  border-color: rgb(244, 63, 94);
+}
+
+/* ─── Achievement check button (clickable now) ─── */
+.hobby-achievement-check {
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.hobby-achievement-check:hover:not(:disabled) {
+  transform: scale(1.15);
+}
+
+.hobby-achievement-check:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+/* ═══════════════════════════════════════════════════
+   HOBBIES ROUND 4 — Home tile + Calendar pills
+   ═══════════════════════════════════════════════════ */
+
+/* CurrentlyLearningTile — tone variants for skill/cooking/hobby icon */
+.learning-icon-violet {
+  background: rgba(139, 92, 246, 0.12);
+  color: rgb(139, 92, 246);
+}
+
+.learning-icon-amber {
+  background: rgba(234, 179, 8, 0.12);
+  color: rgb(180, 130, 8);
+}
+
+.learning-icon-rose {
+  background: rgba(244, 63, 94, 0.12);
+  color: rgb(190, 18, 60);
+}
+
+/* Type badge tint per section */
+.learning-type-violet {
+  color: rgb(139, 92, 246);
+}
+.learning-type-amber {
+  color: rgb(180, 130, 8);
+}
+.learning-type-rose {
+  color: rgb(190, 18, 60);
+}
+
+/* Enjoyment row (hobby-specific — parallel to progress bar for skills) */
+.learning-card-enjoyment {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgb(234, 179, 8);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.learning-card-enjoyment small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+/* ─── Calendar: Hobby reminder pill (rose-tinted) ─── */
+
+/* Day view */
+.cal-hobby-reminder-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(244, 63, 94, 0.10);
+  border: 1px dashed rgba(244, 63, 94, 0.40);
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  max-width: fit-content;
+  min-height: 32px;
+}
+
+.cal-hobby-reminder-pill:hover {
+  background: rgba(244, 63, 94, 0.18);
+  border-color: rgb(244, 63, 94);
+  border-style: solid;
+}
+
+/* Week view — inline all-day pill variant */
+.cal-allday-pill.cal-hobby-reminder-inline {
+  background: rgba(244, 63, 94, 0.10);
+  border: 1px dashed rgba(244, 63, 94, 0.40);
+  color: var(--ink);
+}
+
+.cal-allday-pill.cal-hobby-reminder-inline:hover {
+  background: rgba(244, 63, 94, 0.18);
+}
+
+/* Month view — chip variant */
+.cal-month-event.cal-month-hobby-reminder {
+  background: rgba(244, 63, 94, 0.12);
+  color: rgb(190, 18, 60);
+  border-left: 2px solid rgba(244, 63, 94, 0.6);
+}
+
+/* ═══════════════════════════════════════════════════
+   HOBBIES ROUND 5 — Cost, chart, consistency, recurring
+   ═══════════════════════════════════════════════════ */
+
+/* ─── Practice log cost chip ─── */
+.practice-log-cost {
+  font-style: normal;
+  font-size: 10px;
+  color: rgb(21, 128, 61);
+  padding: 2px 6px;
+  background: rgba(34, 197, 94, 0.10);
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.practice-log-cost-input {
+  padding: 6px 10px;
+  border: 1px solid var(--soft-line);
+  border-radius: 6px;
+  background: var(--surface, white);
+  font-size: 12px;
+}
+
+/* ─── Time invested chart (Round 5, revised) ─── */
+.time-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  background: var(--surface, white);
+  border: 1px solid var(--soft-line);
+  border-radius: 10px;
+}
+
+.dark .time-chart {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.time-chart-body {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.time-chart-column {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.time-chart-value {
+  height: 18px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: center;
+  line-height: 18px;
+}
+
+.time-chart-bar-wrap {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+}
+
+.time-chart-bar {
+  width: 70%;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  transition: opacity 0.15s ease;
+}
+
+.time-chart-bar:hover {
+  opacity: 1 !important;
+}
+
+.time-chart-label {
+  height: 20px;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 20px;
+  margin-top: 4px;
+}
+
+.time-chart-legend {
+  text-align: right;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.time-chart-legend b {
+  color: var(--ink);
+}
+
+
+/* ─── Consistency indicator ─── */
+.hobby-consistency {
+  padding: 14px 16px !important;
+  border-radius: 10px;
+  border: 1px solid var(--soft-line);
+}
+
+.hobby-consistency-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  gap: 12px;
+}
+
+.hobby-consistency-title {
+  font-size: 15px;
+  color: var(--ink);
+  margin-top: 4px;
+}
+
+.hobby-consistency-numbers {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.hobby-consistency-numbers > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hobby-consistency-numbers b {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.hobby-consistency-numbers small {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.hobby-consistency-divider {
+  font-size: 20px;
+  color: var(--muted);
+  font-weight: 300;
+}
+
+.hobby-consistency-bar {
+  height: 6px;
+  background: var(--soft-line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.hobby-consistency-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.hobby-consistency-success {
+  background: rgba(34, 197, 94, 0.08);
+  border-color: rgba(34, 197, 94, 0.30);
+}
+
+.hobby-consistency-fill-success {
+  background: rgb(34, 197, 94);
+}
+
+.hobby-consistency-info {
+  background: rgba(59, 130, 246, 0.08);
+  border-color: rgba(59, 130, 246, 0.30);
+}
+
+.hobby-consistency-fill-info {
+  background: rgb(59, 130, 246);
+}
+
+.hobby-consistency-warn {
+  background: rgba(234, 179, 8, 0.08);
+  border-color: rgba(234, 179, 8, 0.35);
+}
+
+.hobby-consistency-fill-warn {
+  background: rgb(234, 179, 8);
+}
+
+/* ─── Recurring badge on calendar pills ─── */
+.cal-recurring-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(244, 63, 94, 0.20);
+  color: rgb(190, 18, 60);
+  font-size: 9px;
+  margin-left: 2px;
+  flex-shrink: 0;
+}
+
+.cal-hobby-reminder-pill.is-recurring {
+  border-style: solid;
+  border-color: rgba(244, 63, 94, 0.5);
+}
+
+.cal-allday-pill.cal-hobby-reminder-inline.is-recurring {
+  border-style: solid;
+}
+
+/* Month view — subtle indication for recurring vs one-off */
+.cal-month-event.cal-month-hobby-recurring {
+  background: rgba(244, 63, 94, 0.14);
+  color: rgb(190, 18, 60);
+  border-left: 2px solid rgb(244, 63, 94);
+  font-weight: 500;
+}
+
+/* ─── Practice log entry — prevent overflow on long text (fix) ─── */
+.hobby-practice-entry {
+  overflow: hidden;
+  min-width: 0;
+}
+
+.hobby-practice-entry-body {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.hobby-practice-entry-note {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.hobby-practice-entry-body p {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Also fix the scroll container itself */
+.hobby-practice-log {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* Cost chip in date column */
+.hobby-practice-entry-cost {
+  font-style: normal;
+  font-size: 10px;
+  color: rgb(21, 128, 61);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  background: rgba(34, 197, 94, 0.10);
+  border-radius: 4px;
+}
+
+/* Also fix the shared PracticeLogList same issue */
+.practice-log-entry {
+  overflow: hidden;
+  min-width: 0;
+}
+
+.practice-log-entry-body {
+  min-width: 0;
+}
+
+.practice-log-entry-body p {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.practice-log-list {
+  overflow-x: hidden;
+}
+
+
+/* ═══════════════════════════════════════════════════
+   HOBBIES CARD FIX — consistent heights + photo placeholder
+   ═══════════════════════════════════════════════════ */
+
+/* Don't force cards to stretch to row height — align them at top of their track */
+.hobby-grid {
+  align-items: start;
+}
+
+/* Every card gets a photo area now — never conditional */
+.hobby-card {
+  padding-top: 0; /* photo covers top, so no top padding */
+}
+
+.hobby-card-photo {
+  margin: 0 !important;
+  border-radius: 12px 12px 0 0;
+  overflow: hidden;
+}
+
+/* Give the rest of the card a small top-padding since photo is edge-to-edge */
+.hobby-card > *:not(.hobby-card-photo) {
+  margin-left: 14px;
+  margin-right: 14px;
+}
+
+.hobby-card > .hobby-card-top {
+  margin-top: 10px;
+}
+
+.hobby-card > .hobby-card-foot,
+.hobby-card > .hobby-card-log-btn {
+  margin-bottom: 14px;
+}
+
+/* ─── Placeholder for cards without photos ─── */
+.hobby-card-photo-placeholder {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.hobby-card-photo-placeholder-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  z-index: 2;
+  opacity: 0.9;
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.2);
+}
+
+/* Decorative background shape — abstract, subtle */
+.hobby-card-photo-placeholder-shape {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.4) 0%, transparent 40%),
+    radial-gradient(circle at 80% 60%, rgba(255, 255, 255, 0.25) 0%, transparent 45%),
+    radial-gradient(circle at 50% 100%, rgba(0, 0, 0, 0.05) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.dark .hobby-card-photo-placeholder-shape {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.06) 0%, transparent 40%),
+    radial-gradient(circle at 80% 60%, rgba(255, 255, 255, 0.04) 0%, transparent 45%),
+    radial-gradient(circle at 50% 100%, rgba(0, 0, 0, 0.15) 0%, transparent 50%);
+}
+
+/* Placeholder tone variants — each category feels different */
+.hobby-card-photo-placeholder.tone-rose-soft {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.15), rgba(244, 63, 94, 0.35));
+}
+
+.hobby-card-photo-placeholder.tone-purple-soft {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(139, 92, 246, 0.35));
+}
+
+.hobby-card-photo-placeholder.tone-amber-soft {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.15), rgba(234, 179, 8, 0.35));
+}
+
+.hobby-card-photo-placeholder.tone-violet-soft {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(124, 58, 237, 0.35));
+}
+
+.hobby-card-photo-placeholder.tone-cyan-soft {
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.15), rgba(6, 182, 212, 0.35));
+}
+
+.hobby-card-photo-placeholder.tone-orange-soft {
+  background: linear-gradient(135deg, rgba(251, 146, 60, 0.15), rgba(249, 115, 22, 0.35));
+}
+
+.hobby-card-photo-placeholder.tone-emerald-soft {
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.15), rgba(16, 185, 129, 0.35));
+}
+
+.hobby-card-photo-placeholder.tone-acid-soft {
+  background: linear-gradient(135deg, rgba(163, 230, 53, 0.15), rgba(132, 204, 22, 0.35));
+}
+
+.hobby-card-photo-placeholder.tone-sky-soft {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.15), rgba(14, 165, 233, 0.35));
+}
+
+.hobby-card-photo-placeholder.tone-slate-soft {
+  background: linear-gradient(135deg, rgba(148, 163, 184, 0.15), rgba(100, 116, 139, 0.35));
+}
+
+/* Placeholder icon background — matching tone */
+.hobby-card-photo-placeholder-icon.tone-rose-bg { background: rgb(244, 63, 94); }
+.hobby-card-photo-placeholder-icon.tone-purple-bg { background: rgb(168, 85, 247); }
+.hobby-card-photo-placeholder-icon.tone-amber-bg { background: rgb(234, 179, 8); }
+.hobby-card-photo-placeholder-icon.tone-violet-bg { background: rgb(139, 92, 246); }
+.hobby-card-photo-placeholder-icon.tone-cyan-bg { background: rgb(6, 182, 212); }
+.hobby-card-photo-placeholder-icon.tone-orange-bg { background: rgb(249, 115, 22); }
+.hobby-card-photo-placeholder-icon.tone-emerald-bg { background: rgb(16, 185, 129); }
+.hobby-card-photo-placeholder-icon.tone-acid-bg { background: rgb(132, 204, 22); }
+.hobby-card-photo-placeholder-icon.tone-sky-bg { background: rgb(14, 165, 233); }
+.hobby-card-photo-placeholder-icon.tone-slate-bg { background: rgb(100, 116, 139); }

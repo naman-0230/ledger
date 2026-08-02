@@ -616,3 +616,109 @@ export function averagePracticeQuality(item) {
   const sum = rated.reduce((s, e) => s + Number(e.quality), 0);
   return sum / rated.length;
 }
+
+// ─── Cost helpers (Round 5) ────────────────────
+
+/**
+ * Total cost = manual `details.totalCost` (opening balance/lump-sum) + sum of `entry.cost` in practice log.
+ */
+export function getTotalCost(item) {
+  const manual = Number(item?.details?.totalCost ?? 0);
+  const log = getPracticeLog(item);
+  const fromLog = log.reduce((s, e) => s + (Number(e.cost) || 0), 0);
+  return manual + fromLog;
+}
+
+/**
+ * Cost breakdown split.
+ */
+export function getCostBreakdown(item) {
+  const manual = Number(item?.details?.totalCost ?? 0);
+  const log = getPracticeLog(item);
+  const fromLog = log.reduce((s, e) => s + (Number(e.cost) || 0), 0);
+  return {
+    manual,
+    fromLog,
+    total: manual + fromLog,
+    sessionsWithCost: log.filter((e) => Number(e.cost) > 0).length,
+  };
+}
+
+// ─── Consistency indicator (Round 5) ────────────────────
+
+/**
+ * Compare hobby's frequency goal to actual sessions this rolling window.
+ * Returns { targetPerMonth, actualPerMonth, ratio, status }
+ * status: 'on-track' | 'below' | 'above' | 'no-goal'
+ */
+export function getHobbyConsistency(item, options = {}) {
+  const goal = item?.details?.frequencyGoal;
+  if (!goal || goal === "when-inspired") {
+    return { status: "no-goal", targetPerMonth: null, actualPerMonth: 0, ratio: null };
+  }
+
+  // Target sessions per month for each frequency
+  const targetMap = {
+    daily: 30,
+    weekly: 4.3,
+    biweekly: 2.15,
+    monthly: 1,
+  };
+  const targetPerMonth = targetMap[goal] ?? null;
+  if (targetPerMonth === null) {
+    return { status: "no-goal", targetPerMonth: null, actualPerMonth: 0, ratio: null };
+  }
+
+  // Count sessions in the last 30 days
+  const now = new Date();
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+
+  const log = getPracticeLog(item);
+  const recent = log.filter((e) => e.date >= thirtyDaysAgo);
+  const actualPerMonth = recent.length;
+
+  const ratio = actualPerMonth / targetPerMonth;
+
+  let status;
+  if (ratio >= 1.2) status = "above";
+  else if (ratio >= 0.7) status = "on-track";
+  else status = "below";
+
+  return { status, targetPerMonth, actualPerMonth, ratio };
+}
+
+// ─── Monthly time-invested breakdown (Round 5) ────────────────────
+
+/**
+ * Returns [{ monthLabel, monthKey, minutes, hours, sessions }]
+ * for the last N months (default 6), ordered oldest → newest.
+ */
+export function getMonthlyTimeInvested(item, monthsBack = 6) {
+  const log = getPracticeLog(item);
+  const now = new Date();
+  const buckets = [];
+
+  for (let i = monthsBack - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const monthLabel = new Intl.DateTimeFormat(undefined, { month: "short" }).format(d);
+    buckets.push({ monthKey, monthLabel, minutes: 0, sessions: 0 });
+  }
+
+  for (const entry of log) {
+    if (!entry.date) continue;
+    const entryKey = entry.date.slice(0, 7);
+    const bucket = buckets.find((b) => b.monthKey === entryKey);
+    if (bucket) {
+      bucket.sessions++;
+      bucket.minutes += Number(entry.durationMinutes) || 0;
+    }
+  }
+
+  return buckets.map((b) => ({
+    ...b,
+    hours: b.minutes > 0 ? +(b.minutes / 60).toFixed(1) : 0,
+  }));
+}

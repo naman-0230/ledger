@@ -1,4 +1,4 @@
-import { CheckCircle2, DollarSign, Film, GraduationCap, Plane, Sparkles, TrendingUp, X } from "lucide-react";
+import { CheckCircle2, DollarSign, Film, GraduationCap, Heart, Plane, Sparkles, TrendingUp, X } from "lucide-react";
 import { useState } from "react";
 import { computeYearlyDigest } from "../../lib/digest";
 import { formatMoney, lsGet, lsSet } from "../../lib/utils";
@@ -105,6 +105,15 @@ export default function YearlyDigestTile({ items, checkins }) {
             </div>
           </div>
         )}
+        {digest.hobbySessions > 0 && (
+          <div className="digest-stat">
+            <Heart size={15} />
+            <div>
+              <b>{digest.hobbySessions}</b>
+              <small>hobby sessions</small>
+            </div>
+          </div>
+        )}
         {(digest.moneyEarned > 0 || digest.moneySpent > 0) && (
           <div className="digest-stat">
             <DollarSign size={15} />
@@ -119,7 +128,8 @@ export default function YearlyDigestTile({ items, checkins }) {
             {(digest.topHabits.length > 0 ||
         digest.mediaBreakdown?.length > 0 ||
         digest.practiceSessions > 0 ||
-        digest.newVocab > 0) && (
+        digest.newVocab > 0 ||
+        digest.hobbySessions > 0) && (
         <div className="digest-body">
           {digest.topHabits.length > 0 && (
             <div className="digest-line">
@@ -171,6 +181,30 @@ export default function YearlyDigestTile({ items, checkins }) {
                 {" total, across "}
                 <b>{digest.skillsWorkedOn}</b> skill
                 {digest.skillsWorkedOn === 1 ? "" : "s"}.
+              </p>
+            </div>
+          )}
+
+          {digest.hobbySessions > 0 && (
+            <div className="digest-line">
+              <span className="digest-icon">🎨</span>
+              <p>
+                <b>{digest.hobbySessions}</b> hobby sessions across{" "}
+                <b>{digest.hobbyContributors}</b> hobb
+                {digest.hobbyContributors === 1 ? "y" : "ies"}
+                {digest.hobbyHours && (
+                  <>
+                    {" — "}
+                    <b>{digest.hobbyHours} hours</b>
+                  </>
+                )}
+                {digest.topHobby && (
+                  <>
+                    {". Your most consistent: "}
+                    <b>{digest.topHobby.title}</b>
+                  </>
+                )}
+                .
               </p>
             </div>
           )}

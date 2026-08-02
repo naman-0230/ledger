@@ -29,6 +29,7 @@ export default function CalendarShell() {
   const [quickCreate, setQuickCreate] = useState(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewFilter, setReviewFilter] = useState({});
+  const [hobbyLogTarget, setHobbyLogTarget] = useState(null);
 
   useEffect(() => lsSet(LS_MODE_KEY, mode), [mode]);
 
@@ -68,7 +69,22 @@ export default function CalendarShell() {
         console.warn("Could not load grow items for calendar.");
       }
 
-      setItems([...(planData.items ?? []), ...financeItems, ...mediaItems, ...growItems]);
+      let hobbyItems = [];
+      try {
+        const hobbyRes = await fetch(`${API_URL}/items?section=hobbies`, { cache: "no-store" });
+        const hobbyData = await hobbyRes.json();
+        hobbyItems = (hobbyData.items ?? []).filter((i) => !i.isArchived);
+      } catch {
+        console.warn("Could not load hobby items for calendar.");
+      }
+
+      setItems([
+        ...(planData.items ?? []),
+        ...financeItems,
+        ...mediaItems,
+        ...growItems,
+        ...hobbyItems,
+      ]);
     } catch {
       setToast("Could not load calendar items.");
     } finally {
@@ -110,12 +126,20 @@ export default function CalendarShell() {
   );
   const { releases: mediaReleases } = useMediaReleases(mediaItems);
 
-  // Grow events — flashcard/vocab review due dates + practice reminders
-  const growItems = useMemo(
-    () => items.filter((i) => i.section === "grow" && !i.isArchived),
+  // Include hobbies alongside grow so their reminders reach the calendar helper
+  const growAndHobbyItems = useMemo(
+    () =>
+      items.filter(
+        (i) =>
+          !i.isArchived &&
+          (i.section === "grow" || i.section === "hobbies"),
+      ),
     [items],
   );
-  const growEvents = useMemo(() => getGrowCalendarEvents(growItems), [growItems]);
+  const growEvents = useMemo(
+    () => getGrowCalendarEvents(growAndHobbyItems),
+    [growAndHobbyItems],
+  );
 
   // Combine with media releases into one unified "releases" array
   // (existing render code uses mediaReleases; we merge here for compat)
@@ -229,11 +253,35 @@ export default function CalendarShell() {
 
   function handleGrowEventClick(release) {
     if (release.type === "review") {
-      // Open review session with ONLY the cards from this calendar date
       setReviewFilter({ cardIds: release.cardIds ?? [] });
       setReviewOpen(true);
+    } else if (release.type === "hobby-recurring") {
+      // Open "log a session" modal for this hobby
+      const hobbyItem = items.find((i) => i.id === release.itemId);
+      if (hobbyItem) setHobbyLogTarget(hobbyItem);
     } else if (release.itemId) {
       window.location.href = `/item/${release.itemId}`;
+    }
+  }
+
+  async function saveHobbySession(entry) {
+    if (!hobbyLogTarget) return;
+    const d = hobbyLogTarget.details ?? {};
+    const existingLog = d.practiceLog ?? d.progressLog ?? [];
+    const newLog = [...existingLog, entry];
+    const nextDetails = { ...d, practiceLog: newLog };
+    delete nextDetails.progressLog;
+
+    try {
+      await fetch(`${API_URL}/items/${hobbyLogTarget.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ details: nextDetails }),
+      });
+      setHobbyLogTarget(null);
+      await loadItems();
+    } catch {
+      setToast("Could not save session.");
     }
   }
 
@@ -360,13 +408,139 @@ export default function CalendarShell() {
 
       <ReviewSessionModal
         open={reviewOpen}
-        items={growItems}
+        items={growAndHobbyItems}
         filter={reviewFilter}
         onClose={() => {
           setReviewOpen(false);
           setReviewFilter({});
         }}
       />
+
+      {hobbyLogTarget && (
+        <HobbyLogModal
+          hobby={hobbyLogTarget}
+          onClose={() => setHobbyLogTarget(null)}
+          onSave={saveHobbySession}
+        />
+      )}
     </main>
+  );
+}
+
+// ─── Hobby log modal — appears when clicking a recurring hobby event on calendar ───
+
+function HobbyLogModal({ hobby, onClose, onSave }) {
+  const [note, setNote] = useState("");
+  const [duration, setDuration] = useState("");
+  const [quality, setQuality] = useState(0);
+  const [saving, setSaving] = useState(false);
+    const [cost, setCost] = useState("");
+
+  async function handle(e) {
+    e.preventDefault();
+    if (!note.trim()) return;
+    setSaving(true);
+        const entry = {
+      date: todayIso(),
+      note: note.trim(),
+    };
+    if (duration) {
+      const mins = Number(duration);
+      if (Number.isFinite(mins) && mins > 0) entry.durationMinutes = mins;
+    }
+    if (quality > 0) entry.quality = quality;
+    if (cost) {
+      const c = Number(cost);
+      if (Number.isFinite(c) && c > 0) entry.cost = c;
+    }
+    await onSave(entry);
+  }
+
+  return (
+    <div
+      className="modal-overlay"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="entry-modal modal-sm modal-tone-rose">
+        <header className="modal-head modal-head-rose">
+          <div className="modal-tone-accent tone-rose-bg" />
+          <div>
+            <span className="eyebrow">Log a session</span>
+            <h2>{hobby.title}</h2>
+          </div>
+          <button className="icon-button" onClick={onClose} aria-label="Close">
+            ✕
+          </button>
+        </header>
+
+        <div className="modal-body">
+          <form onSubmit={handle} className="modal-form">
+            <label className="field full">
+              <span>What happened?</span>
+              <textarea
+                rows={3}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Quick note about this session"
+                autoFocus
+              />
+            </label>
+
+                       <div className="form-grid">
+              <label className="field">
+                <span>Duration (min)</span>
+                <input
+                  type="number"
+                  min="0"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  placeholder="60"
+                />
+              </label>
+              <label className="field">
+                <span>Cost (optional)</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={cost}
+                  onChange={(e) => setCost(e.target.value)}
+                  placeholder="₹"
+                />
+              </label>
+            </div>
+
+            <div className="field full">
+              <span>Quality</span>
+              <div className="confidence-stars">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className={quality >= n ? "is-active" : ""}
+                    onClick={() => setQuality(quality === n ? 0 : n)}
+                  >
+                    ★
+                  </button>
+                ))}
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <footer className="modal-actions">
+          <button className="btn btn-soft btn-sm" type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            className="btn btn-primary btn-sm"
+            onClick={handle}
+            disabled={saving || !note.trim()}
+          >
+            {saving ? "Saving…" : "Log session"}
+          </button>
+        </footer>
+      </div>
+    </div>
   );
 }

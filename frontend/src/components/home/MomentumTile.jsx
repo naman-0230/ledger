@@ -30,15 +30,22 @@ export default function MomentumTile({ items, checkins }) {
     .map((h) => ({ title: h.title, streak: habitStreak(h.id, checkins), kind: "habit" }))
     .filter((s) => s.streak > 0);
 
-  // ── Grow practice streaks (skills, cooking) ──
-  const growPracticeItems = items.filter(
+  // ── Practice streaks across all trackable types ──
+  // Includes Grow (skills, cooking) + Hobbies
+  const practiceItems = items.filter(
     (i) =>
-      i.section === "grow" &&
       !i.isArchived &&
-      ["skill", "cooking"].includes(i.type),
+      (
+        (i.section === "grow" && ["skill", "cooking"].includes(i.type)) ||
+        (i.section === "hobbies" && i.type === "hobby")
+      ),
   );
-  const practiceStreaks = growPracticeItems
-    .map((i) => ({ title: i.title, streak: practiceStreak(i), kind: "practice" }))
+  const practiceStreaks = practiceItems
+    .map((i) => ({
+      title: i.title,
+      streak: practiceStreak(i),
+      kind: i.section === "hobbies" ? "hobby" : "practice",
+    }))
     .filter((s) => s.streak > 0);
 
   // Combined — top streak across habits + practice
@@ -102,7 +109,12 @@ export default function MomentumTile({ items, checkins }) {
             <div>
               <b>{topStreak.streak}d</b>
               <small>
-                {topStreak.kind === "practice" ? "practicing" : "streak"} · {topStreak.title}
+                {topStreak.kind === "hobby"
+                  ? "hobby streak"
+                  : topStreak.kind === "practice"
+                    ? "practicing"
+                    : "streak"}{" "}
+                · {topStreak.title}
               </small>
             </div>
           </div>

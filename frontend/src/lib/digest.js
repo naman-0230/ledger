@@ -70,6 +70,66 @@ function computeGrowStats(items, inWindow, startDay, endDay) {
     knowledgeTouched,
   };
 }
+
+// ─── Hobby stats helper (Round 4 — Hobbies) ─────────────
+
+function computeHobbyStats(items, inWindow, startDay, endDay) {
+  const hobbyItems = items.filter((i) => i.section === "hobbies" && !i.isArchived);
+
+  // Practice sessions on hobbies in the window
+  let sessions = 0;
+  let minutes = 0;
+  const hobbyContributors = new Set(); // unique hobby IDs with any session
+  for (const item of hobbyItems) {
+    // Support both new and legacy log keys
+    const log = item.details?.practiceLog ?? item.details?.progressLog ?? [];
+    for (const entry of log) {
+      if (entry.date >= startDay && entry.date < endDay) {
+        sessions++;
+        minutes += Number(entry.durationMinutes) || 0;
+        hobbyContributors.add(item.id);
+      }
+    }
+  }
+
+  const hours = minutes > 0 ? (minutes / 60).toFixed(1) : null;
+
+  // New hobbies started in window (using new status field OR legacy state)
+  const newHobbies = hobbyItems.filter((i) => inWindow(i.createdAt)).length;
+
+  // Currently active hobbies (broadly)
+  const activeHobbies = hobbyItems.filter(
+    (i) =>
+      i.status === "active" ||
+      (i.details?.state === "doing" && !["want to", "on hold", "dropped"].includes(i.status)),
+  ).length;
+
+  // Top hobby by sessions in this window
+  const perHobbyCount = new Map();
+  for (const item of hobbyItems) {
+    const log = item.details?.practiceLog ?? item.details?.progressLog ?? [];
+    let count = 0;
+    for (const entry of log) {
+      if (entry.date >= startDay && entry.date < endDay) count++;
+    }
+    if (count > 0) perHobbyCount.set(item.id, { title: item.title, count });
+  }
+  let topHobby = null;
+  if (perHobbyCount.size > 0) {
+    const sorted = [...perHobbyCount.values()].sort((a, b) => b.count - a.count);
+    topHobby = sorted[0];
+  }
+
+  return {
+    hobbySessions: sessions,
+    hobbyMinutes: minutes,
+    hobbyHours: hours,
+    hobbyContributors: hobbyContributors.size,
+    newHobbies,
+    activeHobbies,
+    topHobby,
+  };
+}
 // Compute the Monday-Sunday week window for the given date (default: today)
 function weekWindow(fromDate = new Date()) {
   const d = new Date(fromDate);
@@ -196,6 +256,8 @@ export function computeWeeklyDigest(items, checkins, fromDate = new Date()) {
 
       // Grow (Round 7)
   const growStats = computeGrowStats(items, inWindow, startDay, endDay);
+    // Hobbies (Round 4 — Hobbies)
+  const hobbyStats = computeHobbyStats(items, inWindow, startDay, endDay);
 
   return {
     weekOf,
@@ -213,6 +275,7 @@ export function computeWeeklyDigest(items, checkins, fromDate = new Date()) {
     entriesBySection,
     ...mediaStats,
     ...growStats,
+    ...hobbyStats,
   };
 }
 
@@ -309,6 +372,7 @@ export function computeMonthlyDigest(items, checkins, fromDate = new Date()) {
 
     const mediaStats = computeMediaStats(items, inWindow);
     const growStats = computeGrowStats(items, inWindow, startDay, endDay);
+      const hobbyStats = computeHobbyStats(items, inWindow, startDay, endDay);
   return {
     monthOf,
     monthLabel,
@@ -325,6 +389,7 @@ export function computeMonthlyDigest(items, checkins, fromDate = new Date()) {
     entriesBySection,
     ...mediaStats,
     ...growStats,
+    ...hobbyStats,
   };
 }
 
@@ -385,6 +450,7 @@ export function computeYearlyDigest(items, checkins, fromDate = new Date()) {
 
     const mediaStats = computeMediaStats(items, inWindow);
     const growStats = computeGrowStats(items, inWindow, startDay, endDay);
+      const hobbyStats = computeHobbyStats(items, inWindow, startDay, endDay);
 
   return {
     year,
@@ -398,5 +464,6 @@ export function computeYearlyDigest(items, checkins, fromDate = new Date()) {
     tripsCount: trips.length,
     ...mediaStats,
     ...growStats,
+    ...hobbyStats,
   };
 }

@@ -126,7 +126,7 @@ export default function DayView({ date, items, mediaReleases = [], onScheduleAtT
                 {item.title}
               </span>
             ))}
-                        {releasesToday.map((release) => (
+            {releasesToday.map((release) => (
               <MediaReleasePill
                 key={release.id}
                 release={release}
@@ -220,6 +220,30 @@ function MediaReleasePill({ release, onGrowClick }) {
         </button>
       );
     }
+  }
+    if (release.source === "hobbies") {
+    const isRecurring = release.type === "hobby-recurring";
+    return (
+      <button
+        className={`cal-hobby-reminder-pill ${isRecurring ? "is-recurring" : ""}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (isRecurring) {
+            // Recurring → open log-session modal via parent handler
+            onGrowClick?.(release);
+          } else if (release.itemId) {
+            navigate(`/item/${release.itemId}`);
+          }
+        }}
+        title={release.subtitle}
+      >
+        <span className="cal-grow-review-icon">🎨</span>
+        <span className="cal-grow-review-title">
+          {release.title.replace("🎨 ", "")}
+        </span>
+        {isRecurring && <span className="cal-recurring-badge">↻</span>}
+      </button>
+    );
   }
 
   // Default: media release pill

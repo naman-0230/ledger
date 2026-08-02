@@ -56,7 +56,7 @@ export default function WeekView({ weekStart, items, mediaReleases = [], onSched
     return result;
   }, [items, days]);
 
-    // Media releases grouped by date (read-only)
+  // Media releases grouped by date (read-only)
   const releasesByDay = useMemo(() => {
     const map = new Map();
     for (const date of days) {
@@ -199,7 +199,7 @@ export default function WeekView({ weekStart, items, mediaReleases = [], onSched
                         {item.title}
                       </div>
                     ))}
-                                       {(releasesByDay.get(date) ?? []).map((release) => {
+                    {(releasesByDay.get(date) ?? []).map((release) => {
                       // Grow review event
                       if (release.source === "grow" && release.type === "review") {
                         return (
@@ -214,6 +214,30 @@ export default function WeekView({ weekStart, items, mediaReleases = [], onSched
                           >
                             <span className="cal-media-release-icon">📖</span>
                             {release.title.replace("📖 ", "")}
+                          </div>
+                        );
+                      }
+                     
+                     // Hobby reminder event (one-off or recurring)
+                      if (release.source === "hobbies") {
+                        const isRecurring = release.type === "hobby-recurring";
+                        return (
+                          <div
+                            key={release.id}
+                            className={`cal-allday-pill cal-hobby-reminder-inline ${isRecurring ? "is-recurring" : ""}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (isRecurring) {
+                                onGrowEventClick?.(release);
+                              } else if (release.itemId) {
+                                navigate(`/item/${release.itemId}`);
+                              }
+                            }}
+                            title={release.subtitle}
+                          >
+                            <span className="cal-media-release-icon">🎨</span>
+                            {release.title.replace("🎨 ", "")}
+                            {isRecurring && <span className="cal-recurring-badge">↻</span>}
                           </div>
                         );
                       }

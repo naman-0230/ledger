@@ -7,13 +7,15 @@ import { todayISO } from "../../lib/utils";
  *
  * Props:
  * - entries: current array of practice log entries
- *   [{ date, note, durationMinutes?, quality? (1-5), stat? }]
+ *   [{ date, note, durationMinutes?, quality? (1-5), stat?, cost? }]
  * - onChange: called with new array whenever entries change
  * - label: heading (defaults to "Practice log")
  * - unit: what to call a "session" — "session" | "cook" | "practice" | "study"
  * - showDuration: boolean, show duration input
  * - showQuality: boolean, show 1-5 rating input
  * - showStat: boolean, show freeform stat field
+ * - showCost: boolean, show cost input
+ * - currency: "INR" | "USD" (affects symbol shown)
  * - compact: if true, hides the add form until "+" clicked
  */
 export default function PracticeLogList({
@@ -24,6 +26,8 @@ export default function PracticeLogList({
   showDuration = true,
   showQuality = false,
   showStat = false,
+  showCost = false,
+  currency = "INR",
   compact = false,
 }) {
   const [adding, setAdding] = useState(!compact);
@@ -32,6 +36,7 @@ export default function PracticeLogList({
   const [duration, setDuration] = useState("");
   const [quality, setQuality] = useState(0);
   const [stat, setStat] = useState("");
+  const [cost, setCost] = useState("");
 
   function addEntry() {
     if (!note.trim()) return;
@@ -45,6 +50,10 @@ export default function PracticeLogList({
     }
     if (showQuality && quality > 0) entry.quality = quality;
     if (showStat && stat.trim()) entry.stat = stat.trim();
+    if (showCost && cost) {
+      const c = Number(cost);
+      if (Number.isFinite(c) && c > 0) entry.cost = c;
+    }
 
     onChange([...entries, entry]);
 
@@ -53,6 +62,7 @@ export default function PracticeLogList({
     setDuration("");
     setQuality(0);
     setStat("");
+    setCost("");
     setDate(todayISO());
     if (compact) setAdding(false);
   }
@@ -111,6 +121,11 @@ export default function PracticeLogList({
                   )}
                   {entry.stat && (
                     <em className="practice-log-stat">{entry.stat}</em>
+                  )}
+                  {entry.cost > 0 && (
+                    <em className="practice-log-cost">
+                      {currency === "INR" ? "₹" : "$"}{entry.cost}
+                    </em>
                   )}
                 </div>
               </div>
@@ -180,6 +195,18 @@ export default function PracticeLogList({
               onChange={(e) => setStat(e.target.value)}
               placeholder="Stat (e.g. ran 5k, pages 12-30)"
               className="practice-log-stat-input"
+            />
+          )}
+
+          {showCost && (
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={cost}
+              onChange={(e) => setCost(e.target.value)}
+              placeholder={`Cost (${currency === "INR" ? "₹" : "$"})`}
+              className="practice-log-cost-input"
             />
           )}
 

@@ -10,6 +10,7 @@ import "./styles/App.css";
 import CalendarPage from "./pages/CalendarPage.jsx";
 import CategoriesPage from "./pages/CategoriesPage.jsx";
 import AccountsPage from "./pages/AccountsPage.jsx";
+import HobbyActivityFeedPage from "./pages/HobbyActivityFeedPage.jsx";
 
 function App() {
   useEffect(() => {
@@ -33,7 +34,8 @@ function App() {
       <Route path="/areas" element={<AreasPage />} />
       <Route path="/plan/calendar" element={<CalendarPage />} />
       <Route path="/finance/categories" element={<CategoriesPage />} />
-<Route path="/finance/accounts" element={<AccountsPage />} />
+      <Route path="/finance/accounts" element={<AccountsPage />} />
+      <Route path="/hobbies/activity" element={<HobbyActivityFeedPage />} />
     </Routes>
   );
 }

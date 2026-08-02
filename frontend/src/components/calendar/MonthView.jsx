@@ -20,7 +20,7 @@ export default function MonthView({ anchorDate, items, mediaReleases = [], onSel
   const days = useMemo(() => buildMonthGrid(anchorDate), [anchorDate]);
   const currentMonth = new Date(`${anchorDate}T00:00:00`).getMonth();
 
-   // Count events + media releases per day
+  // Count events + media releases per day
   const dayCounts = useMemo(() => {
     const map = new Map();
     for (const date of days) {
@@ -44,7 +44,7 @@ export default function MonthView({ anchorDate, items, mediaReleases = [], onSel
       </div>
 
       <div className="cal-month-grid">
-                {days.map((date) => {
+        {days.map((date) => {
           const { events = [], releases = [] } = dayCounts.get(date) ?? {};
           const dayObj = new Date(`${date}T00:00:00`);
           const inMonth = dayObj.getMonth() === currentMonth;
@@ -83,7 +83,7 @@ export default function MonthView({ anchorDate, items, mediaReleases = [], onSel
                     </div>
                   );
                 })}
-                                {releasePreview.map((release) => {
+                {releasePreview.map((release) => {
                   let className = "cal-month-event cal-month-media-release";
                   let prefix = release.type === "next-episode" ? "▶ " : "🔔 ";
                   let title = release.title;
@@ -91,11 +91,18 @@ export default function MonthView({ anchorDate, items, mediaReleases = [], onSel
                   if (release.source === "grow" && release.type === "review") {
                     className = "cal-month-event cal-month-grow-review";
                     prefix = "";
-                    title = release.title; // already has 📖
+                    title = release.title;
                   } else if (release.source === "grow" && release.type === "reminder") {
                     className = "cal-month-event cal-month-grow-reminder";
                     prefix = "";
-                    title = release.title; // already has 🎯
+                    title = release.title;
+                  } else if (release.source === "hobbies") {
+                    className =
+                      release.type === "hobby-recurring"
+                        ? "cal-month-event cal-month-hobby-recurring"
+                        : "cal-month-event cal-month-hobby-reminder";
+                    prefix = "";
+                    title = release.title;
                   }
 
                   return (
