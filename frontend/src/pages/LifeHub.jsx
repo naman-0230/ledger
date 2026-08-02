@@ -65,6 +65,7 @@ import PersonModal from "../components/modals/PersonModal";
 import GenericModal from "../components/modals/GenericModal";
 import TransferModal from "../components/modals/TransferModal";
 import MediaModal from "../components/modals/MediaModal";
+import FlashcardModal from "../components/modals/FlashcardModal";
 
 // Shared
 import BulkBar from "../components/shared/BulkBar";
@@ -1093,6 +1094,7 @@ function modalKeyFor(section, type) {
         "grow:cooking": "cooking",
         "grow:vocabulary": "vocabulary",
         "grow:knowledge": "knowledge",
+        "grow:flashcard": "flashcard",
         "finance:income": "transaction",
         "finance:expense": "transaction",
         "finance:tripExpense": "tripExpense",
@@ -1208,6 +1210,9 @@ function renderModal(modal, onClose, onSaved, allItems) {
             return <HobbyModal {...commonProps} />;
         case "person":
             return <PersonModal {...commonProps} />;
+
+        case "flashcard":
+            return <FlashcardModal {...commonProps} />;
         case "media":
             return <MediaModal {...commonProps} presetType={modal.type} />;
         default:

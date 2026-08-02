@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { displayDate } from "../../../lib/utils";
 import HalfStarRating from "../../shared/HalfStarRating";
 import ProgressBar from "../../shared/ProgressBar";
+import LinkedItemsList from "../../shared/LinkedItemsList";
 
 const TYPE_ICONS = {
   movie: Film,
@@ -195,6 +196,9 @@ export default function MediaDetailBody({ item }) {
           <p className="detail-prose">{item.note}</p>
         </section>
       )}
+
+      {/* Cross-linked items (from Grow: knowledge, skills, etc.) */}
+      <LinkedItemsList itemId={item.id} title="Linked items" />
     </div>
   );
 }

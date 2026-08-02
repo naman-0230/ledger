@@ -1,5 +1,5 @@
 import { CheckCircle2, Flame, Plus, TrendingUp } from "lucide-react";
-import { habitStreak, isComplete, todayISO } from "../../lib/utils";
+import { habitStreak, isComplete, practiceStreak, todayISO } from "../../lib/utils";
 
 // Convert any ISO timestamp to a local YYYY-MM-DD string
 function toLocalDay(iso) {
@@ -26,10 +26,25 @@ export default function MomentumTile({ items, checkins }) {
   ).length;
 
   const habits = items.filter((i) => i.section === "plan" && i.type === "habit");
-  const streaks = habits
-    .map((h) => ({ title: h.title, streak: habitStreak(h.id, checkins) }))
-    .filter((s) => s.streak > 0)
-    .sort((a, b) => b.streak - a.streak);
+  const habitStreaks = habits
+    .map((h) => ({ title: h.title, streak: habitStreak(h.id, checkins), kind: "habit" }))
+    .filter((s) => s.streak > 0);
+
+  // ── Grow practice streaks (skills, cooking) ──
+  const growPracticeItems = items.filter(
+    (i) =>
+      i.section === "grow" &&
+      !i.isArchived &&
+      ["skill", "cooking"].includes(i.type),
+  );
+  const practiceStreaks = growPracticeItems
+    .map((i) => ({ title: i.title, streak: practiceStreak(i), kind: "practice" }))
+    .filter((s) => s.streak > 0);
+
+  // Combined — top streak across habits + practice
+  const streaks = [...habitStreaks, ...practiceStreaks].sort(
+    (a, b) => b.streak - a.streak,
+  );
   const topStreak = streaks[0] ?? null;
 
   const totalActivity = tasksDoneToday + habitsCheckedToday + itemsCreatedToday;
@@ -86,7 +101,9 @@ export default function MomentumTile({ items, checkins }) {
             </span>
             <div>
               <b>{topStreak.streak}d</b>
-              <small>streak · {topStreak.title}</small>
+              <small>
+                {topStreak.kind === "practice" ? "practicing" : "streak"} · {topStreak.title}
+              </small>
             </div>
           </div>
         )}

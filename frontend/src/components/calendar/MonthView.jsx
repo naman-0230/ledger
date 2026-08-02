@@ -83,16 +83,27 @@ export default function MonthView({ anchorDate, items, mediaReleases = [], onSel
                     </div>
                   );
                 })}
-                {releasePreview.map((release) => (
-                  <div
-                    key={release.id}
-                    className="cal-month-event cal-month-media-release"
-                    title={release.subtitle}
-                  >
-                    {release.type === "next-episode" ? "▶ " : "🔔 "}
-                    {release.title}
-                  </div>
-                ))}
+                                {releasePreview.map((release) => {
+                  let className = "cal-month-event cal-month-media-release";
+                  let prefix = release.type === "next-episode" ? "▶ " : "🔔 ";
+                  let title = release.title;
+
+                  if (release.source === "grow" && release.type === "review") {
+                    className = "cal-month-event cal-month-grow-review";
+                    prefix = "";
+                    title = release.title; // already has 📖
+                  } else if (release.source === "grow" && release.type === "reminder") {
+                    className = "cal-month-event cal-month-grow-reminder";
+                    prefix = "";
+                    title = release.title; // already has 🎯
+                  }
+
+                  return (
+                    <div key={release.id} className={className} title={release.subtitle}>
+                      {prefix}{title}
+                    </div>
+                  );
+                })}
                 {remainder > 0 && (
                   <div className="cal-month-more">+{remainder} more</div>
                 )}

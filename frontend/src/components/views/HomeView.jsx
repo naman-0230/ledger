@@ -28,6 +28,8 @@ import AreaBalanceHomeTile from "../home/AreaBalanceHomeTile";
 import GoalReviewTile from "../home/GoalReviewTile";
 import SomedayReviewTile from "../home/SomedayReviewTile";
 import CurrentlyConsumingTile from "../home/CurrentlyConsumingTile";
+import ReviewDueTile from "../home/ReviewDueTile";
+import CurrentlyLearningTile from "../home/CurrentlyLearningTile";
 
 import {
   personal,
@@ -210,6 +212,8 @@ export default function HomeView({
         onAdd={onAdd}
       />
 
+
+
       {/* Saturday nudge */}
       <ReflectionPromptTile items={items} onOpenReflection={onOpenReflection} />
 
@@ -386,12 +390,21 @@ export default function HomeView({
 
       </div>
 
-            {/* Context row — Currently consuming + Recent activity side-by-side */}
+            {/* Context row 1 — Currently consuming + Currently learning */}
       <div className="home-strips-row">
         <CurrentlyConsumingTile items={items} onView={onView} />
-        <RecentActivityTile items={items} />
+        <CurrentlyLearningTile items={items} onView={onView} />
       </div>
 
+      {/* Context row 2 — Daily review (full-width, prominent when active) */}
+      <div className="home-strips-full">
+        <ReviewDueTile items={items} />
+      </div>
+
+      {/* Recent activity — full width below */}
+      <div className="home-strips-full">
+        <RecentActivityTile items={items} />
+      </div>
       {/* Pinned notes — full-width reference row */}
       {pinned.length > 0 && (
         <div className="home-strips-full">

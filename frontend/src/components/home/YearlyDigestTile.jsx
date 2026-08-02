@@ -1,4 +1,4 @@
-import { CheckCircle2, DollarSign, Film, Plane, Sparkles, TrendingUp, X } from "lucide-react";
+import { CheckCircle2, DollarSign, Film, GraduationCap, Plane, Sparkles, TrendingUp, X } from "lucide-react";
 import { useState } from "react";
 import { computeYearlyDigest } from "../../lib/digest";
 import { formatMoney, lsGet, lsSet } from "../../lib/utils";
@@ -96,6 +96,15 @@ export default function YearlyDigestTile({ items, checkins }) {
             </div>
           </div>
         )}
+        {(digest.practiceSessions > 0 || digest.cookCount > 0) && (
+          <div className="digest-stat">
+            <GraduationCap size={15} />
+            <div>
+              <b>{digest.practiceSessions + digest.cookCount}</b>
+              <small>practice sessions</small>
+            </div>
+          </div>
+        )}
         {(digest.moneyEarned > 0 || digest.moneySpent > 0) && (
           <div className="digest-stat">
             <DollarSign size={15} />
@@ -107,7 +116,10 @@ export default function YearlyDigestTile({ items, checkins }) {
         )}
       </div>
 
-            {(digest.topHabits.length > 0 || digest.mediaBreakdown?.length > 0) && (
+            {(digest.topHabits.length > 0 ||
+        digest.mediaBreakdown?.length > 0 ||
+        digest.practiceSessions > 0 ||
+        digest.newVocab > 0) && (
         <div className="digest-body">
           {digest.topHabits.length > 0 && (
             <div className="digest-line">
@@ -141,6 +153,34 @@ export default function YearlyDigestTile({ items, checkins }) {
                   </span>
                 ))}{" "}
                 across the year.
+              </p>
+            </div>
+          )}
+
+          {digest.practiceSessions > 0 && (
+            <div className="digest-line">
+              <span className="digest-icon">🎯</span>
+              <p>
+                Logged <b>{digest.practiceSessions}</b> practice sessions
+                {digest.practiceHours && (
+                  <>
+                    {" — "}
+                    <b>{digest.practiceHours} hours</b>
+                  </>
+                )}
+                {" total, across "}
+                <b>{digest.skillsWorkedOn}</b> skill
+                {digest.skillsWorkedOn === 1 ? "" : "s"}.
+              </p>
+            </div>
+          )}
+
+          {digest.newVocab > 0 && (
+            <div className="digest-line">
+              <span className="digest-icon">🔤</span>
+              <p>
+                Added <b>{digest.newVocab}</b> word
+                {digest.newVocab === 1 ? "" : "s"} to your vocabulary this year.
               </p>
             </div>
           )}

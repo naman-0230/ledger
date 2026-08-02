@@ -27,6 +27,10 @@ import ItemHistoryCard from "./ItemHistoryCard";
 import GoalDetailBody from "./bodies/GoalDetailBody";
 import DeleteForeverPopover from "../shared/DeleteForeverPopover";
 import MediaDetailBody from "./bodies/MediaDetailBody";
+import SkillDetailBody from "./bodies/SkillDetailBody";
+import FlashcardDetailBody from "./bodies/FlashcardDetailBody";
+import KnowledgeDetailBody from "./bodies/KnowledgeDetailBody";
+import VocabularyDetailBody from "./bodies/VocabularyDetailBody";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -228,8 +232,22 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
           {item.type === "person" && <PersonDetailBody item={item} />}
           {item.type === "weekly review" && <ReflectionDetailBody item={item} />}
           {item.type === "goal" && <GoalDetailBody item={item} />}
+          {item.type === "skill" && <SkillDetailBody item={item} />}
+          {item.type === "flashcard" && <FlashcardDetailBody item={item} />}
+          {item.type === "knowledge" && <KnowledgeDetailBody item={item} />}
+          {item.type === "vocabulary" && <VocabularyDetailBody item={item} />}
           {item.section === "media" && <MediaDetailBody item={item} />}
-          {!["cooking", "trip", "person", "weekly review", "goal"].includes(item.type) &&
+          {![
+            "cooking",
+            "trip",
+            "person",
+            "weekly review",
+            "goal",
+            "skill",
+            "flashcard",
+            "knowledge",
+            "vocabulary",
+          ].includes(item.type) &&
             item.section !== "media" && (
               <GenericDetailBody item={item} />
             )}

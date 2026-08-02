@@ -504,3 +504,115 @@ export function daysSinceDate(dateStr) {
   const d = dateDistance(dateStr);
   return d === null ? null : -d;
 }
+
+
+// ─── GROW / PRACTICE-LOG UTILS (Round 1) ────────────────
+
+/**
+ * Get the practice log array from an item's details.
+ * Returns [] if missing.
+ */
+export function getPracticeLog(item) {
+  return Array.isArray(item?.details?.practiceLog)
+    ? item.details.practiceLog
+    : [];
+}
+
+/**
+ * Get the ISO date of the most recent practice entry, or null.
+ */
+export function getLastPracticedDate(item) {
+  const log = getPracticeLog(item);
+  if (log.length === 0) return null;
+  const sorted = log
+    .map((e) => e.date)
+    .filter(Boolean)
+    .sort((a, b) => b.localeCompare(a));
+  return sorted[0] ?? null;
+}
+
+/**
+ * Total time invested in a Grow item, in minutes, computed from practice log.
+ * Falls back to `details.timeInvested` (in hours, converted to minutes) if
+ * practice log is empty (used by legacy Hobby items).
+ */
+export function getTotalPracticeMinutes(item) {
+  const log = getPracticeLog(item);
+  const fromLog = log.reduce(
+    (s, e) => s + (Number(e.durationMinutes) || 0),
+    0,
+  );
+  if (fromLog > 0) return fromLog;
+  const legacyHours = Number(item?.details?.timeInvested);
+  return Number.isFinite(legacyHours) ? legacyHours * 60 : 0;
+}
+
+/**
+ * Practice streak: consecutive days ending today (or yesterday) that have
+ * at least one practice entry.
+ */
+export function practiceStreak(item) {
+  const log = getPracticeLog(item);
+  if (log.length === 0) return 0;
+
+  const dateSet = new Set(log.map((e) => e.date).filter(Boolean));
+  const today = todayISO();
+  let cursor = today;
+
+  // Grace: if today has no entry, start from yesterday
+  if (!dateSet.has(cursor)) {
+    cursor = isoAddDays(cursor, -1);
+  }
+
+  let count = 0;
+  let safety = 0;
+  while (dateSet.has(cursor) && safety < 500) {
+    count += 1;
+    cursor = isoAddDays(cursor, -1);
+    safety += 1;
+  }
+  return count;
+}
+
+/**
+ * Days since last practice. Returns null if never practiced.
+ */
+export function daysSinceLastPractice(item) {
+  const last = getLastPracticedDate(item);
+  if (!last) return null;
+  return daysSinceDate(last);
+}
+
+/**
+ * Staleness: is this item "stale" (not touched in `thresholdDays` days)?
+ * Uses lastPracticedDate first, falls back to item.updatedAt.
+ * Returns { stale: bool, daysSince: number|null }.
+ */
+export function getStaleness(item, thresholdDays = 30) {
+  const lastPractice = getLastPracticedDate(item);
+  let daysSince = null;
+
+  if (lastPractice) {
+    daysSince = daysSinceDate(lastPractice);
+  } else if (item?.updatedAt) {
+    const iso = item.updatedAt.slice(0, 10);
+    daysSince = daysSinceDate(iso);
+  }
+
+  return {
+    stale: daysSince !== null && daysSince >= thresholdDays,
+    daysSince,
+  };
+}
+
+/**
+ * Average practice quality (1-5) across all logged entries.
+ * Returns null if no entries have quality.
+ */
+export function averagePracticeQuality(item) {
+  const log = getPracticeLog(item);
+  const rated = log.filter((e) => Number(e.quality) > 0);
+  if (rated.length === 0) return null;
+  const sum = rated.reduce((s, e) => s + Number(e.quality), 0);
+  return sum / rated.length;
+}

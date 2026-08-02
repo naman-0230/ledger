@@ -14,6 +14,8 @@ import {
 } from "../../lib/calendar";
 import { lsGet, lsSet } from "../../lib/utils";
 import { useMediaReleases } from "../../hooks/useMediaReleases";
+import { getGrowCalendarEvents } from "../../lib/growCalendar";
+import ReviewSessionModal from "../grow/ReviewSessionModal";
 
 const API_URL = import.meta.env.VITE_API_URL;
 const LS_MODE_KEY = "daybook-cal-mode";
@@ -25,6 +27,8 @@ export default function CalendarShell() {
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
   const [quickCreate, setQuickCreate] = useState(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewFilter, setReviewFilter] = useState({});
 
   useEffect(() => lsSet(LS_MODE_KEY, mode), [mode]);
 
@@ -55,7 +59,16 @@ export default function CalendarShell() {
         console.warn("Could not load media items for calendar.");
       }
 
-      setItems([...(planData.items ?? []), ...financeItems, ...mediaItems]);
+      let growItems = [];
+      try {
+        const growRes = await fetch(`${API_URL}/items?section=grow`, { cache: "no-store" });
+        const growData = await growRes.json();
+        growItems = (growData.items ?? []).filter((i) => !i.isArchived);
+      } catch {
+        console.warn("Could not load grow items for calendar.");
+      }
+
+      setItems([...(planData.items ?? []), ...financeItems, ...mediaItems, ...growItems]);
     } catch {
       setToast("Could not load calendar items.");
     } finally {
@@ -96,6 +109,20 @@ export default function CalendarShell() {
     [items],
   );
   const { releases: mediaReleases } = useMediaReleases(mediaItems);
+
+  // Grow events — flashcard/vocab review due dates + practice reminders
+  const growItems = useMemo(
+    () => items.filter((i) => i.section === "grow" && !i.isArchived),
+    [items],
+  );
+  const growEvents = useMemo(() => getGrowCalendarEvents(growItems), [growItems]);
+
+  // Combine with media releases into one unified "releases" array
+  // (existing render code uses mediaReleases; we merge here for compat)
+  const allReleases = useMemo(
+    () => [...mediaReleases, ...growEvents],
+    [mediaReleases, growEvents],
+  );
 
   function goToday() {
     setAnchorDate(todayIso());
@@ -200,6 +227,16 @@ export default function CalendarShell() {
     }
   }
 
+  function handleGrowEventClick(release) {
+    if (release.type === "review") {
+      // Open review session with ONLY the cards from this calendar date
+      setReviewFilter({ cardIds: release.cardIds ?? [] });
+      setReviewOpen(true);
+    } else if (release.itemId) {
+      window.location.href = `/item/${release.itemId}`;
+    }
+  }
+
   return (
     <main className="calendar-shell">
       <header className="calendar-header">
@@ -279,23 +316,25 @@ export default function CalendarShell() {
           <DayView
             date={anchorDate}
             items={scheduledItems}
-            mediaReleases={mediaReleases}
+            mediaReleases={allReleases}
             onScheduleAtTime={scheduleAtTime}
             onMoveItem={moveItem}
+            onGrowEventClick={handleGrowEventClick}
           />
         ) : mode === "week" ? (
           <WeekView
             weekStart={weekStart}
             items={scheduledItems}
-            mediaReleases={mediaReleases}
+            mediaReleases={allReleases}
             onScheduleAtTime={scheduleAtTime}
             onMoveItem={moveItem}
+            onGrowEventClick={handleGrowEventClick}
           />
         ) : (
           <MonthView
             anchorDate={anchorDate}
             items={items}
-            mediaReleases={mediaReleases}
+            mediaReleases={allReleases}
             onSelectDate={(date) => {
               setAnchorDate(date);
               setMode("day");
@@ -318,6 +357,16 @@ export default function CalendarShell() {
           {toast}
         </div>
       )}
+
+      <ReviewSessionModal
+        open={reviewOpen}
+        items={growItems}
+        filter={reviewFilter}
+        onClose={() => {
+          setReviewOpen(false);
+          setReviewFilter({});
+        }}
+      />
     </main>
   );
 }

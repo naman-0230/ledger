@@ -7,7 +7,7 @@ import { isToday, itemsOnDate, minutesToY, parseTime, yToMinutes, formatTime } f
 const HOUR_HEIGHT_PX = 60; // 1 hour = 60px vertical
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
-export default function DayView({ date, items, mediaReleases = [], onScheduleAtTime, onMoveItem }) {
+export default function DayView({ date, items, mediaReleases = [], onScheduleAtTime, onMoveItem, onGrowEventClick }) {
   const gridRef = useRef(null);
   const [drag, setDrag] = useState(null); // { item, startY, currentY }
 
@@ -126,8 +126,12 @@ export default function DayView({ date, items, mediaReleases = [], onScheduleAtT
                 {item.title}
               </span>
             ))}
-            {releasesToday.map((release) => (
-              <MediaReleasePill key={release.id} release={release} />
+                        {releasesToday.map((release) => (
+              <MediaReleasePill
+                key={release.id}
+                release={release}
+                onGrowClick={onGrowEventClick}
+              />
             ))}
           </div>
         </div>
@@ -180,10 +184,46 @@ export default function DayView({ date, items, mediaReleases = [], onScheduleAtT
   );
 }
 
-function MediaReleasePill({ release }) {
+function MediaReleasePill({ release, onGrowClick }) {
   const navigate = useNavigate();
-  const isEpisode = release.type === "next-episode";
 
+  // Route to appropriate pill by source
+  if (release.source === "grow") {
+    if (release.type === "review") {
+      return (
+        <button
+          className="cal-grow-review-pill"
+          onClick={(e) => {
+            e.stopPropagation();
+            onGrowClick?.(release);
+          }}
+          title={release.subtitle}
+        >
+          <span className="cal-grow-review-icon">📖</span>
+          <span className="cal-grow-review-title">{release.title.replace("📖 ", "")}</span>
+          <span className="cal-grow-review-subtitle">{release.subtitle}</span>
+        </button>
+      );
+    }
+    if (release.type === "reminder") {
+      return (
+        <button
+          className="cal-grow-reminder-pill"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (release.itemId) navigate(`/item/${release.itemId}`);
+          }}
+          title={release.subtitle}
+        >
+          <span className="cal-grow-review-icon">🎯</span>
+          <span className="cal-grow-review-title">{release.title.replace("🎯 ", "")}</span>
+        </button>
+      );
+    }
+  }
+
+  // Default: media release pill
+  const isEpisode = release.type === "next-episode";
   return (
     <button
       className="cal-media-release-pill"

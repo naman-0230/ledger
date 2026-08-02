@@ -171,7 +171,7 @@ export const moreItems = [
 
 export const typeOptions = {
   plan: ["task", "habit", "goal"],
-  grow: ["skill", "cooking", "knowledge", "vocabulary"],
+  grow: ["skill", "cooking", "knowledge", "vocabulary", "flashcard"],
   hobbies: ["hobby"],
   guides: ["guide"],
   finance: ["expense", "income", "iou", "subscription", "investment"],
@@ -199,6 +199,7 @@ export function modalKey(section, type) {
     "grow:cooking": "cooking",
     "grow:vocabulary": "vocabulary",
     "grow:knowledge": "knowledge",
+    "grow:flashcard": "flashcard",   // ADD THIS LINE
     "finance:income": "transaction",
     "finance:expense": "transaction",
     "finance:iou": "iou",

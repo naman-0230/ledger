@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { dateDistance, displayDate, habitStreak, isComplete } from "../../../lib/utils";
 import ProgressBar from "../../shared/ProgressBar";
 import ProgressSparkline from "../../plan/ProgressSparkline";
+import LinkedItemsList from "../../shared/LinkedItemsList";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -235,6 +236,9 @@ export default function GoalDetailBody({ item }) {
           </div>
         </section>
       )}
+
+      {/* Cross-section links — skills, knowledge, media supporting this goal */}
+      <LinkedItemsList itemId={item.id} title="Linked skills & knowledge" />
     </div>
   );
 }

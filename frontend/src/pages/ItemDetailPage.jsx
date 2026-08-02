@@ -44,5 +44,5 @@ export default function ItemDetailPage() {
     );
   }
 
-  return <ItemDetail item={item} relatedItems={relatedItems} />;
+  return <ItemDetail key={item.id} item={item} relatedItems={relatedItems} />;
 }

@@ -1,5 +1,75 @@
 import { isComplete } from "./utils";
+// ─── Grow stats helper (Round 7) ─────────────
 
+function computeGrowStats(items, inWindow, startDay, endDay) {
+  const growItems = items.filter((i) => i.section === "grow" && !i.isArchived);
+
+  // Practice sessions across all grow types (skills, cooking, hobby practice)
+  let practiceSessions = 0;
+  let practiceMinutes = 0;
+  for (const item of growItems) {
+    const log = item.details?.practiceLog ?? [];
+    for (const entry of log) {
+      if (entry.date >= startDay && entry.date < endDay) {
+        practiceSessions++;
+        practiceMinutes += Number(entry.durationMinutes) || 0;
+      }
+    }
+  }
+
+  // Cook history counts as its own practice type
+  let cookCount = 0;
+  for (const item of growItems.filter((i) => i.type === "cooking")) {
+    const history = item.details?.cookHistory ?? [];
+    for (const entry of history) {
+      if (entry.date >= startDay && entry.date < endDay) {
+        cookCount++;
+      }
+    }
+  }
+
+  // New vocab words added
+  const newVocab = growItems.filter(
+    (i) => i.type === "vocabulary" && inWindow(i.createdAt),
+  ).length;
+
+  // Cards mastered in window (both vocab and flashcards, went to "mastered")
+  const cardsMastered = growItems.filter(
+    (i) =>
+      (i.type === "vocabulary" || i.type === "flashcard") &&
+      i.status === "mastered" &&
+      inWindow(i.updatedAt),
+  ).length;
+
+  // Skills worked on (updated in window while in learning)
+  const skillsWorkedOn = growItems.filter(
+    (i) =>
+      i.type === "skill" &&
+      i.status === "learning" &&
+      inWindow(i.updatedAt),
+  ).length;
+
+  // Knowledge topics touched (new or journal entries in window)
+  const knowledgeTouched = growItems.filter((i) => {
+    if (i.type !== "knowledge") return false;
+    if (inWindow(i.createdAt)) return true;
+    const journal = i.details?.journalEntries ?? [];
+    return journal.some((e) => e.date >= startDay && e.date < endDay);
+  }).length;
+
+  const practiceHours = practiceMinutes > 0 ? (practiceMinutes / 60).toFixed(1) : null;
+
+  return {
+    practiceSessions,
+    practiceMinutes,
+    practiceHours,
+    cookCount,
+    newVocab,
+    cardsMastered,
+    skillsWorkedOn,
+    knowledgeTouched,
+  };
+}
 // Compute the Monday-Sunday week window for the given date (default: today)
 function weekWindow(fromDate = new Date()) {
   const d = new Date(fromDate);
@@ -124,7 +194,8 @@ export function computeWeeklyDigest(items, checkins, fromDate = new Date()) {
     // Media (Round 6)
   const mediaStats = computeMediaStats(items, inWindow);
 
-    
+      // Grow (Round 7)
+  const growStats = computeGrowStats(items, inWindow, startDay, endDay);
 
   return {
     weekOf,
@@ -141,7 +212,7 @@ export function computeWeeklyDigest(items, checkins, fromDate = new Date()) {
     moodAverage,
     entriesBySection,
     ...mediaStats,
-
+    ...growStats,
   };
 }
 
@@ -237,7 +308,7 @@ export function computeMonthlyDigest(items, checkins, fromDate = new Date()) {
   }).format(start);
 
     const mediaStats = computeMediaStats(items, inWindow);
-
+    const growStats = computeGrowStats(items, inWindow, startDay, endDay);
   return {
     monthOf,
     monthLabel,
@@ -253,6 +324,7 @@ export function computeMonthlyDigest(items, checkins, fromDate = new Date()) {
     reflectionsWritten,
     entriesBySection,
     ...mediaStats,
+    ...growStats,
   };
 }
 
@@ -312,6 +384,7 @@ export function computeYearlyDigest(items, checkins, fromDate = new Date()) {
   );
 
     const mediaStats = computeMediaStats(items, inWindow);
+    const growStats = computeGrowStats(items, inWindow, startDay, endDay);
 
   return {
     year,
@@ -324,5 +397,6 @@ export function computeYearlyDigest(items, checkins, fromDate = new Date()) {
     currency,
     tripsCount: trips.length,
     ...mediaStats,
+    ...growStats,
   };
 }

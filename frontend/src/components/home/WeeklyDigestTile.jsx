@@ -1,4 +1,4 @@
-import { CheckCircle2, Film, Sparkles, TrendingUp, X } from "lucide-react";
+import { CheckCircle2, Film, GraduationCap, Sparkles, TrendingUp, X } from "lucide-react";
 import { useState } from "react";
 import { computeWeeklyDigest } from "../../lib/digest";
 import { MOOD_OPTIONS } from "../../lib/constants";
@@ -13,11 +13,14 @@ export default function WeeklyDigestTile({ items, checkins }) {
 
   if (dismissed) return null;
 
-    const isMeaningful =
+  const isMeaningful =
     digest.tasksCompleted > 0 ||
     digest.habitCheckins > 0 ||
     digest.itemsCreated > 0 ||
-    digest.mediaFinished > 0;
+    digest.mediaFinished > 0 ||
+    digest.practiceSessions > 0 ||
+    digest.newVocab > 0 ||
+    digest.cardsMastered > 0;
 
   if (!isMeaningful) return null;
 
@@ -84,6 +87,17 @@ export default function WeeklyDigestTile({ items, checkins }) {
             </div>
           </div>
         )}
+                {(digest.practiceSessions > 0 || digest.cookCount > 0) && (
+          <div className="digest-stat">
+            <GraduationCap size={15} />
+            <div>
+              <b>{digest.practiceSessions + digest.cookCount}</b>
+              <small>
+                {digest.practiceHours ? `${digest.practiceHours}h practice` : "sessions"}
+              </small>
+            </div>
+          </div>
+        )}
         {(digest.moneyEarned > 0 || digest.moneySpent > 0) && (
           <div className="digest-stat">
             <span className="digest-money-glyph">$</span>
@@ -126,6 +140,52 @@ export default function WeeklyDigestTile({ items, checkins }) {
                 </span>
               ))}{" "}
               this week.
+            </p>
+          </div>
+        )}
+                {digest.practiceSessions > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">🎯</span>
+            <p>
+              You logged <b>{digest.practiceSessions}</b> practice session
+              {digest.practiceSessions === 1 ? "" : "s"}
+              {digest.practiceHours && (
+                <>
+                  {" — "}
+                  <b>{digest.practiceHours} hours</b> total
+                </>
+              )}
+              .
+            </p>
+          </div>
+        )}
+
+        {digest.newVocab > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">🔤</span>
+            <p>
+              Added <b>{digest.newVocab}</b> new word
+              {digest.newVocab === 1 ? "" : "s"} to your vocabulary.
+            </p>
+          </div>
+        )}
+
+        {digest.cardsMastered > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">✨</span>
+            <p>
+              Mastered <b>{digest.cardsMastered}</b> card
+              {digest.cardsMastered === 1 ? "" : "s"} this week.
+            </p>
+          </div>
+        )}
+
+        {digest.knowledgeTouched > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">📚</span>
+            <p>
+              Explored <b>{digest.knowledgeTouched}</b> knowledge topic
+              {digest.knowledgeTouched === 1 ? "" : "s"}.
             </p>
           </div>
         )}

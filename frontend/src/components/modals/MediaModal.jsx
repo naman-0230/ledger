@@ -7,6 +7,7 @@ import MediaSearchInput from "../shared/MediaSearchInput";
 import DeleteForeverPopover from "../shared/DeleteForeverPopover";
 import ModalShell from "./ModalShell";
 import { useSaveItem } from "./useSaveItem";
+import ItemLinksPicker from "../shared/ItemLinksPicker";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -415,6 +416,15 @@ export default function MediaModal({ open, onClose, onSaved, existing, presetTyp
                             placeholder="Auto-filled from search"
                         />
                     </label>
+                                        {/* Related grow items — link this media to knowledge/skills */}
+                    <ItemLinksPicker
+                        currentItemId={existing?.id}
+                        linkType="related"
+                        label="Related knowledge & skills"
+                        filterSections={["grow"]}
+                        filterTypes={["knowledge", "skill"]}
+                        hint="Link to topics or skills this feeds into (e.g. a Stoicism book → Stoicism knowledge topic)."
+                    />
 
                     {/* Review */}
                     <label className="field full">

@@ -16,6 +16,7 @@ import financeAccountsRouter from "./routes/finance-accounts.js";
 import financeBudgetsRouter from "./routes/finance-budgets.js";
 import financeGoalsRouter from "./routes/finance-goals.js";
 import mediaSearchRouter from "./routes/media-search.js";
+import itemLinksRouter from "./routes/item-links.js";
 
 dotenv.config();
 
@@ -34,6 +35,7 @@ app.use("/finance/accounts", financeAccountsRouter);
 app.use("/finance/budgets", financeBudgetsRouter);
 app.use("/finance/goals", financeGoalsRouter);
 app.use("/media", mediaSearchRouter);
+app.use("/item-links", itemLinksRouter);
 // ─── Routes ──────────────────────────
 
 app.get("/", (req, res) => {

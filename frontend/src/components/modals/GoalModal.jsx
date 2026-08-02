@@ -7,6 +7,7 @@ import AreaPicker from "../shared/AreaPicker";
 import LinkedItemsPicker from "../shared/LinkedItemsPicker";
 import ModalShell from "./ModalShell";
 import { useSaveItem } from "./useSaveItem";
+import ItemLinksPicker from "../shared/ItemLinksPicker";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -378,6 +379,15 @@ export default function GoalModal({ open, onClose, onSaved, existing }) {
                 Habits that build toward this goal.
               </small>
             </div>
+
+            {/* Cross-section links — skills, knowledge, media that feed this goal */}
+            <ItemLinksPicker
+              currentItemId={existing.id}
+              linkType="supports-goal"
+              label="Linked skills & learning"
+              filterSections={["grow", "media"]}
+              hint="Skills, knowledge, or media that build toward this goal."
+            />
           </>
         ) : (
           <div className="field full">

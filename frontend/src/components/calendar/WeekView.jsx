@@ -17,7 +17,7 @@ import { sectionConfigs } from "../../lib/sections";
 const HOUR_HEIGHT_PX = 48; // slightly compressed for week view
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
-export default function WeekView({ weekStart, items, mediaReleases = [], onScheduleAtTime, onMoveItem }) {
+export default function WeekView({ weekStart, items, mediaReleases = [], onScheduleAtTime, onMoveItem, onGrowEventClick }) {
   const gridRef = useRef(null);
   const [drag, setDrag] = useState(null);
   const navigate = useNavigate();
@@ -199,22 +199,59 @@ export default function WeekView({ weekStart, items, mediaReleases = [], onSched
                         {item.title}
                       </div>
                     ))}
-                    {(releasesByDay.get(date) ?? []).map((release) => (
-                      <div
-                        key={release.id}
-                        className="cal-allday-pill cal-media-release-inline"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (release.itemId) navigate(`/item/${release.itemId}`);
-                        }}
-                        title={release.subtitle}
-                      >
-                        <span className="cal-media-release-icon">
-                          {release.type === "next-episode" ? "▶" : "🔔"}
-                        </span>
-                        {release.title}
-                      </div>
-                    ))}
+                                       {(releasesByDay.get(date) ?? []).map((release) => {
+                      // Grow review event
+                      if (release.source === "grow" && release.type === "review") {
+                        return (
+                          <div
+                            key={release.id}
+                            className="cal-allday-pill cal-grow-review-inline"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onGrowEventClick?.(release);
+                            }}
+                            title={release.subtitle}
+                          >
+                            <span className="cal-media-release-icon">📖</span>
+                            {release.title.replace("📖 ", "")}
+                          </div>
+                        );
+                      }
+                      // Grow reminder event
+                      if (release.source === "grow" && release.type === "reminder") {
+                        return (
+                          <div
+                            key={release.id}
+                            className="cal-allday-pill cal-grow-reminder-inline"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (release.itemId) navigate(`/item/${release.itemId}`);
+                            }}
+                            title={release.subtitle}
+                          >
+                            <span className="cal-media-release-icon">🎯</span>
+                            {release.title.replace("🎯 ", "")}
+                          </div>
+                        );
+                      }
+                      // Media release (default)
+                      return (
+                        <div
+                          key={release.id}
+                          className="cal-allday-pill cal-media-release-inline"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (release.itemId) navigate(`/item/${release.itemId}`);
+                          }}
+                          title={release.subtitle}
+                        >
+                          <span className="cal-media-release-icon">
+                            {release.type === "next-episode" ? "▶" : "🔔"}
+                          </span>
+                          {release.title}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 

@@ -1,8 +1,9 @@
-import { CheckCircle2, Film, DollarSign, Sparkles, TrendingUp, X } from "lucide-react";
+import { CheckCircle2, DollarSign, Film, GraduationCap, Sparkles, TrendingUp, X } from "lucide-react";
 import { useState } from "react";
 import { computeMonthlyDigest } from "../../lib/digest";
 import { formatMoney, lsGet, lsSet } from "../../lib/utils";
 import { sectionConfigs } from "../../lib/sections";
+
 
 const DISMISSED_KEY = "daybook-monthly-digest-dismissed";
 
@@ -24,11 +25,13 @@ export default function MonthlyDigestTile({ items, checkins }) {
   if (dismissed) return null;
 
   // Skip if the month was empty
-   const isMeaningful =
+     const isMeaningful =
     digest.tasksCompleted > 0 ||
     digest.habitCheckins > 0 ||
     digest.itemsCreated > 0 ||
-    digest.mediaFinished > 0;
+    digest.mediaFinished > 0 ||
+    digest.practiceSessions > 0 ||
+    digest.newVocab > 0;
 
   if (!isMeaningful) return null;
 
@@ -89,6 +92,15 @@ export default function MonthlyDigestTile({ items, checkins }) {
             </div>
           </div>
         )}
+                {(digest.practiceSessions > 0 || digest.cookCount > 0) && (
+          <div className="digest-stat">
+            <GraduationCap size={15} />
+            <div>
+              <b>{digest.practiceSessions + digest.cookCount}</b>
+              <small>practice sessions</small>
+            </div>
+          </div>
+        )}
         {(digest.moneyEarned > 0 || digest.moneySpent > 0) && (
           <div className="digest-stat">
             <DollarSign size={15} />
@@ -137,6 +149,55 @@ export default function MonthlyDigestTile({ items, checkins }) {
                 </span>
               ))}{" "}
               this month.
+            </p>
+          </div>
+        )}
+
+                {digest.practiceSessions > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">🎯</span>
+            <p>
+              <b>{digest.practiceSessions}</b> practice session
+              {digest.practiceSessions === 1 ? "" : "s"}
+              {digest.practiceHours && ` (${digest.practiceHours}h)`}
+              {digest.skillsWorkedOn > 0 && (
+                <>
+                  {" across "}
+                  <b>{digest.skillsWorkedOn}</b> skill
+                  {digest.skillsWorkedOn === 1 ? "" : "s"}
+                </>
+              )}
+              .
+            </p>
+          </div>
+        )}
+
+        {(digest.newVocab > 0 || digest.cardsMastered > 0) && (
+          <div className="digest-line">
+            <span className="digest-icon">🔤</span>
+            <p>
+              {digest.newVocab > 0 && (
+                <>
+                  <b>{digest.newVocab}</b> new word
+                  {digest.newVocab === 1 ? "" : "s"} added
+                </>
+              )}
+              {digest.newVocab > 0 && digest.cardsMastered > 0 && " · "}
+              {digest.cardsMastered > 0 && (
+                <>
+                  <b>{digest.cardsMastered}</b> mastered
+                </>
+              )}
+              .
+            </p>
+          </div>
+        )}
+
+        {digest.cookCount > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">🍳</span>
+            <p>
+              Cooked <b>{digest.cookCount}</b> time{digest.cookCount === 1 ? "" : "s"} this month.
             </p>
           </div>
         )}
