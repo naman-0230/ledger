@@ -86,6 +86,14 @@ export default function CalendarShell() {
       } catch {
         console.warn("Could not load people items for calendar.");
       }
+            let wishlistItems = [];
+      try {
+        const wishRes = await fetch(`${API_URL}/items?section=wishlist`, { cache: "no-store" });
+        const wishData = await wishRes.json();
+        wishlistItems = (wishData.items ?? []).filter((i) => !i.isArchived);
+      } catch {
+        console.warn("Could not load wishlist items for calendar.");
+      }
 
       setItems([
         ...(planData.items ?? []),
@@ -94,6 +102,7 @@ export default function CalendarShell() {
         ...growItems,
         ...hobbyItems,
         ...peopleItems,
+         ...wishlistItems,
       ]);
     } catch {
       setToast("Could not load calendar items.");
@@ -143,7 +152,10 @@ export default function CalendarShell() {
       items.filter(
         (i) =>
           !i.isArchived &&
-          (i.section === "grow" || i.section === "hobbies" || i.section === "people"),
+          (i.section === "grow" ||
+            i.section === "hobbies" ||
+            i.section === "people" ||
+            i.section === "wishlist"),
       ),
     [items],
   );

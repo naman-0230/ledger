@@ -157,6 +157,32 @@ export default function PersonDetailBody({ item }) {
       .then((data) => setAllPeople((data.items ?? []).filter((p) => !p.isArchived && p.id !== item.id)))
       .catch(() => {});
   }, [item.id]);
+    // Fetch wishlist items linked to this person via item_links (gifts)
+  const [linkedGifts, setLinkedGifts] = useState([]);
+  useEffect(() => {
+    fetch(`${API_URL}/item-links?itemId=${item.id}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then(async (data) => {
+        const wishlistLinks = (data.links ?? []).filter(
+          (l) => l.otherItem?.section === "wishlist" && !l.otherItem?.isArchived,
+        );
+        if (wishlistLinks.length === 0) return;
+
+        // Fetch full details for each linked wishlist item
+        const results = [];
+        for (const link of wishlistLinks) {
+          try {
+            const res = await fetch(`${API_URL}/items/${link.otherItem.id}`);
+            if (res.ok) {
+              const { item: fullItem } = await res.json();
+              if (fullItem.details?.isGift) results.push(fullItem);
+            }
+          } catch {}
+        }
+        setLinkedGifts(results);
+      })
+      .catch(() => {});
+  }, [item.id]);
 
   function findMatchingPerson(name) {
     if (!name) return null;
@@ -594,6 +620,51 @@ export default function PersonDetailBody({ item }) {
                 )}
               </li>
             ))}
+          </ul>
+        </section>
+      )}
+            {linkedGifts.length > 0 && (
+        <section className="detail-block">
+          <h3>
+            <Gift size={14} style={{ verticalAlign: "middle", marginRight: 6 }} />
+            Wishlist gifts for {item.title}{" "}
+            <em className="detail-count">{linkedGifts.length}</em>
+          </h3>
+          <ul className="person-linked-gifts">
+            {linkedGifts.map((gift) => {
+              const g = gift.details ?? {};
+              const image =
+                (Array.isArray(g.imageUrls) && g.imageUrls[0]) || g.imageUrl;
+              const isReceived =
+                gift.status === "received" ||
+                gift.status === "in progress" ||
+                gift.status === "finished";
+              return (
+                <li key={gift.id}>
+                  <Link
+                    to={`/item/${gift.id}`}
+                    className="person-linked-gift-link"
+                  >
+                    {image && (
+                      <img
+                        src={image}
+                        alt=""
+                        className="person-linked-gift-thumb"
+                        loading="lazy"
+                      />
+                    )}
+                    <div className="person-linked-gift-body">
+                      <strong>{gift.title}</strong>
+                      <small>
+                        {g.category && `${g.category} · `}
+                        {gift.amount > 0 && `₹${gift.amount}`}
+                        {isReceived && " · ✓ received"}
+                      </small>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

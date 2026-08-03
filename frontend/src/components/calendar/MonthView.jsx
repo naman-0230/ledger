@@ -114,6 +114,13 @@ export default function MonthView({ anchorDate, items, mediaReleases = [], onSel
                         : "cal-month-event cal-month-hobby-reminder";
                     prefix = "";
                     title = release.title;
+                  } else if (release.source === "wishlist") {
+                    className =
+                      release.type === "wish-expiration"
+                        ? "cal-month-event cal-month-wish-expiration"
+                        : "cal-month-event cal-month-wish-revisit";
+                    prefix = "";
+                    title = release.title;
                   }
 
                   return (

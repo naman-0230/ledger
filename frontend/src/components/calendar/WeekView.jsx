@@ -283,6 +283,26 @@ export default function WeekView({ weekStart, items, mediaReleases = [], onSched
                           </div>
                         );
                       }
+                      // Wishlist events
+                      if (release.source === "wishlist") {
+                        const isExpiration = release.type === "wish-expiration";
+                        const icon = isExpiration ? "⏰" : "🔔";
+                        const titleClean = release.title.replace(/^[⏰🔔]\s*/, "");
+                        return (
+                          <div
+                            key={release.id}
+                            className={`cal-allday-pill ${isExpiration ? "cal-wish-expiration-inline" : "cal-wish-revisit-inline"}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (release.itemId) navigate(`/item/${release.itemId}`);
+                            }}
+                            title={release.subtitle}
+                          >
+                            <span className="cal-media-release-icon">{icon}</span>
+                            {titleClean}
+                          </div>
+                        );
+                      }
                       // Media release (default)
                       return (
                         <div

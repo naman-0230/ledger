@@ -22476,3 +22476,1428 @@ html { transition: background-color 0.2s, color 0.2s; }
   background: rgba(236, 72, 153, 0.10);
   border-radius: 999px;
 }
+
+/* ═══════════════════════════════════════════════════
+   WISHLIST ROUND 1 — Modal enhancements
+   ═══════════════════════════════════════════════════ */
+
+/* Skin concerns chip toggle */
+.concern-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.concern-chip {
+  padding: 4px 10px;
+  background: var(--soft-line);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+  text-transform: capitalize;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.concern-chip:hover {
+  color: var(--ink);
+}
+
+.concern-chip.is-active {
+  background: rgba(251, 146, 60, 0.15);
+  color: rgb(194, 65, 12);
+  border-color: rgb(251, 146, 60);
+}
+
+/* ═══════════════════════════════════════════════════
+   WISHLIST ROUND 2 — View redesign
+   ═══════════════════════════════════════════════════ */
+
+/* ─── Stats bar ─── */
+.wish-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0 20px 0;
+}
+
+.wish-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 10px 14px;
+  background: var(--soft-line);
+  border-radius: 10px;
+  min-width: 80px;
+}
+
+.wish-stat b {
+  font-size: 20px;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.wish-stat small {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.wish-stat-value b {
+  color: rgb(249, 115, 22);
+}
+
+.wish-stat-good {
+  background: rgba(34, 197, 94, 0.10);
+}
+.wish-stat-good b {
+  color: rgb(21, 128, 61);
+}
+
+.wish-stat-gift {
+  background: rgba(236, 72, 153, 0.10);
+}
+.wish-stat-gift b {
+  color: rgb(190, 24, 93);
+}
+
+.wish-stat-warn {
+  background: rgba(234, 179, 8, 0.10);
+}
+.wish-stat-warn b {
+  color: rgb(180, 130, 8);
+}
+
+.wish-stat-info {
+  background: rgba(59, 130, 246, 0.10);
+}
+.wish-stat-info b {
+  color: rgb(37, 99, 235);
+}
+
+/* ─── Type tabs ─── */
+.wish-type-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--soft-line);
+}
+
+.wish-type-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.wish-type-tab:hover {
+  background: var(--soft-line);
+  color: var(--ink);
+}
+
+.wish-type-tab.is-active {
+  background: rgb(249, 115, 22);
+  color: white;
+  border-color: rgb(249, 115, 22);
+}
+
+.wish-type-tab em {
+  font-style: normal;
+  font-size: 10px;
+  opacity: 0.75;
+  background: rgba(255, 255, 255, 0.2);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.wish-type-tab:not(.is-active) em {
+  background: var(--soft-line);
+}
+
+/* ─── Toolbar ─── */
+.wish-toolbar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.wish-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--soft-line);
+  border-radius: 8px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.wish-search-bar input {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--ink);
+  font-size: 13px;
+  outline: none;
+}
+
+.wish-search-bar button {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.wish-toolbar-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.wish-view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--soft-line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.wish-view-toggle button {
+  padding: 6px 10px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.wish-view-toggle button.is-active {
+  background: rgb(249, 115, 22);
+  color: white;
+}
+
+/* ─── Sections ─── */
+.wish-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.wish-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wish-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  width: fit-content;
+}
+
+.wish-section-head > svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.wish-section-head em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 2px 8px;
+  background: var(--soft-line);
+  border-radius: 999px;
+}
+
+.wish-section-warn .wish-section-head {
+  color: rgb(180, 130, 8);
+}
+
+.wish-section-info .wish-section-head {
+  color: rgb(37, 99, 235);
+}
+
+/* ─── Grid ─── */
+.wish-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.wish-list-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ─── WishCard (grid) ─── */
+.wish-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 0 14px 0;
+  background: var(--surface, white);
+  border: 1px solid var(--soft-line);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.wish-card:hover {
+  border-color: rgb(249, 115, 22);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.12);
+}
+
+.wish-card > *:not(.wish-card-image) {
+  margin-left: 14px;
+  margin-right: 14px;
+}
+
+.wish-card > .wish-card-top {
+  margin-top: 10px;
+}
+
+.wish-card h4 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+/* Priority-based border tint */
+.wish-card-priority-must {
+  border-color: rgba(239, 68, 68, 0.25);
+}
+.wish-card-priority-must:hover {
+  border-color: rgb(239, 68, 68);
+}
+.wish-card-priority-high {
+  border-color: rgba(251, 146, 60, 0.25);
+}
+
+.wish-card-image {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--soft-line);
+}
+
+.wish-card-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.wish-card-image-empty {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.08), rgba(249, 115, 22, 0.03));
+}
+
+.wish-card-priority-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  font-style: normal;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  backdrop-filter: blur(6px);
+  background: rgba(255, 255, 255, 0.9) !important;
+}
+
+.dark .wish-card-priority-badge {
+  background: rgba(0, 0, 0, 0.6) !important;
+  color: white;
+}
+
+.wish-card-discount-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgb(21, 128, 61);
+  color: white;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.wish-card-gift-badge {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  background: rgba(236, 72, 153, 0.9);
+  color: white;
+  padding: 4px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+
+.wish-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.wish-card-edit {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.wish-card-edit:hover {
+  background: var(--soft-line);
+  color: var(--ink);
+}
+
+.wish-card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.wish-chip {
+  font-style: normal;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--soft-line);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.wish-chip-gift {
+  background: rgba(236, 72, 153, 0.12);
+  color: rgb(190, 24, 93);
+}
+
+.wish-card-purpose {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+  font-style: italic;
+}
+
+.wish-card-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.wish-card-price-row b {
+  font-size: 16px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.wish-card-original-price {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.wish-card-noprice {
+  font-style: italic;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.wish-card-revisit-note {
+  padding: 6px 10px;
+  background: rgba(59, 130, 246, 0.10);
+  color: rgb(37, 99, 235);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.wish-card-sitting {
+  padding: 6px 10px;
+  background: rgba(234, 179, 8, 0.10);
+  color: rgb(180, 130, 8);
+  border-radius: 6px;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+}
+
+.wish-card-foot {
+  display: flex;
+  justify-content: stretch;
+}
+
+.wish-received-btn {
+  padding: 8px 14px;
+  border: 1px solid var(--soft-line);
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  width: 100%;
+}
+
+.wish-received-btn:hover {
+  background: rgb(249, 115, 22);
+  color: white;
+  border-color: rgb(249, 115, 22);
+}
+
+.wish-received-btn.is-received {
+  background: rgb(34, 197, 94);
+  color: white;
+  border-color: rgb(34, 197, 94);
+}
+
+.wish-received-btn.is-received:hover {
+  background: transparent;
+  color: var(--muted);
+  border-color: var(--soft-line);
+}
+
+/* ─── List row ─── */
+.wish-list-row {
+  display: grid;
+  grid-template-columns: 48px 1fr auto auto;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--surface, white);
+  border: 1px solid var(--soft-line);
+  border-radius: 10px;
+  cursor: pointer;
+  align-items: center;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.wish-list-row:hover {
+  border-color: rgb(249, 115, 22);
+  transform: translateY(-1px);
+}
+
+.wish-list-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--soft-line);
+}
+
+.wish-list-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wish-list-thumb-empty {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+
+.wish-list-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wish-list-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.wish-list-title-row strong {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.wish-priority-emoji {
+  font-style: normal;
+  font-size: 12px;
+}
+
+.wish-list-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+
+.wish-list-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.wish-price {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.wish-discount {
+  font-style: normal;
+  color: rgb(21, 128, 61);
+  font-weight: 500;
+}
+
+.wish-list-revisit {
+  color: rgb(37, 99, 235);
+  font-weight: 500;
+}
+
+.wish-list-stale {
+  color: rgb(180, 130, 8);
+}
+
+/* ─── Mobile adjustments ─── */
+@media (max-width: 700px) {
+  .wish-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+
+  .wish-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .wish-toolbar-controls {
+    justify-content: space-between;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   WISHLIST ROUND 3 — Detail body + received modal
+   ═══════════════════════════════════════════════════ */
+
+/* ─── Detail root ─── */
+.wish-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ─── Gallery ─── */
+.wish-detail-gallery {
+  padding: 0 !important;
+}
+
+.wish-detail-single-image {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.wish-detail-single-image img {
+  width: 100%;
+  max-height: 400px;
+  object-fit: cover;
+  display: block;
+}
+
+.wish-detail-image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.wish-detail-image-thumb {
+  aspect-ratio: 1;
+  border: none;
+  padding: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--soft-line);
+  transition: transform 0.15s ease;
+}
+
+.wish-detail-image-thumb:hover {
+  transform: scale(1.02);
+}
+
+.wish-detail-image-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ─── Snapshot grid (shared with clothes/skincare) ─── */
+.wish-snapshot {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.wish-snapshot > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--soft-line);
+  border-radius: 8px;
+}
+
+.wish-snapshot .detail-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.wish-snapshot b {
+  font-size: 14px;
+  color: var(--ink);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wish-detail-price {
+  color: rgb(249, 115, 22);
+}
+
+.wish-detail-original-price {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: line-through;
+  margin-top: 2px;
+}
+
+.wish-detail-discount {
+  color: rgb(21, 128, 61);
+}
+
+/* ─── Received CTA ─── */
+.wish-received-cta {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px !important;
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.08), rgba(249, 115, 22, 0.03));
+  border: 1px solid rgba(249, 115, 22, 0.20);
+  border-radius: 10px;
+}
+
+.wish-received-cta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wish-received-cta strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.wish-received-cta small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.wish-received-cta-btn {
+  padding: 10px 16px;
+  background: rgb(249, 115, 22);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.15s ease, transform 0.15s ease;
+  flex-shrink: 0;
+}
+
+.wish-received-cta-btn:hover:not(:disabled) {
+  background: rgb(234, 88, 12);
+  transform: translateY(-1px);
+}
+
+.wish-received-cta-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ─── Revisit CTA ─── */
+.wish-revisit-cta {
+  padding: 14px 18px !important;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(59, 130, 246, 0.03));
+  border-left: 3px solid rgb(59, 130, 246);
+  border-radius: 8px;
+}
+
+.wish-revisit-cta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wish-revisit-cta strong {
+  color: rgb(37, 99, 235);
+}
+
+.wish-revisit-cta small {
+  color: var(--muted);
+}
+
+/* ─── Purpose ─── */
+.wish-detail-purpose {
+  font-style: italic;
+  border-left: 2px solid rgb(249, 115, 22);
+  padding-left: 12px;
+  color: var(--ink);
+}
+
+/* ─── Source ─── */
+.wish-source-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wish-source-row,
+.wish-source-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--soft-line);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.wish-source-link:hover {
+  background: var(--surface, white);
+  box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.1);
+}
+
+/* ─── Alternatives ─── */
+.wish-alternatives-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wish-alternatives-list li {
+  padding: 8px 12px;
+  background: var(--soft-line);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--ink);
+  position: relative;
+  padding-left: 28px;
+}
+
+.wish-alternatives-list li::before {
+  content: "→";
+  position: absolute;
+  left: 12px;
+  color: var(--muted);
+}
+
+/* ─── Revisit info ─── */
+.wish-detail-revisit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--soft-line);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.wish-detail-revisit.is-ready {
+  background: rgba(59, 130, 246, 0.10);
+  color: rgb(37, 99, 235);
+}
+
+/* ─── Gift section ─── */
+.wish-detail-gift-section {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.05), transparent);
+  border-left: 2px solid rgba(236, 72, 153, 0.3);
+}
+
+/* ─── Clothes fit notes ─── */
+.wish-detail-fit-notes {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  font-style: italic;
+  padding: 8px 12px;
+  background: var(--soft-line);
+  border-radius: 6px;
+}
+
+/* ─── Skincare: expiration warning ─── */
+.wish-expiration-warn {
+  padding: 14px 18px !important;
+  background: rgba(234, 179, 8, 0.08);
+  border-left: 3px solid rgb(234, 179, 8);
+  border-radius: 8px;
+}
+
+.wish-expiration-warn > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wish-expiration-warn strong {
+  color: rgb(180, 130, 8);
+  font-size: 14px;
+}
+
+.wish-expiration-warn span {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.wish-expiration-warn em {
+  font-style: normal;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.wish-expiration-warn.is-expired {
+  background: rgba(239, 68, 68, 0.08);
+  border-left-color: rgb(239, 68, 68);
+}
+
+.wish-expiration-warn.is-expired strong {
+  color: rgb(220, 38, 38);
+}
+
+.wish-expiration-warn.is-near-expired {
+  background: rgba(251, 146, 60, 0.10);
+  border-left-color: rgb(251, 146, 60);
+}
+
+.wish-expiration-warn.is-near-expired strong {
+  color: rgb(194, 65, 12);
+}
+
+/* ─── Skincare: concerns ─── */
+.wish-concerns-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wish-concern-chip {
+  font-style: normal;
+  padding: 4px 10px;
+  background: rgba(251, 146, 60, 0.12);
+  color: rgb(194, 65, 12);
+  border-radius: 999px;
+  font-size: 11px;
+  text-transform: capitalize;
+}
+
+/* ─── Skincare: ingredients ─── */
+.wish-ingredients-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wish-ingredients-list li {
+  padding: 8px 12px;
+  background: var(--soft-line);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wish-ingredients-list svg {
+  color: rgb(249, 115, 22);
+}
+
+/* ─── Skincare: reaction ─── */
+.wish-reaction-block {
+  background: rgba(239, 68, 68, 0.05);
+  border-left: 2px solid rgb(239, 68, 68);
+}
+
+/* ─── Skincare: repurchase ─── */
+.wish-repurchase-answer {
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.wish-repurchase-yes {
+  background: rgba(34, 197, 94, 0.12);
+  color: rgb(21, 128, 61);
+}
+
+.wish-repurchase-no {
+  background: rgba(239, 68, 68, 0.12);
+  color: rgb(220, 38, 38);
+}
+
+.wish-repurchase-maybe {
+  background: rgba(234, 179, 8, 0.12);
+  color: rgb(180, 130, 8);
+}
+
+/* ─── Lightbox ─── */
+.wish-lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.9);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
+  padding: 40px;
+}
+
+.wish-lightbox img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 8px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.wish-lightbox-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 40px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 18px;
+  backdrop-filter: blur(6px);
+}
+
+/* ═══════════════════════════════════════════════════
+   RECEIVED FINANCE MODAL
+   ═══════════════════════════════════════════════════ */
+
+.modal-head-orange {
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.08), transparent);
+}
+
+.modal-tone-orange .modal-tone-accent {
+  background: rgb(249, 115, 22);
+}
+
+.received-modal-intro {
+  margin: 0 0 16px 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.received-modal-intro strong {
+  color: var(--ink);
+}
+
+.received-modal-actions {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ═══════════════════════════════════════════════════
+   WISHLIST ROUND 4 — Home tile + calendar pills + person linked gifts
+   ═══════════════════════════════════════════════════ */
+
+/* ─── Wishlist nudges tile ─── */
+.wish-nudges-tile {
+  padding: 16px 18px;
+}
+
+.wish-nudges-see-all {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.wish-nudges-see-all:hover {
+  background: var(--soft-line);
+  color: var(--ink);
+}
+
+.wish-nudges-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.wish-nudge-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  align-items: center;
+  border-radius: 10px;
+  overflow: hidden;
+  transition: background 0.15s ease;
+}
+
+.wish-nudge-row:hover {
+  background: var(--soft-line);
+}
+
+.wish-nudge-inner {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  min-width: 0;
+}
+
+.wish-nudge-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.wish-nudge-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: rgba(249, 115, 22, 0.12);
+  color: rgb(194, 65, 12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.wish-nudge-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.wish-nudge-body strong {
+  font-size: 13px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wish-nudge-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+}
+
+.wish-nudge-message {
+  font-weight: 500;
+}
+
+.wish-nudge-meta em {
+  font-style: normal;
+  color: var(--muted);
+}
+
+/* Type-specific message color */
+.wish-nudge-revisit .wish-nudge-message {
+  color: rgb(37, 99, 235);
+}
+.wish-nudge-expiring .wish-nudge-message {
+  color: rgb(194, 65, 12);
+}
+.wish-nudge-expired .wish-nudge-message {
+  color: rgb(220, 38, 38);
+  font-weight: 600;
+}
+.wish-nudge-sitting .wish-nudge-message {
+  color: rgb(180, 130, 8);
+}
+
+.wish-nudge-dismiss {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 6px;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+  font-size: 12px;
+}
+
+.wish-nudge-row:hover .wish-nudge-dismiss {
+  opacity: 0.6;
+}
+
+.wish-nudge-dismiss:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--ink);
+  opacity: 1 !important;
+}
+
+.dark .wish-nudge-dismiss:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* ═══════════════════════════════════════════════════
+   Calendar: Wishlist pills
+   ═══════════════════════════════════════════════════ */
+
+/* Day view */
+.cal-wish-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  max-width: fit-content;
+  min-height: 32px;
+  background: rgba(249, 115, 22, 0.10);
+  border: 1px dashed rgba(249, 115, 22, 0.40);
+}
+
+.cal-wish-pill:hover {
+  background: rgba(249, 115, 22, 0.18);
+  border-color: rgb(249, 115, 22);
+  border-style: solid;
+}
+
+.cal-wish-pill.cal-wish-expiration {
+  background: rgba(234, 179, 8, 0.10);
+  border-color: rgba(234, 179, 8, 0.40);
+}
+
+.cal-wish-pill.cal-wish-expiration:hover {
+  background: rgba(234, 179, 8, 0.18);
+  border-color: rgb(234, 179, 8);
+}
+
+.cal-wish-pill.cal-wish-revisit {
+  background: rgba(59, 130, 246, 0.10);
+  border-color: rgba(59, 130, 246, 0.40);
+}
+
+.cal-wish-pill.cal-wish-revisit:hover {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: rgb(59, 130, 246);
+}
+
+.cal-wish-icon {
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.cal-wish-title {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* Week view */
+.cal-allday-pill.cal-wish-expiration-inline {
+  background: rgba(234, 179, 8, 0.10);
+  border: 1px dashed rgba(234, 179, 8, 0.40);
+  color: var(--ink);
+}
+
+.cal-allday-pill.cal-wish-expiration-inline:hover {
+  background: rgba(234, 179, 8, 0.18);
+}
+
+.cal-allday-pill.cal-wish-revisit-inline {
+  background: rgba(59, 130, 246, 0.10);
+  border: 1px dashed rgba(59, 130, 246, 0.40);
+  color: var(--ink);
+}
+
+.cal-allday-pill.cal-wish-revisit-inline:hover {
+  background: rgba(59, 130, 246, 0.18);
+}
+
+/* Month view */
+.cal-month-event.cal-month-wish-expiration {
+  background: rgba(234, 179, 8, 0.14);
+  color: rgb(180, 130, 8);
+  border-left: 2px solid rgba(234, 179, 8, 0.6);
+}
+
+.cal-month-event.cal-month-wish-revisit {
+  background: rgba(59, 130, 246, 0.14);
+  color: rgb(37, 99, 235);
+  border-left: 2px solid rgba(59, 130, 246, 0.6);
+}
+
+/* ═══════════════════════════════════════════════════
+   Person detail: linked wishlist gifts
+   ═══════════════════════════════════════════════════ */
+
+.person-linked-gifts {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.person-linked-gifts li {
+  padding: 0;
+}
+
+.person-linked-gift-link {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--soft-line);
+  border-radius: 8px;
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.person-linked-gift-link:hover {
+  background: rgba(236, 72, 153, 0.10);
+  transform: translateX(2px);
+}
+
+.person-linked-gift-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.person-linked-gift-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.person-linked-gift-body strong {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.person-linked-gift-body small {
+  font-size: 11px;
+  color: var(--muted);
+}

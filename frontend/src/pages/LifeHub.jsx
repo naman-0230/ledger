@@ -67,6 +67,7 @@ import GenericModal from "../components/modals/GenericModal";
 import TransferModal from "../components/modals/TransferModal";
 import MediaModal from "../components/modals/MediaModal";
 import FlashcardModal from "../components/modals/FlashcardModal";
+import WishModal from "../components/modals/WishModal";
 
 // Shared
 import BulkBar from "../components/shared/BulkBar";
@@ -1121,6 +1122,7 @@ function modalKeyFor(section, type) {
         "finance:iou": "iou",
         "finance:subscription": "subscription",
         "finance:investment": "investment",
+        "wishlist:wish": "wish",
         "wishlist:clothes": "clothes",
         "wishlist:skincare": "skincare",
         "travel:trip": "trip",
@@ -1150,7 +1152,7 @@ function getDefaultTypeForSection(section) {
         hobbies: "hobby",
         guides: "guide",
         finance: "expense",
-        wishlist: "entertainment",
+        wishlist: "wish",
         travel: "trip",
         news: "headline",
         people: "person",
@@ -1214,6 +1216,8 @@ function renderModal(modal, onClose, onSaved, allItems) {
             return <InvestmentModal {...commonProps} />;
         case "entertainment":
             return <EntertainmentModal {...commonProps} />;
+        case "wish":
+            return <WishModal {...commonProps} />;
         case "clothes":
             return <ClothesModal {...commonProps} />;
         case "skincare":

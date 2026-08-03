@@ -32,6 +32,7 @@ import ReviewDueTile from "../home/ReviewDueTile";
 import CurrentlyLearningTile from "../home/CurrentlyLearningTile";
 import UpcomingBirthdaysTile from "../home/UpcomingBirthdaysTile";
 import ReachOutTile from "../home/ReachOutTile";
+import WishlistNudgesTile from "../home/WishlistNudgesTile";
 
 import {
   personal,
@@ -397,14 +398,14 @@ export default function HomeView({
         )}
 
       </div>
-
-      {/* Reach out — full width strip since it stands alone now */}
+      {/* People + Wishlist nudges row — both stand alone */}
       <div className="home-strips-row">
         <ReachOutTile
           items={items}
           onView={onView}
           onRefresh={() => window.location.reload()}
         />
+        <WishlistNudgesTile items={items} onView={onView} />
       </div>
 
       {/* Context row 1 — Currently consuming + Currently learning */}

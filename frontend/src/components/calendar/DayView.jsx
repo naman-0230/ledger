@@ -221,7 +221,7 @@ function MediaReleasePill({ release, onGrowClick }) {
       );
     }
   }
-    if (release.source === "hobbies") {
+  if (release.source === "hobbies") {
     const isRecurring = release.type === "hobby-recurring";
     return (
       <button
@@ -246,7 +246,7 @@ function MediaReleasePill({ release, onGrowClick }) {
     );
   }
 
-    if (release.source === "people") {
+  if (release.source === "people") {
     const iconMap = {
       "person-birthday": "🎂",
       "person-anniversary": "💝",
@@ -267,6 +267,26 @@ function MediaReleasePill({ release, onGrowClick }) {
         <span className="cal-person-icon">{icon}</span>
         <span className="cal-person-title">{titleClean}</span>
         <span className="cal-person-subtitle">{release.subtitle}</span>
+      </button>
+    );
+  }
+
+    if (release.source === "wishlist") {
+    const isExpiration = release.type === "wish-expiration";
+    const icon = isExpiration ? "⏰" : "🔔";
+    const titleClean = release.title.replace(/^[⏰🔔]\s*/, "");
+
+    return (
+      <button
+        className={`cal-wish-pill ${isExpiration ? "cal-wish-expiration" : "cal-wish-revisit"}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (release.itemId) navigate(`/item/${release.itemId}`);
+        }}
+        title={release.subtitle}
+      >
+        <span className="cal-wish-icon">{icon}</span>
+        <span className="cal-wish-title">{titleClean}</span>
       </button>
     );
   }

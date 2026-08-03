@@ -1,4 +1,4 @@
-import { CheckCircle2, DollarSign, Film, GraduationCap, Users, Heart, Sparkles, TrendingUp, X } from "lucide-react";
+import { CheckCircle2, DollarSign, Film, GraduationCap, Users, Heart, Sparkles, ShoppingBag , TrendingUp, X } from "lucide-react";
 import { useState } from "react";
 import { computeMonthlyDigest } from "../../lib/digest";
 import { formatMoney, lsGet, lsSet } from "../../lib/utils";
@@ -25,7 +25,7 @@ export default function MonthlyDigestTile({ items, checkins }) {
   if (dismissed) return null;
 
   // Skip if the month was empty
-     const isMeaningful =
+  const isMeaningful =
     digest.tasksCompleted > 0 ||
     digest.habitCheckins > 0 ||
     digest.itemsCreated > 0 ||
@@ -34,7 +34,8 @@ export default function MonthlyDigestTile({ items, checkins }) {
     digest.newVocab > 0 ||
     digest.hobbySessions > 0 ||
     digest.peopleInteractions > 0 ||
-    digest.peopleNew > 0;
+    digest.wishlistAdded > 0 ||
+    digest.wishlistReceived > 0;
 
   if (!isMeaningful) return null;
 
@@ -119,6 +120,15 @@ export default function MonthlyDigestTile({ items, checkins }) {
             <div>
               <b>{digest.peopleInteractions}</b>
               <small>interactions</small>
+            </div>
+          </div>
+        )}
+                {(digest.wishlistAdded > 0 || digest.wishlistReceived > 0) && (
+          <div className="digest-stat">
+            <ShoppingBag size={15} />
+            <div>
+              <b>{digest.wishlistReceived}</b>
+              <small>wishlist items received</small>
             </div>
           </div>
         )}
@@ -232,6 +242,46 @@ export default function MonthlyDigestTile({ items, checkins }) {
             <p>
               Added <b>{digest.peopleNew}</b> new{" "}
               {digest.peopleNew === 1 ? "person" : "people"} to your circle.
+            </p>
+          </div>
+        )}
+                {digest.wishlistReceived > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">🛍️</span>
+            <p>
+              Received <b>{digest.wishlistReceived}</b> wishlist item
+              {digest.wishlistReceived === 1 ? "" : "s"}
+              {digest.wishlistSpent > 0 && (
+                <>
+                  {" ("}
+                  <b>
+                    {formatMoney(
+                      digest.wishlistSpent.toFixed(2),
+                      digest.wishlistCurrency,
+                    )}
+                  </b>
+                  {")"}
+                </>
+              )}
+              . Added <b>{digest.wishlistAdded}</b>. Dropped{" "}
+              <b>{digest.wishlistDropped}</b>.
+            </p>
+          </div>
+        )}
+
+        {digest.wishlistCurrentValue > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">💭</span>
+            <p>
+              Currently wanting <b>{digest.wishlistCurrentWanting}</b> item
+              {digest.wishlistCurrentWanting === 1 ? "" : "s"} worth{" "}
+              <b>
+                {formatMoney(
+                  digest.wishlistCurrentValue.toFixed(2),
+                  digest.wishlistCurrency,
+                )}
+              </b>
+              .
             </p>
           </div>
         )}

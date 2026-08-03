@@ -1,4 +1,4 @@
-import { CheckCircle2, DollarSign, Film, GraduationCap, Heart, Plane, Sparkles, Users, TrendingUp, X } from "lucide-react";
+import { CheckCircle2, DollarSign, Film, GraduationCap, Heart, Plane, ShoppingBag, Sparkles, TrendingUp, Users, X } from "lucide-react";
 import { useState } from "react";
 import { computeYearlyDigest } from "../../lib/digest";
 import { formatMoney, lsGet, lsSet } from "../../lib/utils";
@@ -26,7 +26,11 @@ export default function YearlyDigestTile({ items, checkins }) {
   const isMeaningful =
     digest.tasksCompleted > 0 ||
     digest.habitCheckins > 0 ||
-    digest.itemsCreated > 0;
+    digest.itemsCreated > 0 ||
+    digest.hobbySessions > 0 ||
+    digest.peopleInteractions > 0 ||
+    digest.peopleNew > 0 ||
+    digest.wishlistReceived > 0;
 
   if (!isMeaningful) return null;
 
@@ -114,6 +118,24 @@ export default function YearlyDigestTile({ items, checkins }) {
             </div>
           </div>
         )}
+        {digest.peopleInteractions > 0 && (
+          <div className="digest-stat">
+            <Users size={15} />
+            <div>
+              <b>{digest.peopleInteractions}</b>
+              <small>interactions</small>
+            </div>
+          </div>
+        )}
+        {digest.wishlistReceived > 0 && (
+          <div className="digest-stat">
+            <ShoppingBag size={15} />
+            <div>
+              <b>{digest.wishlistReceived}</b>
+              <small>wishlist items received</small>
+            </div>
+          </div>
+        )}
         {(digest.moneyEarned > 0 || digest.moneySpent > 0) && (
           <div className="digest-stat">
             <DollarSign size={15} />
@@ -129,7 +151,9 @@ export default function YearlyDigestTile({ items, checkins }) {
         digest.mediaBreakdown?.length > 0 ||
         digest.practiceSessions > 0 ||
         digest.newVocab > 0 ||
-        digest.hobbySessions > 0) && (
+        digest.hobbySessions > 0 ||
+        digest.peopleInteractions > 0 ||
+        digest.wishlistReceived > 0) && (
         <div className="digest-body">
           {digest.topHabits.length > 0 && (
             <div className="digest-line">
@@ -205,6 +229,50 @@ export default function YearlyDigestTile({ items, checkins }) {
                   </>
                 )}
                 .
+              </p>
+            </div>
+          )}
+
+          {digest.peopleInteractions > 0 && (
+            <div className="digest-line">
+              <span className="digest-icon">💬</span>
+              <p>
+                <b>{digest.peopleInteractions}</b> logged interactions with{" "}
+                <b>{digest.peopleContacted}</b>{" "}
+                {digest.peopleContacted === 1 ? "person" : "people"} this year.
+              </p>
+            </div>
+          )}
+
+          {digest.peopleNew > 0 && (
+            <div className="digest-line">
+              <span className="digest-icon">👋</span>
+              <p>
+                Added <b>{digest.peopleNew}</b> new{" "}
+                {digest.peopleNew === 1 ? "person" : "people"} to your life this year.
+              </p>
+            </div>
+          )}
+
+          {digest.wishlistReceived > 0 && (
+            <div className="digest-line">
+              <span className="digest-icon">🛍️</span>
+              <p>
+                <b>{digest.wishlistReceived}</b> wishlist items received this year
+                {digest.wishlistSpent > 0 && (
+                  <>
+                    {" — "}
+                    <b>
+                      {formatMoney(
+                        digest.wishlistSpent.toFixed(2),
+                        digest.wishlistCurrency,
+                      )}
+                    </b>{" "}
+                    spent
+                  </>
+                )}
+                . Added <b>{digest.wishlistAdded}</b>, dropped{" "}
+                <b>{digest.wishlistDropped}</b>.
               </p>
             </div>
           )}

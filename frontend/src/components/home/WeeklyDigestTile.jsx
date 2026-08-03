@@ -1,4 +1,4 @@
-import { CheckCircle2, Film, GraduationCap, Heart, Sparkles, Users, TrendingUp, X } from "lucide-react";
+import { CheckCircle2, Film, GraduationCap, Heart, ShoppingBag, Sparkles, Users, TrendingUp, X } from "lucide-react";
 import { useState } from "react";
 import { computeWeeklyDigest } from "../../lib/digest";
 import { MOOD_OPTIONS } from "../../lib/constants";
@@ -13,7 +13,7 @@ export default function WeeklyDigestTile({ items, checkins }) {
 
   if (dismissed) return null;
 
-  const isMeaningful =
+   const isMeaningful =
     digest.tasksCompleted > 0 ||
     digest.habitCheckins > 0 ||
     digest.itemsCreated > 0 ||
@@ -23,7 +23,9 @@ export default function WeeklyDigestTile({ items, checkins }) {
     digest.cardsMastered > 0 ||
     digest.hobbySessions > 0 ||
     digest.peopleInteractions > 0 ||
-    digest.peopleBirthdaysInWindow?.length > 0;
+    digest.peopleBirthdaysInWindow?.length > 0 ||
+    digest.wishlistAdded > 0 ||
+    digest.wishlistReceived > 0;
   if (!isMeaningful) return null;
 
   function dismiss() {
@@ -117,6 +119,15 @@ export default function WeeklyDigestTile({ items, checkins }) {
             <div>
               <b>{digest.peopleInteractions}</b>
               <small>interactions</small>
+            </div>
+          </div>
+        )}
+                {(digest.wishlistAdded > 0 || digest.wishlistReceived > 0) && (
+          <div className="digest-stat">
+            <ShoppingBag size={15} />
+            <div>
+              <b>{digest.wishlistAdded + digest.wishlistReceived}</b>
+              <small>wishlist activity</small>
             </div>
           </div>
         )}
@@ -249,6 +260,48 @@ export default function WeeklyDigestTile({ items, checkins }) {
             <p>
               Birthday{digest.peopleBirthdaysInWindow.length === 1 ? "" : "s"} this week:{" "}
               <b>{digest.peopleBirthdaysInWindow.join(", ")}</b>.
+            </p>
+          </div>
+        )}
+                {digest.wishlistReceived > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">🛍️</span>
+            <p>
+              You received <b>{digest.wishlistReceived}</b> item
+              {digest.wishlistReceived === 1 ? "" : "s"} from your wishlist
+              {digest.wishlistSpent > 0 && (
+                <>
+                  {" — "}
+                  <b>
+                    {formatMoney(
+                      digest.wishlistSpent.toFixed(2),
+                      digest.wishlistCurrency,
+                    )}
+                  </b>{" "}
+                  spent
+                </>
+              )}
+              .
+            </p>
+          </div>
+        )}
+
+        {digest.wishlistAdded > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">✨</span>
+            <p>
+              Added <b>{digest.wishlistAdded}</b> new item
+              {digest.wishlistAdded === 1 ? "" : "s"} to your wishlist.
+            </p>
+          </div>
+        )}
+
+        {digest.wishlistDropped > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">🗑️</span>
+            <p>
+              Removed <b>{digest.wishlistDropped}</b> wish
+              {digest.wishlistDropped === 1 ? "" : "es"} — a win for restraint.
             </p>
           </div>
         )}

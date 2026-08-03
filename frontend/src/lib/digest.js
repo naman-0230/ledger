@@ -197,6 +197,59 @@ function computePeopleStats(items, inWindow, startDay, endDay) {
     peopleStaleCount: staleContacts,
   };
 }
+
+// ─── Wishlist stats helper (Wishlist Round 4) ─────────────
+
+function computeWishlistStats(items, inWindow, startDay, endDay) {
+  const wishItems = items.filter(
+    (i) => i.section === "wishlist" && !i.isArchived,
+  );
+
+  // Items added in window
+  const added = wishItems.filter((i) => inWindow(i.createdAt)).length;
+
+  // Items received in window (check receivedDate primarily, fallback to updatedAt when status flipped)
+  const receivedInWindow = wishItems.filter((i) => {
+    const isReceivedStatus =
+      i.status === "received" ||
+      i.status === "in progress" ||
+      i.status === "finished";
+    if (!isReceivedStatus) return false;
+    const dateToCheck = i.details?.receivedDate ?? i.updatedAt?.slice(0, 10);
+    return dateToCheck && dateToCheck >= startDay && dateToCheck < endDay;
+  });
+  const received = receivedInWindow.length;
+
+  // Items dropped in window
+  const dropped = wishItems.filter(
+    (i) => i.status === "dropped" && inWindow(i.updatedAt),
+  ).length;
+
+  // Total wishlist spend in window — sum of received items' amounts
+  const spent = receivedInWindow.reduce(
+    (s, i) => s + Number(i.amount ?? 0),
+    0,
+  );
+
+  // Currency (best-effort — assume single currency for typical user)
+  const currency = wishItems[0]?.currency ?? "INR";
+
+  // Snapshot of current stats (not window-based, but useful in monthly/yearly)
+  const currentlyWanting = wishItems.filter((i) => i.status === "want to").length;
+  const currentListValue = wishItems
+    .filter((i) => i.status === "want to")
+    .reduce((s, i) => s + Number(i.amount ?? 0), 0);
+
+  return {
+    wishlistAdded: added,
+    wishlistReceived: received,
+    wishlistDropped: dropped,
+    wishlistSpent: spent,
+    wishlistCurrency: currency,
+    wishlistCurrentWanting: currentlyWanting,
+    wishlistCurrentValue: currentListValue,
+  };
+}
 // Compute the Monday-Sunday week window for the given date (default: today)
 function weekWindow(fromDate = new Date()) {
   const d = new Date(fromDate);
@@ -327,7 +380,7 @@ export function computeWeeklyDigest(items, checkins, fromDate = new Date()) {
   const hobbyStats = computeHobbyStats(items, inWindow, startDay, endDay);
 
     const peopleStats = computePeopleStats(items, inWindow, startDay, endDay);
-
+  const wishlistStats = computeWishlistStats(items, inWindow, startDay, endDay);
   return {
     weekOf,
     weekOfLabel,
@@ -346,6 +399,7 @@ export function computeWeeklyDigest(items, checkins, fromDate = new Date()) {
     ...growStats,
     ...hobbyStats,
      ...peopleStats,
+      ...wishlistStats,
   };
 }
 
@@ -445,6 +499,7 @@ export function computeMonthlyDigest(items, checkins, fromDate = new Date()) {
       const hobbyStats = computeHobbyStats(items, inWindow, startDay, endDay);
 
         const peopleStats = computePeopleStats(items, inWindow, startDay, endDay);
+          const wishlistStats = computeWishlistStats(items, inWindow, startDay, endDay);
   return {
     monthOf,
     monthLabel,
@@ -463,6 +518,7 @@ export function computeMonthlyDigest(items, checkins, fromDate = new Date()) {
     ...growStats,
     ...hobbyStats,
     ...peopleStats,
+     ...wishlistStats,
   };
 }
 
@@ -525,7 +581,7 @@ export function computeYearlyDigest(items, checkins, fromDate = new Date()) {
     const growStats = computeGrowStats(items, inWindow, startDay, endDay);
       const hobbyStats = computeHobbyStats(items, inWindow, startDay, endDay);
         const peopleStats = computePeopleStats(items, inWindow, startDay, endDay);
-
+  const wishlistStats = computeWishlistStats(items, inWindow, startDay, endDay);
   return {
     year,
     tasksCompleted,
@@ -540,5 +596,6 @@ export function computeYearlyDigest(items, checkins, fromDate = new Date()) {
     ...growStats,
     ...hobbyStats,
     ...peopleStats,
+     ...wishlistStats,
   };
 }

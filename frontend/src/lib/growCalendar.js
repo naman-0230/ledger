@@ -211,6 +211,51 @@ export function getGrowCalendarEvents(items, options = {}) {
       });
     }
 
+        // ─── WISHLIST SECTION ─────────────
+    if (item.section === "wishlist") {
+      const todayMs = new Date(`${todayIso}T00:00:00`).valueOf();
+
+      // Skincare expiration dates
+      if (item.type === "skincare") {
+        const expDate = item.details?.expirationDate;
+        if (expDate) {
+          const expMs = new Date(`${expDate}T00:00:00`).valueOf();
+          if (expMs >= todayMs && expMs <= horizonMs) {
+            results.push({
+              id: `wish-expire-${item.id}`,
+              itemId: item.id,
+              title: `⏰ ${item.title} expires`,
+              type: "wish-expiration",
+              subtitle: item.details?.brand
+                ? `${item.details.brand} · expires`
+                : "Product expiration",
+              date: expDate,
+              source: "wishlist",
+              url: null,
+            });
+          }
+        }
+      }
+
+      // Revisit dates (for items still in want-to)
+      const revisitDate = item.details?.revisitDate;
+      if (revisitDate && item.status === "want to") {
+        const revMs = new Date(`${revisitDate}T00:00:00`).valueOf();
+        if (revMs >= todayMs && revMs <= horizonMs) {
+          results.push({
+            id: `wish-revisit-${item.id}`,
+            itemId: item.id,
+            title: `🔔 Revisit: ${item.title}`,
+            type: "wish-revisit",
+            subtitle: "Time to reconsider this wish",
+            date: revisitDate,
+            source: "wishlist",
+            url: null,
+          });
+        }
+      }
+    }
+
     // ─── PEOPLE SECTION ─────────────
     if (item.section === "people" && item.type === "person") {
       const d = item.details ?? {};
