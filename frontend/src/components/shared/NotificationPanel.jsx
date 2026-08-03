@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-
+import { dismiss as dismissNotification, isDismissed } from "../../lib/notificationDismissal";
 const ICONS = {
   subscription: Repeat,
   birthday: Cake,
@@ -20,7 +20,11 @@ const ICONS = {
 
 export default function NotificationPanel({ notifications, onClose, onRefresh }) {
   const panelRef = useRef(null);
-  const [dismissed, setDismissed] = useState(new Set());
+  const [localDismissed, setLocalDismissed] = useState(new Set());
+
+  // Since LifeHub already filters via filterActive() at fetch time, most dismissed items
+  // won't even reach this component. But localDismissed handles just-clicked-in-session
+  // items for instant UX before onRefresh re-fetches.
 
   useEffect(() => {
     function onDoc(e) {
@@ -30,7 +34,9 @@ export default function NotificationPanel({ notifications, onClose, onRefresh })
     return () => document.removeEventListener("mousedown", onDoc);
   }, [onClose]);
 
-  const visible = notifications.filter((n) => !dismissed.has(n.id));
+  const visible = notifications.filter(
+    (n) => !localDismissed.has(n.id) && !isDismissed(n),
+  );
 
   // Handle click on notification body — navigate based on kind
   function handleNavigate(n) {
@@ -96,8 +102,16 @@ export default function NotificationPanel({ notifications, onClose, onRefresh })
 
                 <button
                   className="notif-dismiss"
-                  onClick={() => setDismissed(new Set([...dismissed, n.id]))}
+                  onClick={() => {
+                    // Persist to localStorage (per-year for recurring items)
+                    dismissNotification(n);
+                    // Optimistic local hide for instant feedback
+                    setLocalDismissed(new Set([...localDismissed, n.id]));
+                    // Trigger re-fetch in LifeHub so panel stays in sync
+                    onRefresh?.();
+                  }}
                   aria-label="Dismiss"
+                  title="Dismiss (won't reappear this year)"
                 >
                   <X size={11} />
                 </button>

@@ -20396,3 +20396,2083 @@ html { transition: background-color 0.2s, color 0.2s; }
 .hobby-card-photo-placeholder-icon.tone-acid-bg { background: rgb(132, 204, 22); }
 .hobby-card-photo-placeholder-icon.tone-sky-bg { background: rgb(14, 165, 233); }
 .hobby-card-photo-placeholder-icon.tone-slate-bg { background: rgb(100, 116, 139); }
+
+/* ═══════════════════════════════════════════════════
+   PEOPLE ROUND 1 — Modal + Avatar + Interaction log
+   ═══════════════════════════════════════════════════ */
+
+/* ─── PersonAvatar (reusable) ─── */
+.person-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.person-avatar-photo {
+  background: var(--soft-line);
+}
+
+.person-avatar-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.person-avatar-letter {
+  color: rgb(190, 24, 93);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.person-avatar-letter span {
+  line-height: 1;
+}
+
+.person-avatar-svg {
+  color: rgb(190, 24, 93);
+  opacity: 0.75;
+}
+
+/* ─── Modal avatar row (photo preview + URL input side-by-side) ─── */
+.person-modal-avatar-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 16px;
+  background: var(--soft-line);
+  border-radius: 10px;
+}
+
+.person-modal-avatar-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ─── Modal section headers (visual dividers) ─── */
+.modal-section-header {
+  padding: 10px 12px;
+  margin: 8px -4px 4px -4px;
+  background: linear-gradient(90deg, rgba(236, 72, 153, 0.06), transparent);
+  border-left: 3px solid rgb(236, 72, 153);
+  border-radius: 4px;
+}
+
+.modal-section-header span {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgb(190, 24, 93);
+}
+
+/* ─── Gift given styling ─── */
+.milestone-row-full.gift-given input[type="text"] {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.milestone-row-full.gift-given input[type="checkbox"]:checked {
+  accent-color: rgb(34, 197, 94);
+}
+
+/* ─── Person detail hero (Round 1 patch — full rewrite in Round 3) ─── */
+.person-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 24px !important;
+}
+
+.person-rel {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.person-category-chip {
+  font-style: normal;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 10px;
+  background: rgba(236, 72, 153, 0.12);
+  color: rgb(190, 24, 93);
+  border-radius: 999px;
+}
+
+/* ═══════════════════════════════════════════════════
+   Interaction log component
+   ═══════════════════════════════════════════════════ */
+
+.interaction-log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.interaction-log-head > span {
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 500;
+}
+
+.interaction-log-count {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.interaction-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.interaction-log-entry {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--soft-line);
+  border-radius: 8px;
+  align-items: start;
+}
+
+.interaction-log-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(236, 72, 153, 0.12);
+  color: rgb(190, 24, 93);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.interaction-log-entry-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.interaction-log-entry-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.interaction-log-type {
+  font-style: normal;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgb(190, 24, 93);
+  font-weight: 600;
+}
+
+.interaction-log-date {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.interaction-log-entry-body p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink);
+  line-height: 1.5;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.interaction-log-mood {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 2px 6px;
+  background: var(--surface, white);
+  border-radius: 4px;
+  align-self: flex-start;
+}
+
+.interaction-log-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--soft-line);
+  border-radius: 8px;
+  border: 1px dashed var(--muted);
+}
+
+.interaction-log-add-row {
+  display: flex;
+  gap: 8px;
+}
+
+.interaction-log-date-input {
+  flex: 1;
+}
+
+.interaction-log-type-input {
+  padding: 6px 10px;
+  border: 1px solid var(--soft-line);
+  border-radius: 6px;
+  background: var(--surface, white);
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.interaction-log-note-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--soft-line);
+  border-radius: 6px;
+  background: var(--surface, white);
+  font-size: 13px;
+  resize: vertical;
+}
+
+.interaction-log-mood-input {
+  padding: 6px 10px;
+  border: 1px solid var(--soft-line);
+  border-radius: 6px;
+  background: var(--surface, white);
+  font-size: 12px;
+}
+
+.interaction-log-add-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.interaction-log-add-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  background: none;
+  border: 1px dashed var(--muted);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+  width: 100%;
+  justify-content: center;
+}
+
+.interaction-log-add-toggle:hover {
+  background: var(--soft-line);
+  color: var(--ink);
+}
+
+/* ─── Gift list on person detail (Round 1 fix) ─── */
+.gift-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gift-list li.gift-item-given .gift-item-text {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.gift-item-occasion {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 2px 8px;
+  background: var(--soft-line);
+  border-radius: 4px;
+}
+
+.gift-item-status {
+  font-style: normal;
+  font-size: 11px;
+  color: rgb(21, 128, 61);
+  padding: 2px 8px;
+  background: rgba(34, 197, 94, 0.10);
+  border-radius: 4px;
+}
+
+/* ═══════════════════════════════════════════════════
+   PEOPLE FIX — important dates + gift toggle + calendar pills
+   ═══════════════════════════════════════════════════ */
+
+/* ─── Important dates list (with calendar toggle) ─── */
+.important-dates-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.important-date-row,
+.important-date-add {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  background: var(--soft-line);
+  border-radius: 6px;
+}
+
+.important-date-add {
+  border: 1px dashed var(--muted);
+}
+
+.important-date-label {
+  min-width: 0;
+}
+
+.important-date-value {
+  width: 140px;
+}
+
+.important-date-cal-toggle {
+  position: relative;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--surface, white);
+  border: 1px solid var(--soft-line);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.important-date-cal-toggle input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.important-date-cal-toggle span {
+  font-size: 14px;
+  opacity: 0.4;
+  transition: opacity 0.15s ease;
+}
+
+.important-date-cal-toggle:has(input:checked) {
+  background: rgba(236, 72, 153, 0.10);
+  border-color: rgb(236, 72, 153);
+}
+
+.important-date-cal-toggle:has(input:checked) span {
+  opacity: 1;
+}
+
+/* ─── Gift toggle button on detail page ─── */
+.gift-item-toggle {
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--muted);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: rgb(34, 197, 94);
+  transition: background 0.15s ease, transform 0.15s ease;
+  flex-shrink: 0;
+  padding: 0;
+  line-height: 1;
+}
+
+.gift-item-toggle:hover:not(:disabled) {
+  transform: scale(1.1);
+}
+
+.gift-item-toggle:disabled {
+  cursor: wait;
+  opacity: 0.5;
+}
+
+.gift-list li.gift-item-given .gift-item-toggle {
+  background: rgb(34, 197, 94);
+  border-color: rgb(34, 197, 94);
+  color: white;
+}
+
+/* ═══════════════════════════════════════════════════
+   Calendar: People event pills
+   ═══════════════════════════════════════════════════ */
+
+/* Day view pill */
+.cal-person-event-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(236, 72, 153, 0.10);
+  border: 1px dashed rgba(236, 72, 153, 0.40);
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  max-width: fit-content;
+  min-height: 32px;
+}
+
+.cal-person-event-pill:hover {
+  background: rgba(236, 72, 153, 0.18);
+  border-color: rgb(236, 72, 153);
+  border-style: solid;
+}
+
+.cal-person-event-pill.cal-person-person-birthday {
+  background: rgba(251, 146, 60, 0.10);
+  border-color: rgba(251, 146, 60, 0.40);
+}
+
+.cal-person-event-pill.cal-person-person-birthday:hover {
+  background: rgba(251, 146, 60, 0.18);
+  border-color: rgb(251, 146, 60);
+}
+
+.cal-person-event-pill.cal-person-person-anniversary {
+  background: rgba(236, 72, 153, 0.10);
+  border-color: rgba(236, 72, 153, 0.40);
+}
+
+.cal-person-event-pill.cal-person-person-important {
+  background: rgba(139, 92, 246, 0.10);
+  border-color: rgba(139, 92, 246, 0.40);
+}
+
+.cal-person-event-pill.cal-person-person-important:hover {
+  background: rgba(139, 92, 246, 0.18);
+  border-color: rgb(139, 92, 246);
+}
+
+.cal-person-icon {
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.cal-person-title {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.cal-person-subtitle {
+  font-size: 10px;
+  color: var(--muted);
+  margin-left: 2px;
+}
+
+/* Week view inline pill */
+.cal-allday-pill.cal-person-inline {
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cal-allday-pill.cal-person-person-birthday-inline {
+  background: rgba(251, 146, 60, 0.10);
+  border: 1px dashed rgba(251, 146, 60, 0.40);
+}
+
+.cal-allday-pill.cal-person-person-birthday-inline:hover {
+  background: rgba(251, 146, 60, 0.18);
+}
+
+.cal-allday-pill.cal-person-person-anniversary-inline {
+  background: rgba(236, 72, 153, 0.10);
+  border: 1px dashed rgba(236, 72, 153, 0.40);
+}
+
+.cal-allday-pill.cal-person-person-anniversary-inline:hover {
+  background: rgba(236, 72, 153, 0.18);
+}
+
+.cal-allday-pill.cal-person-person-important-inline {
+  background: rgba(139, 92, 246, 0.10);
+  border: 1px dashed rgba(139, 92, 246, 0.40);
+}
+
+/* Month view chip */
+.cal-month-event.cal-month-person-birthday {
+  background: rgba(251, 146, 60, 0.14);
+  color: rgb(194, 65, 12);
+  border-left: 2px solid rgb(251, 146, 60);
+}
+
+.cal-month-event.cal-month-person-anniversary {
+  background: rgba(236, 72, 153, 0.14);
+  color: rgb(190, 24, 93);
+  border-left: 2px solid rgb(236, 72, 153);
+}
+
+.cal-month-event.cal-month-person-important {
+  background: rgba(139, 92, 246, 0.14);
+  color: rgb(124, 58, 237);
+  border-left: 2px solid rgb(139, 92, 246);
+}
+
+/* ═══════════════════════════════════════════════════
+   PEOPLE ROUND 2 — View redesign
+   ═══════════════════════════════════════════════════ */
+
+/* ─── Stats bar ─── */
+.people-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0 20px 0;
+}
+
+.people-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 10px 14px;
+  background: var(--soft-line);
+  border-radius: 10px;
+  min-width: 80px;
+}
+
+.people-stat b {
+  font-size: 20px;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.people-stat small {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.people-stat-birthday {
+  background: rgba(251, 146, 60, 0.12);
+}
+
+.people-stat-birthday b {
+  color: rgb(194, 65, 12);
+}
+
+.people-stat-warn {
+  background: rgba(234, 179, 8, 0.12);
+}
+
+.people-stat-warn b {
+  color: rgb(180, 130, 8);
+}
+
+.people-stat-cat {
+  opacity: 0.85;
+}
+
+/* ─── Upcoming birthdays strip ─── */
+.people-birthdays-strip {
+  padding: 12px 14px;
+  background: linear-gradient(135deg, rgba(251, 146, 60, 0.08), rgba(251, 146, 60, 0.02));
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+
+.people-birthdays-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgb(194, 65, 12);
+  margin-bottom: 10px;
+}
+
+.people-birthdays-list {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.people-birthday-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  background: white;
+  border: 1px solid rgba(251, 146, 60, 0.30);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.dark .people-birthday-chip {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.people-birthday-chip:hover {
+  transform: translateY(-1px);
+  border-color: rgb(251, 146, 60);
+}
+
+.people-birthday-chip > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.people-birthday-chip strong {
+  font-size: 12px;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.people-birthday-chip small {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* ─── Reach-out strip ─── */
+.people-reachout-strip {
+  padding: 12px 14px;
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.08), rgba(234, 179, 8, 0.02));
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.people-reachout-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgb(180, 130, 8);
+  margin-bottom: 10px;
+}
+
+.people-reachout-list {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.people-reachout-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  background: white;
+  border: 1px solid rgba(234, 179, 8, 0.30);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.dark .people-reachout-chip {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.people-reachout-chip:hover {
+  transform: translateY(-1px);
+  border-color: rgb(234, 179, 8);
+}
+
+.people-reachout-chip > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.people-reachout-chip strong {
+  font-size: 12px;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.people-reachout-chip small {
+  font-size: 10px;
+  color: rgb(180, 130, 8);
+  font-weight: 500;
+}
+
+/* ─── Category tabs ─── */
+.people-category-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--soft-line);
+}
+
+.people-category-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.people-category-tab:hover {
+  background: var(--soft-line);
+  color: var(--ink);
+}
+
+.people-category-tab.is-active {
+  background: rgb(236, 72, 153);
+  color: white;
+  border-color: rgb(236, 72, 153);
+}
+
+.people-category-tab em {
+  font-style: normal;
+  font-size: 10px;
+  opacity: 0.75;
+  background: rgba(255, 255, 255, 0.2);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.people-category-tab:not(.is-active) em {
+  background: var(--soft-line);
+}
+
+/* ─── Toolbar ─── */
+.people-toolbar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.people-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--soft-line);
+  border-radius: 8px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.people-search-bar input {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--ink);
+  font-size: 13px;
+  outline: none;
+}
+
+.people-search-bar button {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.people-toolbar-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.people-view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--soft-line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.people-view-toggle button {
+  padding: 6px 10px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.people-view-toggle button.is-active {
+  background: rgb(236, 72, 153);
+  color: white;
+}
+
+/* ─── Sections ─── */
+.people-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.people-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.people-section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  width: fit-content;
+}
+
+.people-section-head em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 2px 8px;
+  background: var(--soft-line);
+  border-radius: 999px;
+}
+
+.people-section-cat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.people-section-warn .people-section-head {
+  color: rgb(180, 130, 8);
+}
+
+.people-section-birthday .people-section-head {
+  color: rgb(194, 65, 12);
+}
+
+/* ─── Grid ─── */
+.people-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.people-list-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ─── PersonCard ─── */
+.people-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background: var(--surface, white);
+  border: 1px solid var(--soft-line);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+}
+
+.people-card:hover {
+  border-color: rgb(236, 72, 153);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.12);
+}
+
+.people-card.is-stale {
+  border-color: rgba(234, 179, 8, 0.4);
+  border-style: dashed;
+}
+
+.people-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.people-card-edit {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.people-card-edit:hover {
+  background: var(--soft-line);
+  color: var(--ink);
+}
+
+.people-card-name h4 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.people-card-name small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.people-card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.people-chip {
+  font-style: normal;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--soft-line);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.people-card-bday-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: rgba(251, 146, 60, 0.12);
+  color: rgb(194, 65, 12);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.people-card-favs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.people-card-favs em {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.people-card-next {
+  padding: 6px 8px;
+  background: var(--soft-line);
+  border-radius: 6px;
+}
+
+.people-card-next small {
+  font-size: 11px;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.people-card-foot {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--soft-line);
+  font-size: 10px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+
+.people-card-foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.people-card-stale {
+  color: rgb(180, 130, 8);
+  font-weight: 500;
+}
+
+.people-card-never {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.people-card-freq {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.people-card-log-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 12px;
+  background: rgba(236, 72, 153, 0.10);
+  color: rgb(190, 24, 93);
+  border: 1px dashed rgba(236, 72, 153, 0.35);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 500;
+  transition: background 0.15s ease, border-style 0.15s ease;
+  margin-top: 4px;
+}
+
+.people-card-log-btn:hover {
+  background: rgba(236, 72, 153, 0.18);
+  border-style: solid;
+}
+
+/* ─── List row ─── */
+.people-list-row {
+  display: grid;
+  grid-template-columns: 40px 1fr auto auto;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--surface, white);
+  border: 1px solid var(--soft-line);
+  border-radius: 10px;
+  cursor: pointer;
+  align-items: center;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.people-list-row:hover {
+  border-color: rgb(236, 72, 153);
+  transform: translateY(-1px);
+}
+
+.people-list-row.is-stale {
+  border-style: dashed;
+  border-color: rgba(234, 179, 8, 0.4);
+}
+
+.people-list-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.people-list-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.people-list-title-row strong {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.people-list-rel {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.people-list-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+
+.people-list-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.people-list-bday {
+  color: rgb(194, 65, 12);
+  font-weight: 500;
+}
+
+.people-list-stale {
+  color: rgb(180, 130, 8);
+  font-weight: 500;
+}
+
+.people-log-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--soft-line);
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.people-log-btn:hover {
+  background: rgb(236, 72, 153);
+  color: white;
+  border-color: rgb(236, 72, 153);
+}
+
+/* ─── Log modal select ─── */
+.log-modal-select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--soft-line);
+  border-radius: 6px;
+  background: var(--surface, white);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* ─── Modal head tone-pink (for LogInteractionModal) ─── */
+.modal-head-pink {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.08), transparent);
+}
+
+.modal-tone-pink .modal-tone-accent {
+  background: rgb(236, 72, 153);
+}
+
+/* ─── Mobile adjustments ─── */
+@media (max-width: 700px) {
+  .people-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+
+  .people-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .people-toolbar-controls {
+    justify-content: space-between;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   PEOPLE ROUND 3 — Detail body + home tiles
+   ═══════════════════════════════════════════════════ */
+
+/* ─── Detail: hero ─── */
+.person-detail-v2 {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.person-hero-v2 {
+  display: flex !important;
+  align-items: center;
+  gap: 20px;
+  padding: 24px !important;
+  text-align: left;
+}
+
+.person-hero-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.person-hero-rel {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.person-hero-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.person-chip {
+  font-style: normal;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--soft-line);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.person-hero-age {
+  margin: 4px 0 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ─── Detail: next action ─── */
+.person-next-action {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.08), rgba(236, 72, 153, 0.03));
+  border-left: 3px solid rgb(236, 72, 153);
+  padding: 12px 16px;
+  border-radius: 8px;
+}
+
+.person-next-action p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ─── Detail: consistency ─── */
+.person-consistency {
+  padding: 14px 16px !important;
+  border-radius: 10px;
+  border: 1px solid var(--soft-line);
+}
+
+.person-consistency-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  gap: 12px;
+}
+
+.person-consistency-title {
+  font-size: 15px;
+  color: var(--ink);
+  margin-top: 4px;
+}
+
+.person-consistency-numbers {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.person-consistency-numbers > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.person-consistency-numbers b {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.person-consistency-numbers small {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.person-consistency-divider {
+  font-size: 20px;
+  color: var(--muted);
+  font-weight: 300;
+}
+
+.person-consistency-bar {
+  height: 6px;
+  background: var(--soft-line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.person-consistency-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.person-consistency-on-track {
+  background: rgba(34, 197, 94, 0.08);
+  border-color: rgba(34, 197, 94, 0.30);
+}
+.person-consistency-fill-on-track {
+  background: rgb(34, 197, 94);
+}
+
+.person-consistency-above {
+  background: rgba(59, 130, 246, 0.08);
+  border-color: rgba(59, 130, 246, 0.30);
+}
+.person-consistency-fill-above {
+  background: rgb(59, 130, 246);
+}
+
+.person-consistency-below {
+  background: rgba(234, 179, 8, 0.08);
+  border-color: rgba(234, 179, 8, 0.35);
+}
+.person-consistency-fill-below {
+  background: rgb(234, 179, 8);
+}
+
+/* ─── Detail: key dates ─── */
+.person-dates-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.person-date-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--soft-line);
+  border-radius: 8px;
+}
+
+.person-date-row > svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.person-date-birthday > svg {
+  color: rgb(194, 65, 12);
+}
+
+.person-date-anniversary > svg {
+  color: rgb(236, 72, 153);
+}
+
+.person-date-important > svg {
+  color: rgb(139, 92, 246);
+}
+
+.person-date-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.person-date-row strong {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.person-date-row span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.person-date-upcoming {
+  font-style: normal;
+  font-size: 12px;
+  color: rgb(194, 65, 12);
+  font-weight: 500;
+  padding: 4px 10px;
+  background: rgba(251, 146, 60, 0.14);
+  border-radius: 999px;
+}
+
+.person-date-far {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ─── Detail: contact info ─── */
+.person-contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.person-contact-row {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--soft-line);
+  border-radius: 8px;
+}
+
+.person-contact-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(236, 72, 153, 0.12);
+  color: rgb(190, 24, 93);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.person-contact-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.person-contact-body small {
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.person-contact-body a,
+.person-contact-body span {
+  font-size: 13px;
+  color: var(--ink);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.person-contact-body a:hover {
+  color: rgb(190, 24, 93);
+  text-decoration: underline;
+}
+
+.person-contact-copy {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--muted);
+  padding: 4px;
+  border-radius: 4px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.person-contact-copy:hover {
+  background: var(--surface, white);
+  color: var(--ink);
+}
+
+/* ─── Detail: staying in touch grid ─── */
+.person-touch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.person-touch-grid > div {
+  padding: 10px 12px;
+  background: var(--soft-line);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.person-touch-grid .detail-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.person-touch-grid b {
+  font-size: 13px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* ─── Detail: favorites ─── */
+.person-favorites-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.person-favorite-item {
+  padding: 10px 12px;
+  background: var(--soft-line);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.person-favorite-item small {
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.person-favorite-item b {
+  font-size: 13px;
+  color: var(--ink);
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.person-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.person-warning {
+  padding: 8px 12px;
+  background: var(--soft-line);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.person-warning em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--muted);
+  margin-right: 6px;
+}
+
+.person-warning-allergy {
+  background: rgba(239, 68, 68, 0.08);
+  border-left: 2px solid rgb(239, 68, 68);
+}
+
+/* ─── Detail: family list ─── */
+.person-family-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.person-family-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--soft-line);
+  border-radius: 6px;
+}
+
+.person-family-list strong {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.person-family-list em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ─── Detail: heatmap wrap ─── */
+.person-heatmap-wrap {
+  margin-top: 12px;
+  padding: 16px;
+  background: var(--surface, white);
+  border: 1px solid var(--soft-line);
+  border-radius: 10px;
+}
+
+.dark .person-heatmap-wrap {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* ─── Detail: interaction log ─── */
+.person-log {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+.person-log-entry {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--soft-line);
+  border-radius: 8px;
+  align-items: start;
+}
+
+.person-log-date {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.person-log-date em {
+  font-style: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 10px;
+  color: rgb(190, 24, 93);
+  font-weight: 600;
+}
+
+.person-log-body p {
+  margin: 0 0 4px 0;
+  font-size: 13px;
+  color: var(--ink);
+  line-height: 1.5;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.person-log-mood {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 2px 6px;
+  background: var(--surface, white);
+  border-radius: 4px;
+}
+
+.person-log-more {
+  text-align: center;
+  font-style: italic;
+  font-size: 11px;
+  padding: 8px;
+}
+
+/* ═══════════════════════════════════════════════════
+   Home tiles: Upcoming birthdays + Reach out
+   ═══════════════════════════════════════════════════ */
+
+/* ─── Upcoming birthdays tile ─── */
+
+
+
+.reachout-see-all {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.birthdays-see-all:hover,
+.reachout-see-all:hover {
+  background: var(--soft-line);
+  color: var(--ink);
+}
+/* ═══════════════════════════════════════════════════
+   BIRTHDAY NUDGE TILE (single row, dismissable)
+   ═══════════════════════════════════════════════════ */
+
+.birthday-nudge-tile {
+  position: relative;
+  padding: 14px 16px;
+  background: linear-gradient(
+    135deg,
+    rgba(251, 146, 60, 0.10),
+    rgba(236, 72, 153, 0.06)
+  );
+  border: 1px solid rgba(251, 146, 60, 0.25);
+  border-radius: 12px;
+  margin: 8px 0 16px 0;
+}
+
+.dark .birthday-nudge-tile {
+  background: linear-gradient(
+    135deg,
+    rgba(251, 146, 60, 0.14),
+    rgba(236, 72, 153, 0.08)
+  );
+}
+
+.birthday-nudge-dismiss {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  opacity: 0.6;
+  transition: background 0.15s ease, opacity 0.15s ease, color 0.15s ease;
+  z-index: 2;
+}
+
+.birthday-nudge-dismiss:hover {
+  background: rgba(255, 255, 255, 0.5);
+  opacity: 1;
+  color: var(--ink);
+}
+
+.dark .birthday-nudge-dismiss:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.birthday-nudge-inner {
+  display: grid;
+  grid-template-columns: 40px 48px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 4px 20px 4px 4px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+}
+
+.birthday-nudge-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(251, 146, 60, 0.20);
+  color: rgb(194, 65, 12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.birthday-nudge-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.birthday-nudge-headline {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.birthday-nudge-headline strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.birthday-nudge-headline em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.birthday-nudge-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+.birthday-nudge-days {
+  color: rgb(194, 65, 12);
+  font-weight: 500;
+}
+
+.birthday-nudge-gifts {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.birthday-nudge-chev {
+  color: var(--muted);
+}
+
+.birthday-row:hover {
+  background: rgba(251, 146, 60, 0.06);
+  border-color: rgba(251, 146, 60, 0.30);
+}
+
+
+/* ─── Reach out tile ─── */
+.reachout-tile {
+  padding: 16px 18px;
+}
+
+.reachout-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.reachout-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.reachout-row:hover {
+  background: rgba(234, 179, 8, 0.06);
+  border-color: rgba(234, 179, 8, 0.25);
+}
+
+.reachout-info {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 10px;
+  align-items: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  padding: 0;
+  min-width: 0;
+}
+
+.reachout-info > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.reachout-info strong {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.reachout-info small {
+  font-size: 11px;
+  color: rgb(180, 130, 8);
+  font-weight: 500;
+}
+
+.reachout-log-btn {
+  padding: 6px 14px;
+  background: rgba(236, 72, 153, 0.12);
+  color: rgb(190, 24, 93);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: background 0.15s ease;
+}
+
+.reachout-log-btn:hover {
+  background: rgba(236, 72, 153, 0.20);
+}
+
+/* ═══════════════════════════════════════════════════
+   PEOPLE ROUND 4 — Notification dismissal + digest styling
+   ═══════════════════════════════════════════════════ */
+
+/* Dismiss button on notification rows */
+.notif-dismiss-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  transition: background 0.15s ease, color 0.15s ease;
+  opacity: 0.5;
+}
+
+.notif-dismiss-btn:hover {
+  background: var(--soft-line);
+  color: var(--ink);
+  opacity: 1;
+}
+
+
+/* ═══════════════════════════════════════════════════
+   URGENT BANNER — per-item dismiss button
+   ═══════════════════════════════════════════════════ */
+
+.urgent-row-wrap {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  align-items: stretch;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.urgent-row-wrap .urgent-row {
+  border-radius: 0;
+}
+
+.urgent-row-wrap:hover .urgent-row-dismiss {
+  opacity: 1;
+}
+
+.urgent-row-dismiss {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0 10px;
+  border-radius: 0 6px 6px 0;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.urgent-row-dismiss:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--ink);
+  opacity: 1 !important;
+}
+
+.dark .urgent-row-dismiss:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* ═══════════════════════════════════════════════════
+   PEOPLE ROUND 5 — Snooze, copy toast, family linking
+   ═══════════════════════════════════════════════════ */
+
+/* Reach out — snooze + log button pair */
+.reachout-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.reachout-snooze-btn {
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--soft-line);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.reachout-snooze-btn:hover {
+  background: var(--soft-line);
+  color: var(--ink);
+}
+
+/* Copy toast */
+.person-copy-toast {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--surface, white);
+  padding: 10px 20px;
+  border-radius: 999px;
+  font-size: 13px;
+  z-index: 1000;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.3);
+  animation: copy-toast-in 0.2s ease-out;
+}
+
+.dark .person-copy-toast {
+  background: var(--surface, white);
+  color: var(--ink);
+}
+
+@keyframes copy-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+/* Family member linked style */
+.person-family-link {
+  color: rgb(190, 24, 93);
+  text-decoration: none;
+  border-bottom: 1px dashed rgba(190, 24, 93, 0.4);
+  transition: border-color 0.15s ease;
+}
+
+.person-family-link:hover {
+  border-bottom-color: rgb(190, 24, 93);
+}
+
+.person-family-linked-badge {
+  font-style: normal;
+  font-size: 10px;
+  color: rgb(190, 24, 93);
+  padding: 2px 6px;
+  background: rgba(236, 72, 153, 0.10);
+  border-radius: 999px;
+}

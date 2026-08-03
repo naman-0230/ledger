@@ -246,6 +246,30 @@ function MediaReleasePill({ release, onGrowClick }) {
     );
   }
 
+    if (release.source === "people") {
+    const iconMap = {
+      "person-birthday": "🎂",
+      "person-anniversary": "💝",
+      "person-important": "⭐",
+    };
+    const icon = iconMap[release.type] ?? "👤";
+    const titleClean = release.title.replace(/^[🎂💝⭐👤]\s*/, "");
+
+    return (
+      <button
+        className={`cal-person-event-pill cal-person-${release.type}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (release.itemId) navigate(`/item/${release.itemId}`);
+        }}
+        title={release.subtitle}
+      >
+        <span className="cal-person-icon">{icon}</span>
+        <span className="cal-person-title">{titleClean}</span>
+        <span className="cal-person-subtitle">{release.subtitle}</span>
+      </button>
+    );
+  }
   // Default: media release pill
   const isEpisode = release.type === "next-episode";
   return (

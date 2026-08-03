@@ -39,6 +39,7 @@ import NewsView from "../components/views/NewsView";
 import GenericView from "../components/views/GenericView";
 import ArchiveView from "../components/views/ArchiveView";
 import MediaView from "../components/views/MediaView";
+import PeopleView from "../components/views/PeopleView";
 
 // Modals
 import TaskModal from "../components/modals/TaskModal";
@@ -149,24 +150,31 @@ export default function LifeHub() {
         }
     }, []);
 
-    const loadNotifications = useCallback(async () => {
-        try {
-            const res = await fetch(`${API_URL}/notifications`, { cache: "no-store" });
-            const data = await res.json();
-            setNotifications(data.notifications ?? []);
-        } catch {
-            // silent
-        }
-    }, []);
+     const loadNotifications = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_URL}/notifications`, { cache: "no-store" });
+      const data = await res.json();
+      // Filter out client-side dismissed birthday/anniversary notifications
+      const { filterActive } = await import("../lib/notificationDismissal");
+      setNotifications(filterActive(data.notifications ?? []));
+    } catch {
+      // silent
+    }
+  }, []);
 
     useEffect(() => {
-        async function boot() {
-            try {
-                await fetch(`${API_URL}/items/rollover`, { method: "POST" });
-            } catch { }
-            await refresh();
-            await loadNotifications();
-        }
+           async function boot() {
+      try {
+        await fetch(`${API_URL}/items/rollover`, { method: "POST" });
+      } catch { }
+      // Clean up old dismissed keys
+      try {
+        const { pruneOldDismissals } = await import("../lib/notificationDismissal");
+        pruneOldDismissals();
+      } catch {}
+      await refresh();
+      await loadNotifications();
+    }
         boot();
     }, [refresh, loadNotifications]);
 
@@ -864,6 +872,7 @@ export default function LifeHub() {
                                             onExport={exportBackup}
                                             onNavigateNotification={navigateFromNotification}
                                             onOpenReflection={() => openAdd("reflection", "weekly review")}
+                                            onLoadNotifications={loadNotifications}
                                         />
                                     )}
                                     {view === "plan" && (
@@ -953,6 +962,16 @@ export default function LifeHub() {
                                     {view === "archive" && (
                                         <ArchiveView items={archivedItems} onPatch={patchItem} />
                                     )}
+                                    {/* People view */}
+                                    {view === "people" && (
+                                        <PeopleView
+                                            items={viewItems}
+                                            onAdd={(type) => openAdd("people", type)}
+                                            onEdit={openEdit}
+                                            onPatch={patchItem}
+                                            onArchive={archiveItem}
+                                        />
+                                    )}
                                     {/* Media view */}
                                     {view === "media" && (
                                         <MediaView
@@ -975,7 +994,8 @@ export default function LifeHub() {
                                         view !== "music" &&
                                         view !== "news" &&
                                         view !== "archive" &&
-                                        view !== "media" && (
+                                        view !== "media" &&
+                                        view !== "people" && (
                                             <GenericView
                                                 section={view}
                                                 items={viewItems}

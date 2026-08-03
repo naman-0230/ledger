@@ -130,6 +130,73 @@ function computeHobbyStats(items, inWindow, startDay, endDay) {
     topHobby,
   };
 }
+
+// ─── People stats helper (Round 4 — People) ─────────────
+
+function computePeopleStats(items, inWindow, startDay, endDay) {
+  const peopleItems = items.filter((i) => i.section === "people" && !i.isArchived);
+
+  // Interactions logged in window
+  let interactions = 0;
+  const uniqueContactedIds = new Set();
+  for (const person of peopleItems) {
+    const log = person.details?.interactionLog ?? [];
+    for (const entry of log) {
+      if (entry.date >= startDay && entry.date < endDay) {
+        interactions++;
+        uniqueContactedIds.add(person.id);
+      }
+    }
+  }
+
+  // New people added in window
+  const newPeople = peopleItems.filter((p) => inWindow(p.createdAt)).length;
+
+  // Birthdays occurring in window (compare month-day, ignore year)
+  const startD = new Date(`${startDay}T00:00:00`);
+  const endD = new Date(`${endDay}T00:00:00`);
+  const daysInWindow = Math.round((endD - startD) / 86_400_000);
+
+  const birthdaysInWindow = [];
+  for (const person of peopleItems) {
+    const bday = person.details?.birthday;
+    if (!bday) continue;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(bday);
+    if (!m) continue;
+    const month = Number(m[2]);
+    const day = Number(m[3]);
+    // Check if this bday falls in any date within window
+    for (let i = 0; i < daysInWindow; i++) {
+      const d = new Date(startD.getTime() + i * 86_400_000);
+      if (d.getMonth() + 1 === month && d.getDate() === day) {
+        birthdaysInWindow.push(person.title);
+        break;
+      }
+    }
+  }
+
+  // Stale count right now (independent of window — snapshot at time of digest)
+  const staleContacts = peopleItems.filter((p) => {
+    const goal = p.details?.frequencyGoal;
+    if (!goal) return false;
+    const thresholds = { weekly: 14, monthly: 45, quarterly: 120, yearly: 400 };
+    const threshold = thresholds[goal] ?? 30;
+    const lc = p.details?.lastContact;
+    if (!lc) return true;
+    const days = Math.floor(
+      (new Date().valueOf() - new Date(`${lc}T00:00:00`).valueOf()) / 86_400_000,
+    );
+    return days >= threshold;
+  }).length;
+
+  return {
+    peopleInteractions: interactions,
+    peopleContacted: uniqueContactedIds.size,
+    peopleNew: newPeople,
+    peopleBirthdaysInWindow: birthdaysInWindow,
+    peopleStaleCount: staleContacts,
+  };
+}
 // Compute the Monday-Sunday week window for the given date (default: today)
 function weekWindow(fromDate = new Date()) {
   const d = new Date(fromDate);
@@ -259,6 +326,8 @@ export function computeWeeklyDigest(items, checkins, fromDate = new Date()) {
     // Hobbies (Round 4 — Hobbies)
   const hobbyStats = computeHobbyStats(items, inWindow, startDay, endDay);
 
+    const peopleStats = computePeopleStats(items, inWindow, startDay, endDay);
+
   return {
     weekOf,
     weekOfLabel,
@@ -276,6 +345,7 @@ export function computeWeeklyDigest(items, checkins, fromDate = new Date()) {
     ...mediaStats,
     ...growStats,
     ...hobbyStats,
+     ...peopleStats,
   };
 }
 
@@ -373,6 +443,8 @@ export function computeMonthlyDigest(items, checkins, fromDate = new Date()) {
     const mediaStats = computeMediaStats(items, inWindow);
     const growStats = computeGrowStats(items, inWindow, startDay, endDay);
       const hobbyStats = computeHobbyStats(items, inWindow, startDay, endDay);
+
+        const peopleStats = computePeopleStats(items, inWindow, startDay, endDay);
   return {
     monthOf,
     monthLabel,
@@ -390,6 +462,7 @@ export function computeMonthlyDigest(items, checkins, fromDate = new Date()) {
     ...mediaStats,
     ...growStats,
     ...hobbyStats,
+    ...peopleStats,
   };
 }
 
@@ -451,6 +524,7 @@ export function computeYearlyDigest(items, checkins, fromDate = new Date()) {
     const mediaStats = computeMediaStats(items, inWindow);
     const growStats = computeGrowStats(items, inWindow, startDay, endDay);
       const hobbyStats = computeHobbyStats(items, inWindow, startDay, endDay);
+        const peopleStats = computePeopleStats(items, inWindow, startDay, endDay);
 
   return {
     year,
@@ -465,5 +539,6 @@ export function computeYearlyDigest(items, checkins, fromDate = new Date()) {
     ...mediaStats,
     ...growStats,
     ...hobbyStats,
+    ...peopleStats,
   };
 }

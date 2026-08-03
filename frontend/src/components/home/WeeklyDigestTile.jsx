@@ -1,4 +1,4 @@
-import { CheckCircle2, Film, GraduationCap, Heart, Sparkles, TrendingUp, X } from "lucide-react";
+import { CheckCircle2, Film, GraduationCap, Heart, Sparkles, Users, TrendingUp, X } from "lucide-react";
 import { useState } from "react";
 import { computeWeeklyDigest } from "../../lib/digest";
 import { MOOD_OPTIONS } from "../../lib/constants";
@@ -21,8 +21,9 @@ export default function WeeklyDigestTile({ items, checkins }) {
     digest.practiceSessions > 0 ||
     digest.newVocab > 0 ||
     digest.cardsMastered > 0 ||
-    digest.hobbySessions > 0;
-
+    digest.hobbySessions > 0 ||
+    digest.peopleInteractions > 0 ||
+    digest.peopleBirthdaysInWindow?.length > 0;
   if (!isMeaningful) return null;
 
   function dismiss() {
@@ -107,6 +108,15 @@ export default function WeeklyDigestTile({ items, checkins }) {
               <small>
                 {digest.hobbyHours ? `${digest.hobbyHours}h hobbies` : "hobby sessions"}
               </small>
+            </div>
+          </div>
+        )}
+                {digest.peopleInteractions > 0 && (
+          <div className="digest-stat">
+            <Users size={15} />
+            <div>
+              <b>{digest.peopleInteractions}</b>
+              <small>interactions</small>
             </div>
           </div>
         )}
@@ -217,6 +227,28 @@ export default function WeeklyDigestTile({ items, checkins }) {
                 </>
               )}
               .
+            </p>
+          </div>
+        )}
+
+                {digest.peopleInteractions > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">💬</span>
+            <p>
+              <b>{digest.peopleInteractions}</b> interaction
+              {digest.peopleInteractions === 1 ? "" : "s"} across{" "}
+              <b>{digest.peopleContacted}</b>{" "}
+              {digest.peopleContacted === 1 ? "person" : "people"}.
+            </p>
+          </div>
+        )}
+
+        {digest.peopleBirthdaysInWindow?.length > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">🎂</span>
+            <p>
+              Birthday{digest.peopleBirthdaysInWindow.length === 1 ? "" : "s"} this week:{" "}
+              <b>{digest.peopleBirthdaysInWindow.join(", ")}</b>.
             </p>
           </div>
         )}

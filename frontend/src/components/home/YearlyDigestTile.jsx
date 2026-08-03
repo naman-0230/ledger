@@ -1,4 +1,4 @@
-import { CheckCircle2, DollarSign, Film, GraduationCap, Heart, Plane, Sparkles, TrendingUp, X } from "lucide-react";
+import { CheckCircle2, DollarSign, Film, GraduationCap, Heart, Plane, Sparkles, Users, TrendingUp, X } from "lucide-react";
 import { useState } from "react";
 import { computeYearlyDigest } from "../../lib/digest";
 import { formatMoney, lsGet, lsSet } from "../../lib/utils";

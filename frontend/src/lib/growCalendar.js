@@ -1,12 +1,22 @@
 // ─── Grow → Calendar bridge ────────────────────────────
 // Produces synthetic "events" from Grow items for display on the calendar.
-// Two kinds:
+// Kinds:
 // 1. Card review due dates (from vocab/flashcards with details.review.nextDueDate)
 // 2. Manual practice reminders (from skill/knowledge with details.reminderDate)
+// 3. Hobby sessions (recurring or one-off reminders)
+// 4. People dates (birthdays, anniversaries, important dates)
 
 import { todayISO } from "./utils";
 
-
+// Format a Date as YYYY-MM-DD using its LOCAL calendar date, not UTC.
+// (Date.toISOString() always converts to UTC first, which shifts the date
+// by one day for any timezone ahead of UTC — e.g. IST. This avoids that.)
+function toLocalISODate(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
 // Expand a recurring item into a list of occurrence ISO dates within a horizon.
 // Only supports daily / weekly / monthly / yearly with an interval.
 function expandRecurrence(startDate, recurrence, interval, todayIso, horizonDays) {
@@ -22,7 +32,7 @@ function expandRecurrence(startDate, recurrence, interval, todayIso, horizonDays
   while (cursor <= horizon && iter < maxIterations) {
     // Only include if cursor >= today (skip past occurrences)
     if (cursor >= today) {
-      const iso = cursor.toISOString().slice(0, 10);
+      const iso = toLocalISODate(cursor);
       occurrences.push(iso);
     }
 
@@ -48,24 +58,64 @@ function expandRecurrence(startDate, recurrence, interval, todayIso, horizonDays
 
   return occurrences;
 }
+
+// Expand a yearly-recurring date across the horizon.
+// Returns ISO occurrence dates from today (inclusive) to horizon.
+function expandYearlyRecurrence(startDate, todayIso, horizonDays) {
+  const occurrences = [];
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate);
+  if (!match) return occurrences;
+
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const today = new Date(`${todayIso}T00:00:00`);
+  const horizon = new Date(today.getTime() + horizonDays * 86_400_000);
+
+  // Start with this year's occurrence
+  let year = today.getFullYear();
+  const maxIterations = 10; // horizon can span at most ~1 year, so at most 2 occurrences
+  let iter = 0;
+
+  while (iter < maxIterations) {
+    const candidate = new Date(year, month - 1, day);
+    if (candidate > horizon) break;
+    if (candidate >= today) {
+      occurrences.push(toLocalISODate(candidate));
+    }
+    year++;
+    iter++;
+  }
+
+  return occurrences;
+}
+
+// How many years between two dates (used for "Turns 30" or "5 years strong")
+function computeAgeAt(birthDate, targetDate) {
+  const birth = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDate);
+  const target = /^(\d{4})-(\d{2})-(\d{2})$/.exec(targetDate);
+  if (!birth || !target) return null;
+  const years = Number(target[1]) - Number(birth[1]);
+  return years >= 0 ? years : null;
+}
+
 /**
- * Convert grow items into calendar-friendly release objects.
+ * Convert grow/hobby/people items into calendar-friendly release objects.
  * Reuses the same shape as media releases (used by CalendarShell) so the
  * calendar can render them alongside media events.
  *
  * Returns array of:
  * {
- *   id, itemId, title, type: 'review' | 'reminder',
- *   subtitle, date, source: 'grow', url: null
+ *   id, itemId, title, type: 'review' | 'reminder' | 'hobby-recurring' |
+ *     'hobby-reminder' | 'person-birthday' | 'person-anniversary' | 'person-important',
+ *   subtitle, date, source: 'grow' | 'hobbies' | 'people', url: null
  * }
  */
 export function getGrowCalendarEvents(items, options = {}) {
-  const { todayIso = todayISO(), horizonDays = 90 } = options;
+  const { todayIso = todayISO(), horizonDays = 365 } = options; // extended horizon for birthdays
   const results = [];
 
   const horizonMs = new Date(`${todayIso}T00:00:00`).valueOf() + horizonDays * 86_400_000;
 
-  // Aggregate review cards due by date
   const dueByDate = new Map();
 
   for (const item of items) {
@@ -117,7 +167,7 @@ export function getGrowCalendarEvents(items, options = {}) {
 
     // ─── HOBBIES SECTION ─────────────
     if (item.section === "hobbies" && item.type === "hobby") {
-      // Recurring hobby session — expand into multiple events across the horizon
+      // Recurring hobby session
       if (item.recurrence && item.dueDate) {
         const occurrences = expandRecurrence(
           item.dueDate,
@@ -141,7 +191,7 @@ export function getGrowCalendarEvents(items, options = {}) {
         continue;
       }
 
-      // One-off reminder via details.reminderDate
+      // One-off reminder
       const rd = item.details?.reminderDate;
       if (!rd) continue;
       const rdMs = new Date(`${rd}T00:00:00`).valueOf();
@@ -159,6 +209,73 @@ export function getGrowCalendarEvents(items, options = {}) {
         source: "hobbies",
         url: null,
       });
+    }
+
+    // ─── PEOPLE SECTION ─────────────
+    if (item.section === "people" && item.type === "person") {
+      const d = item.details ?? {};
+
+      // Birthday (yearly recurring)
+      if (d.birthday) {
+        const occurrences = expandYearlyRecurrence(d.birthday, todayIso, horizonDays);
+        for (const occurrenceDate of occurrences) {
+          const age = computeAgeAt(d.birthday, occurrenceDate);
+          results.push({
+            id: `person-birthday-${item.id}-${occurrenceDate}`,
+            itemId: item.id,
+            title: `🎂 ${item.title}`,
+            type: "person-birthday",
+            subtitle: age !== null ? `Turns ${age}` : "Birthday",
+            date: occurrenceDate,
+            source: "people",
+            url: null,
+          });
+        }
+      }
+
+      // Anniversary (yearly recurring, if set)
+      if (d.anniversary) {
+        const occurrences = expandYearlyRecurrence(d.anniversary, todayIso, horizonDays);
+        for (const occurrenceDate of occurrences) {
+          const years = computeAgeAt(d.anniversary, occurrenceDate);
+          const label = d.anniversaryLabel
+            ? `${d.anniversaryLabel} anniversary`
+            : "Anniversary";
+          results.push({
+            id: `person-anniversary-${item.id}-${occurrenceDate}`,
+            itemId: item.id,
+            title: `💝 ${item.title}`,
+            type: "person-anniversary",
+            subtitle: years !== null && years > 0 ? `${years} years · ${label}` : label,
+            date: occurrenceDate,
+            source: "people",
+            url: null,
+          });
+        }
+      }
+
+      // Important dates with showOnCalendar: true (yearly recurring)
+      const importantDates = d.importantDates ?? [];
+      for (const impDate of importantDates) {
+        if (!impDate.showOnCalendar || !impDate.date) continue;
+        const occurrences = expandYearlyRecurrence(impDate.date, todayIso, horizonDays);
+        for (const occurrenceDate of occurrences) {
+          const years = computeAgeAt(impDate.date, occurrenceDate);
+          results.push({
+            id: `person-imp-${item.id}-${impDate.id}-${occurrenceDate}`,
+            itemId: item.id,
+            title: `⭐ ${item.title}`,
+            type: "person-important",
+            subtitle:
+              years !== null && years > 0
+                ? `${impDate.label} · ${years}y`
+                : impDate.label,
+            date: occurrenceDate,
+            source: "people",
+            url: null,
+          });
+        }
+      }
     }
   }
 

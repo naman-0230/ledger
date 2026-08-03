@@ -388,6 +388,13 @@ export default function GoalModal({ open, onClose, onSaved, existing }) {
               filterSections={["grow", "media"]}
               hint="Skills, knowledge, or media that build toward this goal."
             />
+                        <ItemLinksPicker
+              currentItemId={existing.id}
+              linkType="related"
+              label="Accountability people"
+              filterSections={["people"]}
+              hint="Who's cheering you on or holding you accountable?"
+            />
           </>
         ) : (
           <div className="field full">

@@ -78,12 +78,22 @@ export default function CalendarShell() {
         console.warn("Could not load hobby items for calendar.");
       }
 
+            let peopleItems = [];
+      try {
+        const peopleRes = await fetch(`${API_URL}/items?section=people`, { cache: "no-store" });
+        const peopleData = await peopleRes.json();
+        peopleItems = (peopleData.items ?? []).filter((i) => !i.isArchived);
+      } catch {
+        console.warn("Could not load people items for calendar.");
+      }
+
       setItems([
         ...(planData.items ?? []),
         ...financeItems,
         ...mediaItems,
         ...growItems,
         ...hobbyItems,
+        ...peopleItems,
       ]);
     } catch {
       setToast("Could not load calendar items.");
@@ -127,20 +137,21 @@ export default function CalendarShell() {
   const { releases: mediaReleases } = useMediaReleases(mediaItems);
 
   // Include hobbies alongside grow so their reminders reach the calendar helper
-  const growAndHobbyItems = useMemo(
+    // Rename to reflect it now includes people too
+  const learningAndPeopleItems = useMemo(
     () =>
       items.filter(
         (i) =>
           !i.isArchived &&
-          (i.section === "grow" || i.section === "hobbies"),
+          (i.section === "grow" || i.section === "hobbies" || i.section === "people"),
       ),
     [items],
   );
   const growEvents = useMemo(
-    () => getGrowCalendarEvents(growAndHobbyItems),
-    [growAndHobbyItems],
+    () => getGrowCalendarEvents(learningAndPeopleItems),
+    [learningAndPeopleItems],
   );
-
+  
   // Combine with media releases into one unified "releases" array
   // (existing render code uses mediaReleases; we merge here for compat)
   const allReleases = useMemo(
@@ -408,7 +419,7 @@ export default function CalendarShell() {
 
       <ReviewSessionModal
         open={reviewOpen}
-        items={growAndHobbyItems}
+        items={learningAndPeopleItems}
         filter={reviewFilter}
         onClose={() => {
           setReviewOpen(false);

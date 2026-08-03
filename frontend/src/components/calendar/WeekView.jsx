@@ -218,6 +218,31 @@ export default function WeekView({ weekStart, items, mediaReleases = [], onSched
                         );
                       }
                      
+                                            // People event (birthday, anniversary, important date)
+                      if (release.source === "people") {
+                        const iconMap = {
+                          "person-birthday": "🎂",
+                          "person-anniversary": "💝",
+                          "person-important": "⭐",
+                        };
+                        const icon = iconMap[release.type] ?? "👤";
+                        const titleClean = release.title.replace(/^[🎂💝⭐👤]\s*/, "");
+                        return (
+                          <div
+                            key={release.id}
+                            className={`cal-allday-pill cal-person-inline cal-person-${release.type}-inline`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (release.itemId) navigate(`/item/${release.itemId}`);
+                            }}
+                            title={release.subtitle}
+                          >
+                            <span className="cal-media-release-icon">{icon}</span>
+                            {titleClean}
+                          </div>
+                        );
+                      }
+
                      // Hobby reminder event (one-off or recurring)
                       if (release.source === "hobbies") {
                         const isRecurring = release.type === "hobby-recurring";

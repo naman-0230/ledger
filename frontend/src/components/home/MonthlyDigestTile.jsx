@@ -1,4 +1,4 @@
-import { CheckCircle2, DollarSign, Film, GraduationCap, Heart, Sparkles, TrendingUp, X } from "lucide-react";
+import { CheckCircle2, DollarSign, Film, GraduationCap, Users, Heart, Sparkles, TrendingUp, X } from "lucide-react";
 import { useState } from "react";
 import { computeMonthlyDigest } from "../../lib/digest";
 import { formatMoney, lsGet, lsSet } from "../../lib/utils";
@@ -32,7 +32,9 @@ export default function MonthlyDigestTile({ items, checkins }) {
     digest.mediaFinished > 0 ||
     digest.practiceSessions > 0 ||
     digest.newVocab > 0 ||
-    digest.hobbySessions > 0;
+    digest.hobbySessions > 0 ||
+    digest.peopleInteractions > 0 ||
+    digest.peopleNew > 0;
 
   if (!isMeaningful) return null;
 
@@ -108,6 +110,15 @@ export default function MonthlyDigestTile({ items, checkins }) {
             <div>
               <b>{digest.hobbySessions}</b>
               <small>hobby sessions</small>
+            </div>
+          </div>
+        )}
+                {digest.peopleInteractions > 0 && (
+          <div className="digest-stat">
+            <Users size={15} />
+            <div>
+              <b>{digest.peopleInteractions}</b>
+              <small>interactions</small>
             </div>
           </div>
         )}
@@ -199,6 +210,38 @@ export default function MonthlyDigestTile({ items, checkins }) {
                 </>
               )}
               .
+            </p>
+          </div>
+        )}
+
+                {digest.peopleInteractions > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">💬</span>
+            <p>
+              <b>{digest.peopleInteractions}</b> interaction
+              {digest.peopleInteractions === 1 ? "" : "s"} with{" "}
+              <b>{digest.peopleContacted}</b>{" "}
+              {digest.peopleContacted === 1 ? "person" : "people"}.
+            </p>
+          </div>
+        )}
+
+        {digest.peopleNew > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">👋</span>
+            <p>
+              Added <b>{digest.peopleNew}</b> new{" "}
+              {digest.peopleNew === 1 ? "person" : "people"} to your circle.
+            </p>
+          </div>
+        )}
+
+        {digest.peopleStaleCount > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">⚠️</span>
+            <p>
+              <b>{digest.peopleStaleCount}</b>{" "}
+              {digest.peopleStaleCount === 1 ? "person is" : "people are"} overdue for a check-in.
             </p>
           </div>
         )}

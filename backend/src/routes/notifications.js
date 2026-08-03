@@ -37,52 +37,127 @@ router.get("/", async (req, res) => {
         }
       }
 
-      // ─── Person birthdays in ≤7 days ───
+      // ─── Person birthdays in ≤3 days (persistent until dismissed) ───
       if (item.type === "person") {
         const birthday = item.details?.birthday;
         if (birthday) {
           const days = daysToNextBirthday(birthday);
-          if (days !== null && days <= 7) {
+          if (days !== null && days >= 0 && days <= 3) {
+            // Compute upcoming age (for milestone escalation)
+            const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthday);
+            let upcomingAge = null;
+            let isMilestone = false;
+            if (match) {
+              const birthYear = Number(match[1]);
+              const today = new Date();
+              const bdayThisYear = new Date(today.getFullYear(), Number(match[2]) - 1, Number(match[3]));
+              const nextYear = bdayThisYear >= new Date(today.getFullYear(), today.getMonth(), today.getDate())
+                ? today.getFullYear()
+                : today.getFullYear() + 1;
+              upcomingAge = nextYear - birthYear;
+              // Milestone: any age divisible by 10 (10, 20, 30, 40…) or 25/50/75/100
+              isMilestone =
+                upcomingAge > 0 &&
+                (upcomingAge % 10 === 0 || [25, 50, 75, 100].includes(upcomingAge));
+            }
+
             notifications.push({
               id: `bday-${item.id}`,
               kind: "birthday",
-              title: `${item.title}'s birthday`,
+              title: `🎂 ${item.title}'s birthday`,
               subtitle:
                 days === 0
-                  ? "🎉 Today!"
+                  ? isMilestone
+                    ? `🎉 Turns ${upcomingAge} today!`
+                    : "🎉 Today!"
                   : days === 1
-                    ? "Tomorrow"
-                    : `In ${days} days`,
+                    ? isMilestone
+                      ? `Turns ${upcomingAge} tomorrow`
+                      : "Tomorrow"
+                    : `In ${days} days${upcomingAge ? ` · turns ${upcomingAge}` : ""}`,
               itemId: item.id,
-              urgency: days <= 1 ? "urgent" : days <= 3 ? "soon" : "info",
+              urgency: isMilestone || days === 0 ? "urgent" : days <= 1 ? "urgent" : "soon",
               daysUntil: days,
+              // Include year so frontend can key dismissal per-year
+              year: new Date().getFullYear() + (daysToNextBirthday(birthday) < 0 ? 1 : 0),
             });
           }
         }
       }
 
-      // ─── Person anniversaries in ≤7 days ───
+      // ─── Person anniversaries in ≤3 days ───
       if (item.type === "person") {
         const anniversary = item.details?.anniversary;
         if (anniversary) {
           const days = daysToNextBirthday(anniversary);
-
-          if (days !== null && days <= 7) {
+          if (days !== null && days >= 0 && days <= 3) {
             const label = item.details?.anniversaryLabel || "anniversary";
+            const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(anniversary);
+            let years = null;
+            if (match) {
+              const today = new Date();
+              const annivThisYear = new Date(today.getFullYear(), Number(match[2]) - 1, Number(match[3]));
+              const nextYear = annivThisYear >= new Date(today.getFullYear(), today.getMonth(), today.getDate())
+                ? today.getFullYear()
+                : today.getFullYear() + 1;
+              years = nextYear - Number(match[1]);
+            }
 
             notifications.push({
               id: `anniv-${item.id}`,
               kind: "birthday",
-              title: `${item.title}'s ${label}`,
+              title: `💝 ${item.title}'s ${label}`,
               subtitle:
                 days === 0
-                  ? "🎉 Today!"
+                  ? years > 0
+                    ? `🎉 ${years} years today!`
+                    : "🎉 Today!"
                   : days === 1
                     ? "Tomorrow"
-                    : `In ${days} days`,
+                    : `In ${days} days${years > 0 ? ` · ${years} years` : ""}`,
               itemId: item.id,
-              urgency: days <= 1 ? "urgent" : days <= 3 ? "soon" : "info",
+              urgency: days === 0 ? "urgent" : days <= 1 ? "urgent" : "soon",
               daysUntil: days,
+              year: new Date().getFullYear() + (daysToNextBirthday(anniversary) < 0 ? 1 : 0),
+            });
+          }
+        }
+      }
+
+            // ─── Person important dates (showOnCalendar) in ≤3 days ───
+      if (item.type === "person") {
+        const impDates = item.details?.importantDates ?? [];
+        for (const impDate of impDates) {
+          if (!impDate.showOnCalendar || !impDate.date) continue;
+          const days = daysToNextBirthday(impDate.date);
+          if (days !== null && days >= 0 && days <= 3) {
+            const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(impDate.date);
+            let years = null;
+            if (match) {
+              const today = new Date();
+              const dateThisYear = new Date(today.getFullYear(), Number(match[2]) - 1, Number(match[3]));
+              const nextYear = dateThisYear >= new Date(today.getFullYear(), today.getMonth(), today.getDate())
+                ? today.getFullYear()
+                : today.getFullYear() + 1;
+              years = nextYear - Number(match[1]);
+            }
+
+            notifications.push({
+              id: `imp-${item.id}-${impDate.id ?? impDate.label}`,
+              kind: "birthday",
+              title: `⭐ ${item.title} · ${impDate.label}`,
+              subtitle:
+                days === 0
+                  ? years > 0
+                    ? `🎉 ${years} years today!`
+                    : "🎉 Today!"
+                  : days === 1
+                    ? "Tomorrow"
+                    : `In ${days} days${years > 0 ? ` · ${years} years` : ""}`,
+              itemId: item.id,
+              urgency: days === 0 ? "urgent" : "soon",
+              daysUntil: days,
+              year: new Date().getFullYear() + (daysToNextBirthday(impDate.date) < 0 ? 1 : 0),
             });
           }
         }

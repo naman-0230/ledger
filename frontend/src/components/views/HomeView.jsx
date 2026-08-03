@@ -30,6 +30,8 @@ import SomedayReviewTile from "../home/SomedayReviewTile";
 import CurrentlyConsumingTile from "../home/CurrentlyConsumingTile";
 import ReviewDueTile from "../home/ReviewDueTile";
 import CurrentlyLearningTile from "../home/CurrentlyLearningTile";
+import UpcomingBirthdaysTile from "../home/UpcomingBirthdaysTile";
+import ReachOutTile from "../home/ReachOutTile";
 
 import {
   personal,
@@ -97,6 +99,7 @@ export default function HomeView({
   onExport,
   onNavigateNotification,
   onOpenReflection,
+  onLoadNotifications,
 }) {
   const today = todayISO();
   const hour = new Date().getHours();
@@ -195,6 +198,7 @@ export default function HomeView({
       <UrgentBanner
         notifications={notifications}
         onNavigate={onNavigateNotification}
+        onRefresh={onLoadNotifications}
       />
 
       {/* Momentum */}
@@ -220,6 +224,10 @@ export default function HomeView({
       {/* Digests — hidden most of the year */}
       <YearlyDigestTile items={items} checkins={checkins} />
       <MonthlyDigestTile items={items} checkins={checkins} />
+
+      {/* Upcoming birthday nudge — appears above weekly digest when within 7 days */}
+      <UpcomingBirthdaysTile items={items} onView={onView} />
+
       <WeeklyDigestTile items={items} checkins={checkins} />
 
       {/* Manifesto principle */}
@@ -390,7 +398,16 @@ export default function HomeView({
 
       </div>
 
-            {/* Context row 1 — Currently consuming + Currently learning */}
+      {/* Reach out — full width strip since it stands alone now */}
+      <div className="home-strips-row">
+        <ReachOutTile
+          items={items}
+          onView={onView}
+          onRefresh={() => window.location.reload()}
+        />
+      </div>
+
+      {/* Context row 1 — Currently consuming + Currently learning */}
       <div className="home-strips-row">
         <CurrentlyConsumingTile items={items} onView={onView} />
         <CurrentlyLearningTile items={items} onView={onView} />

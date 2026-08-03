@@ -96,6 +96,17 @@ export default function MonthView({ anchorDate, items, mediaReleases = [], onSel
                     className = "cal-month-event cal-month-grow-reminder";
                     prefix = "";
                     title = release.title;
+                    
+                  } else if (release.source === "people") {
+                    className =
+                      release.type === "person-birthday"
+                        ? "cal-month-event cal-month-person-birthday"
+                        : release.type === "person-anniversary"
+                          ? "cal-month-event cal-month-person-anniversary"
+                          : "cal-month-event cal-month-person-important";
+                    prefix = "";
+                    title = release.title;
+                  
                   } else if (release.source === "hobbies") {
                     className =
                       release.type === "hobby-recurring"

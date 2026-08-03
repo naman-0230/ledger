@@ -3,12 +3,18 @@ import {
   Cake,
   Clock3,
   DollarSign,
+  Heart,
   Repeat,
+  Star,
   X,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { lsGet, lsSet, todayISO } from "../../lib/utils";
+import {
+  dismiss as dismissNotification,
+  isDismissed,
+} from "../../lib/notificationDismissal";
 
 const DISMISSED_KEY = "daybook-urgent-banner-dismissed";
 
@@ -20,11 +26,18 @@ const KIND_ICONS = {
   reminder: AlertCircle,
 };
 
-// Only surfaces urgent + soon notifications.
-// Info-level ones stay in the bell dropdown, not here.
-export default function UrgentBanner({ notifications, onNavigate }) {
+// Special icons for people-specific titles (detect by emoji prefix from backend)
+function iconForNotification(n) {
+  if (n.title?.startsWith("🎂")) return Cake;
+  if (n.title?.startsWith("💝")) return Heart;
+  if (n.title?.startsWith("⭐")) return Star;
+  return KIND_ICONS[n.kind] ?? AlertCircle;
+}
+
+export default function UrgentBanner({ notifications, onNavigate, onRefresh }) {
   const today = todayISO();
   const [dismissedToday, setDismissedToday] = useState(false);
+  const [locallyDismissed, setLocallyDismissed] = useState(new Set());
 
   useEffect(() => {
     const saved = lsGet(DISMISSED_KEY);
@@ -33,15 +46,27 @@ export default function UrgentBanner({ notifications, onNavigate }) {
 
   if (dismissedToday) return null;
 
-  const urgent = notifications.filter(
-    (n) => n.urgency === "urgent" || n.urgency === "soon",
-  );
+  const urgent = notifications
+    .filter((n) => n.urgency === "urgent" || n.urgency === "soon")
+    .filter((n) => !locallyDismissed.has(n.id))
+    .filter((n) => !isDismissed(n));
 
   if (urgent.length === 0) return null;
 
-  function dismiss() {
+  function dismissAll() {
     lsSet(DISMISSED_KEY, today);
     setDismissedToday(true);
+  }
+
+  function dismissOne(n, e) {
+    e.stopPropagation();
+    e.preventDefault();
+    // Persist to localStorage (per-year for recurring items)
+    dismissNotification(n);
+    // Optimistic local hide
+    setLocallyDismissed(new Set([...locallyDismissed, n.id]));
+    // Trigger LifeHub re-fetch to sync
+    onRefresh?.();
   }
 
   return (
@@ -57,9 +82,9 @@ export default function UrgentBanner({ notifications, onNavigate }) {
         </div>
         <button
           className="urgent-banner-dismiss"
-          onClick={dismiss}
-          aria-label="Dismiss for today"
-          title="Dismiss for today"
+          onClick={dismissAll}
+          aria-label="Dismiss all for today"
+          title="Dismiss all for today"
         >
           <X size={14} />
         </button>
@@ -67,7 +92,7 @@ export default function UrgentBanner({ notifications, onNavigate }) {
 
       <div className="urgent-banner-list">
         {urgent.slice(0, 5).map((n) => {
-          const Icon = KIND_ICONS[n.kind] ?? AlertCircle;
+          const Icon = iconForNotification(n);
           const clickable = Boolean(n.itemId);
           const content = (
             <>
@@ -81,22 +106,36 @@ export default function UrgentBanner({ notifications, onNavigate }) {
             </>
           );
 
-          return clickable ? (
-            <Link
-              key={n.id}
-              to={`/item/${n.itemId}`}
-              className={`urgent-row urgency-${n.urgency}`}
-            >
-              {content}
-            </Link>
-          ) : (
-            <button
-              key={n.id}
-              className={`urgent-row urgency-${n.urgency}`}
-              onClick={() => onNavigate?.(n.kind, n.itemId)}
-            >
-              {content}
-            </button>
+          return (
+            <div key={n.id} className={`urgent-row-wrap urgency-${n.urgency}`}>
+              {clickable ? (
+                <Link
+                  to={`/item/${n.itemId}`}
+                  className="urgent-row urgent-row-clickable"
+                >
+                  {content}
+                </Link>
+              ) : (
+                <button
+                  className="urgent-row urgent-row-clickable"
+                  onClick={() => onNavigate?.(n.kind, n.itemId)}
+                >
+                  {content}
+                </button>
+              )}
+              <button
+                className="urgent-row-dismiss"
+                onClick={(e) => dismissOne(n, e)}
+                aria-label="Dismiss this notification"
+                title={
+                  n.year
+                    ? "Dismiss until next year"
+                    : "Dismiss this notification"
+                }
+              >
+                <X size={11} />
+              </button>
+            </div>
           );
         })}
         {urgent.length > 5 && (

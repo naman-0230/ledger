@@ -426,6 +426,15 @@ export default function MediaModal({ open, onClose, onSaved, existing, presetTyp
                         hint="Link to topics or skills this feeds into (e.g. a Stoicism book → Stoicism knowledge topic)."
                     />
 
+                                        {/* Recommended by — link to person who recommended this */}
+                    <ItemLinksPicker
+                        currentItemId={existing?.id}
+                        linkType="reference"
+                        label="Recommended by"
+                        filterSections={["people"]}
+                        hint="Who told you about this? (Optional)"
+                    />
+
                     {/* Review */}
                     <label className="field full">
                         <span>Your thoughts / review</span>
