@@ -33,6 +33,7 @@ import CurrentlyLearningTile from "../home/CurrentlyLearningTile";
 import UpcomingBirthdaysTile from "../home/UpcomingBirthdaysTile";
 import ReachOutTile from "../home/ReachOutTile";
 import WishlistNudgesTile from "../home/WishlistNudgesTile";
+import UpcomingTripTile from "../home/UpcomingTripTile";
 
 import {
   personal,
@@ -225,6 +226,9 @@ export default function HomeView({
       {/* Digests — hidden most of the year */}
       <YearlyDigestTile items={items} checkins={checkins} />
       <MonthlyDigestTile items={items} checkins={checkins} />
+
+{/* Upcoming trip nudge — appears above birthday tile when trip within 60 days */}
+      <UpcomingTripTile items={items} onView={onView} />
 
       {/* Upcoming birthday nudge — appears above weekly digest when within 7 days */}
       <UpcomingBirthdaysTile items={items} onView={onView} />

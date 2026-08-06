@@ -33,6 +33,9 @@ import KnowledgeDetailBody from "./bodies/KnowledgeDetailBody";
 import VocabularyDetailBody from "./bodies/VocabularyDetailBody";
 import HobbyDetailBody from "./bodies/HobbyDetailBody";
 import WishDetailBody from "./bodies/WishDetailBody";
+import PackingDetailBody from "./bodies/PackingDetailBody";
+import DocumentDetailBody from "./bodies/DocumentDetailBody";
+import ItineraryDetailBody from "./bodies/ItineraryDetailBody";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -238,6 +241,11 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
           {item.type === "flashcard" && <FlashcardDetailBody item={item} />}
           {item.type === "knowledge" && <KnowledgeDetailBody item={item} />}
           {item.type === "vocabulary" && <VocabularyDetailBody item={item} />}
+                    {item.type === "packing" && <PackingDetailBody item={item} />}
+          {item.type === "document" && item.section === "travel" && (
+            <DocumentDetailBody item={item} />
+          )}
+          {item.type === "itinerary" && <ItineraryDetailBody item={item} />}
           {item.type === "hobby" && <HobbyDetailBody item={item} />}
           {item.section === "wishlist" && <WishDetailBody item={item} />}
           {item.section === "media" && <MediaDetailBody item={item} />}
@@ -252,7 +260,10 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
             "knowledge",
             "vocabulary",
             "hobby",
+            "packing",
+            "itinerary",
           ].includes(item.type) &&
+            !(item.type === "document" && item.section === "travel") &&
             item.section !== "media" &&
             item.section !== "wishlist" && (
               <GenericDetailBody item={item} />

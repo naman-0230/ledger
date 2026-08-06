@@ -163,6 +163,90 @@ router.get("/", async (req, res) => {
         }
       }
 
+            // ─── Travel document expirations ≤90 days ───
+      if (item.section === "travel" && item.type === "document") {
+        const expDate = item.details?.expirationDate;
+        if (expDate) {
+          const days = dateDistance(expDate);
+          if (days !== null && days >= 0 && days <= 90) {
+            notifications.push({
+              id: `travel-doc-${item.id}`,
+              kind: "reminder",
+              title: `📄 ${item.title} expiring`,
+              subtitle:
+                days === 0
+                  ? "⚠️ Expires today"
+                  : days === 1
+                    ? "⚠️ Expires tomorrow"
+                    : days <= 7
+                      ? `⚠️ Expires in ${days} days`
+                      : days <= 30
+                        ? `Expires in ${days} days`
+                        : `Expires in ${days} days`,
+              itemId: item.id,
+              urgency: days <= 7 ? "urgent" : days <= 30 ? "soon" : "info",
+              daysUntil: days,
+            });
+          } else if (days !== null && days < 0 && days >= -30) {
+            // Expired within last 30 days — still show as urgent (grace period)
+            notifications.push({
+              id: `travel-doc-${item.id}`,
+              kind: "reminder",
+              title: `⚠️ ${item.title} EXPIRED`,
+              subtitle: `Expired ${Math.abs(days)} days ago`,
+              itemId: item.id,
+              urgency: "urgent",
+              daysUntil: days,
+            });
+          }
+        }
+      }
+
+      // ─── Upcoming trips ≤7 days ───
+      if (item.section === "travel" && item.type === "trip") {
+        const startDate = item.details?.startDate ?? item.due_date;
+        if (startDate && (item.status === "booked" || item.status === "planning")) {
+          const days = dateDistance(startDate);
+          if (days !== null && days >= 0 && days <= 7) {
+            notifications.push({
+              id: `trip-upcoming-${item.id}`,
+              kind: "reminder",
+              title: `✈️ ${item.title}`,
+              subtitle:
+                days === 0
+                  ? "🎉 Departure today!"
+                  : days === 1
+                    ? "Departure tomorrow"
+                    : `Trip starts in ${days} days`,
+              itemId: item.id,
+              urgency: days <= 1 ? "urgent" : "soon",
+              daysUntil: days,
+            });
+          }
+        }
+      }
+
+      // ─── Trip return reflection nudge ───
+      // If trip is "booked" and endDate has passed, nudge to mark finished + add reflection
+      if (item.section === "travel" && item.type === "trip" && item.status === "booked") {
+        const endDate = item.details?.endDate;
+        if (endDate) {
+          const daysSinceEnd = dateDistance(endDate);
+          if (daysSinceEnd !== null && daysSinceEnd < 0 && daysSinceEnd >= -14) {
+            // Trip ended within last 14 days — nudge to reflect
+            notifications.push({
+              id: `trip-reflect-${item.id}`,
+              kind: "reminder",
+              title: `📝 Reflect on ${item.title}`,
+              subtitle: `Trip ended ${Math.abs(daysSinceEnd)} day${Math.abs(daysSinceEnd) === 1 ? "" : "s"} ago — add reflection?`,
+              itemId: item.id,
+              urgency: "soon",
+              daysUntil: daysSinceEnd,
+            });
+          }
+        }
+      }
+
       // ─── Overdue tasks ───
       if (item.type === "task" && dueDate) {
         const days = dateDistance(dueDate);

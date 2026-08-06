@@ -1,0 +1,61 @@
+import jwt from "jsonwebtoken";
+import crypto from "crypto";
+import { pool } from "../db/connection.js";
+
+const JWT_SECRET = process.env.JWT_SECRET;
+
+// Routes that skip auth
+const PUBLIC_ROUTES = [
+  "/",
+  "/health",
+  "/auth/status",
+  "/auth/setup",
+  "/auth/login",
+];
+
+export async function requireAuth(req, res, next) {
+  // Allow public routes
+  if (PUBLIC_ROUTES.includes(req.path)) {
+    return next();
+  }
+
+  // Allow OPTIONS for CORS preflight
+  if (req.method === "OPTIONS") {
+    return next();
+  }
+
+  const authHeader = req.headers.authorization || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
+
+  if (!token) {
+    return res.status(401).json({ error: "No token provided" });
+  }
+
+  try {
+    // Verify JWT signature
+    jwt.verify(token, JWT_SECRET);
+
+    // Check session exists and not expired
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+    const result = await pool.query(
+      `SELECT id, expires_at FROM auth_sessions
+       WHERE token_hash = $1 AND expires_at > NOW()`,
+      [tokenHash]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(401).json({ error: "Session expired or invalid" });
+    }
+
+    // Update last_used_at
+    await pool.query(
+      `UPDATE auth_sessions SET last_used_at = NOW() WHERE id = $1`,
+      [result.rows[0].id]
+    );
+
+    req.sessionId = result.rows[0].id;
+    next();
+  } catch (err) {
+    return res.status(401).json({ error: "Invalid token" });
+  }
+}

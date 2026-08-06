@@ -255,6 +255,91 @@ export function getGrowCalendarEvents(items, options = {}) {
         }
       }
     }
+    // ─── TRAVEL SECTION ─────────────
+    if (item.section === "travel") {
+      const todayMs = new Date(`${todayIso}T00:00:00`).valueOf();
+
+      if (item.type === "trip") {
+        const startDate = item.details?.startDate ?? item.dueDate;
+        const endDate = item.details?.endDate ?? startDate;
+        if (!startDate) continue;
+
+        const startMs = new Date(`${startDate}T00:00:00`).valueOf();
+        const endMs = new Date(`${endDate}T00:00:00`).valueOf();
+
+        if (endMs < todayMs) continue;
+        if (startMs > horizonMs) continue;
+
+        for (let ms = Math.max(startMs, todayMs); ms <= Math.min(endMs, horizonMs); ms += 86_400_000) {
+          const dayIso = new Date(ms).toISOString().slice(0, 10);
+          const isStart = dayIso === startDate;
+          const isEnd = dayIso === endDate;
+          const isSingleDay = startDate === endDate;
+
+          let subtitle;
+          if (isSingleDay) subtitle = "Trip";
+          else if (isStart) subtitle = "Trip starts";
+          else if (isEnd) subtitle = "Trip ends";
+          else subtitle = "Trip day";
+
+          results.push({
+            id: `travel-trip-${item.id}-${dayIso}`,
+            itemId: item.id,
+            title: `✈️ ${item.title}`,
+            type: "travel-trip",
+            subtitle,
+            date: dayIso,
+            source: "travel",
+            url: null,
+          });
+        }
+        continue;
+      }
+
+      if (item.type === "document") {
+        const expDate = item.details?.expirationDate;
+        if (!expDate) continue;
+        const expMs = new Date(`${expDate}T00:00:00`).valueOf();
+        if (expMs < todayMs) continue;
+        if (expMs > horizonMs) continue;
+
+        results.push({
+          id: `travel-doc-${item.id}`,
+          itemId: item.id,
+          title: `📄 ${item.title} expires`,
+          type: "travel-doc-expiration",
+          subtitle: item.details?.docType ?? "Travel document",
+          date: expDate,
+          source: "travel",
+          url: null,
+        });
+        continue;
+      }
+
+      if (item.type === "itinerary") {
+        const itinDate = item.details?.date;
+        if (!itinDate) continue;
+        const itinMs = new Date(`${itinDate}T00:00:00`).valueOf();
+        if (itinMs < todayMs) continue;
+        if (itinMs > horizonMs) continue;
+
+        const time = item.details?.time;
+        const subtitle = time
+          ? `${time}${item.details?.location ? ` · ${item.details.location}` : ""}`
+          : item.details?.location ?? "Itinerary item";
+
+        results.push({
+          id: `travel-itin-${item.id}`,
+          itemId: item.id,
+          title: `📍 ${item.title}`,
+          type: "travel-itinerary",
+          subtitle,
+          date: itinDate,
+          source: "travel",
+          url: null,
+        });
+      }
+    }
 
     // ─── PEOPLE SECTION ─────────────
     if (item.section === "people" && item.type === "person") {

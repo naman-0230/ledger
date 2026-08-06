@@ -250,6 +250,72 @@ function computeWishlistStats(items, inWindow, startDay, endDay) {
     wishlistCurrentValue: currentListValue,
   };
 }
+
+function computeTravelStats(items, inWindow, startDay, endDay) {
+  const tripItems = items.filter(
+    (i) => i.section === "travel" && i.type === "trip" && !i.isArchived,
+  );
+
+  const planned = tripItems.filter((t) => inWindow(t.createdAt)).length;
+
+  const finishedInWindow = tripItems.filter((t) => {
+    if (t.status !== "finished") return false;
+    const endDate = t.details?.endDate ?? t.details?.startDate ?? t.dueDate;
+    const dateToCheck = endDate ?? t.updatedAt?.slice(0, 10);
+    return dateToCheck && dateToCheck >= startDay && dateToCheck < endDay;
+  });
+  const finished = finishedInWindow.length;
+
+  const tripExpenses = items.filter(
+    (i) =>
+      i.section === "finance" &&
+      i.type === "expense" &&
+      i.details?.tripId &&
+      !i.isArchived,
+  );
+  let spent = 0;
+  let spentCurrency = "INR";
+  for (const e of tripExpenses) {
+    const dateToCheck = e.dueDate ?? e.createdAt?.slice(0, 10);
+    if (dateToCheck && dateToCheck >= startDay && dateToCheck < endDay) {
+      spent += Number(e.amount ?? 0);
+      if (e.currency) spentCurrency = e.currency;
+    }
+  }
+
+  const countriesInWindow = new Set(
+    finishedInWindow.map((t) => t.details?.country).filter(Boolean),
+  );
+
+  let daysAbroad = 0;
+  for (const t of finishedInWindow) {
+    const start = t.details?.startDate;
+    const end = t.details?.endDate;
+    if (start && end) {
+      const s = new Date(`${start}T00:00:00`).valueOf();
+      const e = new Date(`${end}T00:00:00`).valueOf();
+      daysAbroad += Math.max(1, Math.round((e - s) / 86_400_000) + 1);
+    }
+  }
+
+  const destinations = finishedInWindow.map((t) => t.title);
+
+  const allFinished = tripItems.filter((t) => t.status === "finished");
+  const allCountries = new Set(
+    allFinished.map((t) => t.details?.country).filter(Boolean),
+  );
+
+  return {
+    tripsPlanned: planned,
+    tripsFinished: finished,
+    travelSpent: spent,
+    travelSpentCurrency: spentCurrency,
+    travelCountries: countriesInWindow.size,
+    travelDaysAbroad: daysAbroad,
+    travelDestinations: destinations,
+    travelAllTimeCountries: allCountries.size,
+  };
+}
 // Compute the Monday-Sunday week window for the given date (default: today)
 function weekWindow(fromDate = new Date()) {
   const d = new Date(fromDate);
@@ -381,6 +447,7 @@ export function computeWeeklyDigest(items, checkins, fromDate = new Date()) {
 
     const peopleStats = computePeopleStats(items, inWindow, startDay, endDay);
   const wishlistStats = computeWishlistStats(items, inWindow, startDay, endDay);
+  const travelStats = computeTravelStats(items, inWindow, startDay, endDay);
   return {
     weekOf,
     weekOfLabel,
@@ -400,6 +467,7 @@ export function computeWeeklyDigest(items, checkins, fromDate = new Date()) {
     ...hobbyStats,
      ...peopleStats,
       ...wishlistStats,
+       ...travelStats,
   };
 }
 
@@ -500,6 +568,7 @@ export function computeMonthlyDigest(items, checkins, fromDate = new Date()) {
 
         const peopleStats = computePeopleStats(items, inWindow, startDay, endDay);
           const wishlistStats = computeWishlistStats(items, inWindow, startDay, endDay);
+          const travelStats = computeTravelStats(items, inWindow, startDay, endDay);
   return {
     monthOf,
     monthLabel,
@@ -519,6 +588,7 @@ export function computeMonthlyDigest(items, checkins, fromDate = new Date()) {
     ...hobbyStats,
     ...peopleStats,
      ...wishlistStats,
+     ...travelStats,
   };
 }
 
@@ -582,6 +652,7 @@ export function computeYearlyDigest(items, checkins, fromDate = new Date()) {
       const hobbyStats = computeHobbyStats(items, inWindow, startDay, endDay);
         const peopleStats = computePeopleStats(items, inWindow, startDay, endDay);
   const wishlistStats = computeWishlistStats(items, inWindow, startDay, endDay);
+  const travelStats = computeTravelStats(items, inWindow, startDay, endDay);
   return {
     year,
     tasksCompleted,
@@ -597,5 +668,6 @@ export function computeYearlyDigest(items, checkins, fromDate = new Date()) {
     ...hobbyStats,
     ...peopleStats,
      ...wishlistStats,
+      ...travelStats,
   };
 }

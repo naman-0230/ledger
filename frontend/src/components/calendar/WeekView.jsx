@@ -303,6 +303,37 @@ export default function WeekView({ weekStart, items, mediaReleases = [], onSched
                           </div>
                         );
                       }
+                      // Travel events
+                      if (release.source === "travel") {
+                        const iconMap = {
+                          "travel-trip": "✈️",
+                          "travel-doc-expiration": "📄",
+                          "travel-itinerary": "📍",
+                        };
+                        const icon = iconMap[release.type] ?? "🧳";
+                        const titleClean = release.title.replace(/^[✈️📄📍🧳]\s*/, "");
+                        const inlineClass =
+                          release.type === "travel-doc-expiration"
+                            ? "cal-travel-doc-inline"
+                            : release.type === "travel-itinerary"
+                              ? "cal-travel-itin-inline"
+                              : "cal-travel-trip-inline";
+
+                        return (
+                          <div
+                            key={release.id}
+                            className={`cal-allday-pill ${inlineClass}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (release.itemId) navigate(`/item/${release.itemId}`);
+                            }}
+                            title={release.subtitle}
+                          >
+                            <span className="cal-media-release-icon">{icon}</span>
+                            {titleClean}
+                          </div>
+                        );
+                      }
                       // Media release (default)
                       return (
                         <div

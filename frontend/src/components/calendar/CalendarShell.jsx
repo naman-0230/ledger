@@ -86,7 +86,7 @@ export default function CalendarShell() {
       } catch {
         console.warn("Could not load people items for calendar.");
       }
-            let wishlistItems = [];
+    let wishlistItems = [];
       try {
         const wishRes = await fetch(`${API_URL}/items?section=wishlist`, { cache: "no-store" });
         const wishData = await wishRes.json();
@@ -95,14 +95,24 @@ export default function CalendarShell() {
         console.warn("Could not load wishlist items for calendar.");
       }
 
-      setItems([
+      let travelItems = [];
+      try {
+        const travelRes = await fetch(`${API_URL}/items?section=travel`, { cache: "no-store" });
+        const travelData = await travelRes.json();
+        travelItems = (travelData.items ?? []).filter((i) => !i.isArchived);
+      } catch {
+        console.warn("Could not load travel items for calendar.");
+      }
+
+     setItems([
         ...(planData.items ?? []),
         ...financeItems,
         ...mediaItems,
         ...growItems,
         ...hobbyItems,
         ...peopleItems,
-         ...wishlistItems,
+        ...wishlistItems,
+        ...travelItems,
       ]);
     } catch {
       setToast("Could not load calendar items.");
@@ -147,7 +157,7 @@ export default function CalendarShell() {
 
   // Include hobbies alongside grow so their reminders reach the calendar helper
     // Rename to reflect it now includes people too
-  const learningAndPeopleItems = useMemo(
+const learningAndPeopleItems = useMemo(
     () =>
       items.filter(
         (i) =>
@@ -155,7 +165,8 @@ export default function CalendarShell() {
           (i.section === "grow" ||
             i.section === "hobbies" ||
             i.section === "people" ||
-            i.section === "wishlist"),
+            i.section === "wishlist" ||
+            i.section === "travel"),
       ),
     [items],
   );

@@ -122,7 +122,17 @@ export default function MonthView({ anchorDate, items, mediaReleases = [], onSel
                     prefix = "";
                     title = release.title;
                   }
-
+                  else if (release.source === "travel") {
+                    if (release.type === "travel-doc-expiration") {
+                      className = "cal-month-event cal-month-travel-doc";
+                    } else if (release.type === "travel-itinerary") {
+                      className = "cal-month-event cal-month-travel-itin";
+                    } else {
+                      className = "cal-month-event cal-month-travel-trip";
+                    }
+                    prefix = "";
+                    title = release.title;
+                  }
                   return (
                     <div key={release.id} className={className} title={release.subtitle}>
                       {prefix}{title}

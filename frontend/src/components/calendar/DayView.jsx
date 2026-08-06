@@ -290,6 +290,38 @@ function MediaReleasePill({ release, onGrowClick }) {
       </button>
     );
   }
+  if (release.source === "travel") {
+    const iconMap = {
+      "travel-trip": "✈️",
+      "travel-doc-expiration": "📄",
+      "travel-itinerary": "📍",
+    };
+    const icon = iconMap[release.type] ?? "🧳";
+    const titleClean = release.title.replace(/^[✈️📄📍🧳]\s*/, "");
+    const className =
+      release.type === "travel-doc-expiration"
+        ? "cal-travel-pill cal-travel-doc"
+        : release.type === "travel-itinerary"
+          ? "cal-travel-pill cal-travel-itin"
+          : "cal-travel-pill cal-travel-trip";
+
+    return (
+      <button
+        className={className}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (release.itemId) navigate(`/item/${release.itemId}`);
+        }}
+        title={release.subtitle}
+      >
+        <span className="cal-travel-icon">{icon}</span>
+        <span className="cal-travel-title">{titleClean}</span>
+        {release.subtitle && (
+          <span className="cal-travel-subtitle">{release.subtitle}</span>
+        )}
+      </button>
+    );
+  }
   // Default: media release pill
   const isEpisode = release.type === "next-episode";
   return (

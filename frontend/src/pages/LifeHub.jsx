@@ -68,6 +68,9 @@ import TransferModal from "../components/modals/TransferModal";
 import MediaModal from "../components/modals/MediaModal";
 import FlashcardModal from "../components/modals/FlashcardModal";
 import WishModal from "../components/modals/WishModal";
+import PackingModal from "../components/modals/PackingModal";
+import DocumentModal from "../components/modals/DocumentModal";
+import ItineraryModal from "../components/modals/ItineraryModal";
 
 // Shared
 import BulkBar from "../components/shared/BulkBar";
@@ -1126,6 +1129,9 @@ function modalKeyFor(section, type) {
         "wishlist:clothes": "clothes",
         "wishlist:skincare": "skincare",
         "travel:trip": "trip",
+        "travel:packing": "packing",
+        "travel:document": "travelDocument",
+        "travel:itinerary": "itinerary",
         "reflection:weekly review": "reflection",
         "music:listening": "musicListening",
         "music:playing": "musicPlaying",
@@ -1224,6 +1230,30 @@ function renderModal(modal, onClose, onSaved, allItems) {
             return <SkincareModal {...commonProps} />;
         case "trip":
             return <TripModal {...commonProps} />;
+        case "packing":
+            return (
+                <PackingModal
+                    {...commonProps}
+                    trips={allItems.filter((i) => i.section === "travel" && i.type === "trip" && !i.isArchived)}
+                    presetTripId={modal.presetTripId}
+                />
+            );
+        case "travelDocument":
+            return (
+                <DocumentModal
+                    {...commonProps}
+                    trips={allItems.filter((i) => i.section === "travel" && i.type === "trip" && !i.isArchived)}
+                    presetTripId={modal.presetTripId}
+                />
+            );
+        case "itinerary":
+            return (
+                <ItineraryModal
+                    {...commonProps}
+                    trips={allItems.filter((i) => i.section === "travel" && i.type === "trip" && !i.isArchived)}
+                    presetTripId={modal.presetTripId}
+                />
+            );
         case "reflection":
             return <ReflectionModal {...commonProps} />;
         case "musicListening":

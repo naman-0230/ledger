@@ -1,4 +1,4 @@
-import { CheckCircle2, Film, GraduationCap, Heart, ShoppingBag, Sparkles, Users, TrendingUp, X } from "lucide-react";
+import { CheckCircle2, Film, GraduationCap, Heart, ShoppingBag, Plane , Sparkles, Users, TrendingUp, X } from "lucide-react";
 import { useState } from "react";
 import { computeWeeklyDigest } from "../../lib/digest";
 import { MOOD_OPTIONS } from "../../lib/constants";
@@ -25,7 +25,9 @@ export default function WeeklyDigestTile({ items, checkins }) {
     digest.peopleInteractions > 0 ||
     digest.peopleBirthdaysInWindow?.length > 0 ||
     digest.wishlistAdded > 0 ||
-    digest.wishlistReceived > 0;
+    digest.wishlistReceived > 0 ||
+    digest.tripsPlanned > 0 ||
+    digest.tripsFinished > 0;
   if (!isMeaningful) return null;
 
   function dismiss() {
@@ -79,6 +81,15 @@ export default function WeeklyDigestTile({ items, checkins }) {
             <div>
               <b>{digest.itemsCreated}</b>
               <small>new entr{digest.itemsCreated === 1 ? "y" : "ies"}</small>
+            </div>
+          </div>
+        )}
+        {(digest.tripsPlanned > 0 || digest.tripsFinished > 0) && (
+          <div className="digest-stat">
+            <Plane size={15} />
+            <div>
+              <b>{digest.tripsFinished + digest.tripsPlanned}</b>
+              <small>travel activity</small>
             </div>
           </div>
         )}
@@ -219,6 +230,33 @@ export default function WeeklyDigestTile({ items, checkins }) {
             <p>
               Explored <b>{digest.knowledgeTouched}</b> knowledge topic
               {digest.knowledgeTouched === 1 ? "" : "s"}.
+            </p>
+          </div>
+        )}
+
+        {digest.tripsFinished > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">✈️</span>
+            <p>
+              Returned from <b>{digest.tripsFinished}</b> trip
+              {digest.tripsFinished === 1 ? "" : "s"}
+              {digest.travelDestinations.length > 0 && (
+                <>
+                  {": "}
+                  <b>{digest.travelDestinations.join(", ")}</b>
+                </>
+              )}
+              .
+            </p>
+          </div>
+        )}
+
+        {digest.tripsPlanned > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">🗺️</span>
+            <p>
+              Started planning <b>{digest.tripsPlanned}</b> new trip
+              {digest.tripsPlanned === 1 ? "" : "s"}.
             </p>
           </div>
         )}

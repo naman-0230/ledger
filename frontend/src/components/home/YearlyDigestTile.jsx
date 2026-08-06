@@ -82,12 +82,30 @@ export default function YearlyDigestTile({ items, checkins }) {
             </div>
           </div>
         )}
-        {digest.tripsCount > 0 && (
+       {digest.tripsFinished > 0 && (
           <div className="digest-stat">
             <Plane size={15} />
             <div>
-              <b>{digest.tripsCount}</b>
-              <small>trip{digest.tripsCount === 1 ? "" : "s"}</small>
+              <b>{digest.tripsFinished}</b>
+              <small>trips completed</small>
+            </div>
+          </div>
+        )}
+
+        {digest.travelDaysAbroad > 0 && (
+          <div className="digest-stat">
+            <div>
+              <b>{digest.travelDaysAbroad}</b>
+              <small>days abroad</small>
+            </div>
+          </div>
+        )}
+
+        {digest.travelAllTimeCountries > 0 && (
+          <div className="digest-stat">
+            <div>
+              <b>{digest.travelAllTimeCountries}</b>
+              <small>countries visited (all-time)</small>
             </div>
           </div>
         )}
@@ -147,13 +165,14 @@ export default function YearlyDigestTile({ items, checkins }) {
         )}
       </div>
 
-            {(digest.topHabits.length > 0 ||
+           {(digest.topHabits.length > 0 ||
         digest.mediaBreakdown?.length > 0 ||
         digest.practiceSessions > 0 ||
         digest.newVocab > 0 ||
         digest.hobbySessions > 0 ||
         digest.peopleInteractions > 0 ||
-        digest.wishlistReceived > 0) && (
+        digest.wishlistReceived > 0 ||
+        digest.tripsFinished > 0) && (
         <div className="digest-body">
           {digest.topHabits.length > 0 && (
             <div className="digest-line">
@@ -205,6 +224,37 @@ export default function YearlyDigestTile({ items, checkins }) {
                 {" total, across "}
                 <b>{digest.skillsWorkedOn}</b> skill
                 {digest.skillsWorkedOn === 1 ? "" : "s"}.
+              </p>
+            </div>
+          )}
+
+          {digest.tripsFinished > 0 && (
+            <div className="digest-line">
+              <span className="digest-icon">✈️</span>
+              <p>
+                Completed <b>{digest.tripsFinished}</b> trip
+                {digest.tripsFinished === 1 ? "" : "s"} across{" "}
+                <b>{digest.travelCountries}</b> countr
+                {digest.travelCountries === 1 ? "y" : "ies"}
+                {digest.travelDaysAbroad > 0 && (
+                  <>
+                    {" — "}
+                    <b>{digest.travelDaysAbroad}</b> days abroad
+                  </>
+                )}
+                {digest.travelSpent > 0 && (
+                  <>
+                    {", "}
+                    <b>
+                      {formatMoney(
+                        digest.travelSpent.toFixed(2),
+                        digest.travelSpentCurrency,
+                      )}
+                    </b>{" "}
+                    spent
+                  </>
+                )}
+                .
               </p>
             </div>
           )}

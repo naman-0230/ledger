@@ -1,4 +1,4 @@
-import { CheckCircle2, DollarSign, Film, GraduationCap, Users, Heart, Sparkles, ShoppingBag , TrendingUp, X } from "lucide-react";
+import { CheckCircle2, DollarSign, Film, GraduationCap, Plane , Users, Heart, Sparkles, ShoppingBag , TrendingUp, X } from "lucide-react";
 import { useState } from "react";
 import { computeMonthlyDigest } from "../../lib/digest";
 import { formatMoney, lsGet, lsSet } from "../../lib/utils";
@@ -25,7 +25,7 @@ export default function MonthlyDigestTile({ items, checkins }) {
   if (dismissed) return null;
 
   // Skip if the month was empty
-  const isMeaningful =
+ const isMeaningful =
     digest.tasksCompleted > 0 ||
     digest.habitCheckins > 0 ||
     digest.itemsCreated > 0 ||
@@ -35,7 +35,9 @@ export default function MonthlyDigestTile({ items, checkins }) {
     digest.hobbySessions > 0 ||
     digest.peopleInteractions > 0 ||
     digest.wishlistAdded > 0 ||
-    digest.wishlistReceived > 0;
+    digest.wishlistReceived > 0 ||
+    digest.tripsFinished > 0 ||
+    digest.tripsPlanned > 0;
 
   if (!isMeaningful) return null;
 
@@ -84,6 +86,15 @@ export default function MonthlyDigestTile({ items, checkins }) {
             <div>
               <b>{digest.itemsCreated}</b>
               <small>new entries</small>
+            </div>
+          </div>
+        )}
+        {digest.tripsFinished > 0 && (
+          <div className="digest-stat">
+            <Plane size={15} />
+            <div>
+              <b>{digest.tripsFinished}</b>
+              <small>trip{digest.tripsFinished === 1 ? "" : "s"}</small>
             </div>
           </div>
         )}
@@ -199,6 +210,44 @@ export default function MonthlyDigestTile({ items, checkins }) {
                 </>
               )}
               .
+            </p>
+          </div>
+        )}
+        {digest.tripsFinished > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">✈️</span>
+            <p>
+              Returned from <b>{digest.tripsFinished}</b> trip
+              {digest.tripsFinished === 1 ? "" : "s"}
+              {digest.travelDaysAbroad > 0 && (
+                <>
+                  {" — "}
+                  <b>{digest.travelDaysAbroad}</b> day
+                  {digest.travelDaysAbroad === 1 ? "" : "s"} away
+                </>
+              )}
+              {digest.travelSpent > 0 && (
+                <>
+                  {", spent "}
+                  <b>
+                    {formatMoney(
+                      digest.travelSpent.toFixed(2),
+                      digest.travelSpentCurrency,
+                    )}
+                  </b>
+                </>
+              )}
+              .
+            </p>
+          </div>
+        )}
+
+        {digest.tripsPlanned > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">🗺️</span>
+            <p>
+              Started planning <b>{digest.tripsPlanned}</b> new trip
+              {digest.tripsPlanned === 1 ? "" : "s"} this month.
             </p>
           </div>
         )}
