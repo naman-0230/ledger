@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { pool } from "../db/connection.js";
 
 const JWT_SECRET = process.env.JWT_SECRET;
+const DEV_BYPASS_AUTH = process.env.DEV_BYPASS_AUTH === "true";
 
 // Routes that skip auth
 const PUBLIC_ROUTES = [
@@ -13,12 +14,22 @@ const PUBLIC_ROUTES = [
   "/auth/login",
 ];
 
+// Prefixes that are public (for callbacks etc.)
+const PUBLIC_PREFIXES = ["/pulse/auth/callback"];
+
 export async function requireAuth(req, res, next) {
   // Allow public routes
   if (PUBLIC_ROUTES.includes(req.path)) {
     return next();
-  }
+}
+if (PUBLIC_PREFIXES.some((prefix) => req.path.startsWith(prefix))) {
+    return next();
+}
 
+  // Dev bypass: skip auth entirely (only during development)
+  if (DEV_BYPASS_AUTH) {
+    return next();
+  }
   // Allow OPTIONS for CORS preflight
   if (req.method === "OPTIONS") {
     return next();

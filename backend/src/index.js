@@ -1,6 +1,7 @@
+import dotenv from "dotenv";
+dotenv.config();
 import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
 import { pool } from "./db/connection.js";
 
 import areasRouter from "./routes/areas.js";
@@ -19,10 +20,15 @@ import financeGoalsRouter from "./routes/finance-goals.js";
 import mediaSearchRouter from "./routes/media-search.js";
 import itemLinksRouter from "./routes/item-links.js";
 import authRouter from "./routes/auth.js";
+import aiRouter from "./routes/ai.js";
+import pulseAuthRouter from "./routes/pulse-auth.js";
+import pulseEmailsRouter from "./routes/pulse-emails.js";
+import pulseProcessRouter from "./routes/pulse-process.js";
+import pulseDigestRouter from "./routes/pulse-digest.js";
+import pulseBridgeRouter from "./routes/pulse-bridge.js";
 
 import { requireAuth } from "./middleware/auth.js";
 
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -67,6 +73,12 @@ app.use("/auth", authRouter);
 app.use(requireAuth);
 
 // ─── Protected routes ──────────────────────────
+app.use("/ai", aiRouter);
+app.use("/pulse/auth", pulseAuthRouter);
+app.use("/pulse/emails", pulseEmailsRouter);
+app.use("/pulse/process", pulseProcessRouter);
+app.use("/pulse/digest", pulseDigestRouter);
+app.use("/pulse/bridge", pulseBridgeRouter);
 app.use("/areas", areasRouter);
 app.use("/templates", templatesRouter);
 app.use("/reflection", reflectionRouter);
@@ -99,4 +111,10 @@ app.listen(PORT, () => {
   console.log(`🚀 Backend running at http://localhost:${PORT}`);
   console.log(`   Auth:            http://localhost:${PORT}/auth/status`);
   console.log(`   Health:          http://localhost:${PORT}/health`);
+  console.log(`   AI:              http://localhost:${PORT}/ai/health`);
+  console.log(`   Pulse Auth:      http://localhost:${PORT}/pulse/auth/accounts`);
+  console.log(`   Pulse Emails:    http://localhost:${PORT}/pulse/emails`);
+  console.log(`   Pulse Process:   http://localhost:${PORT}/pulse/process/stats`);
+    console.log(`   Pulse Digest:    http://localhost:${PORT}/pulse/digest/today`);
+  console.log(`   Pulse Bridge:    http://localhost:${PORT}/pulse/bridge/push-all`);
 });
