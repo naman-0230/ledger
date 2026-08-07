@@ -15,7 +15,7 @@ const APP_NAME = process.env.AUTH_APP_NAME || "DaybookPulse";
 
 // Rate limiter: 5 attempts per 15 min per IP
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
+  windowMs: 20 * 60 * 1000,
   max: 5,
   message: { error: "Too many login attempts. Try again in 15 minutes." },
   standardHeaders: true,

@@ -26,6 +26,9 @@ import pulseEmailsRouter from "./routes/pulse-emails.js";
 import pulseProcessRouter from "./routes/pulse-process.js";
 import pulseDigestRouter from "./routes/pulse-digest.js";
 import pulseBridgeRouter from "./routes/pulse-bridge.js";
+import pulseSettingsRouter from "./routes/pulse-settings.js";
+import pulseAutosyncRouter from "./routes/pulse-autosync.js";
+import { startAutoSync } from "./services/autoSync.js";
 
 import { requireAuth } from "./middleware/auth.js";
 
@@ -79,6 +82,8 @@ app.use("/pulse/emails", pulseEmailsRouter);
 app.use("/pulse/process", pulseProcessRouter);
 app.use("/pulse/digest", pulseDigestRouter);
 app.use("/pulse/bridge", pulseBridgeRouter);
+app.use("/pulse/settings", pulseSettingsRouter);
+app.use("/pulse/autosync", pulseAutosyncRouter);
 app.use("/areas", areasRouter);
 app.use("/templates", templatesRouter);
 app.use("/reflection", reflectionRouter);
@@ -111,10 +116,16 @@ app.listen(PORT, () => {
   console.log(`🚀 Backend running at http://localhost:${PORT}`);
   console.log(`   Auth:            http://localhost:${PORT}/auth/status`);
   console.log(`   Health:          http://localhost:${PORT}/health`);
-  console.log(`   AI:              http://localhost:${PORT}/ai/health`);
-  console.log(`   Pulse Auth:      http://localhost:${PORT}/pulse/auth/accounts`);
-  console.log(`   Pulse Emails:    http://localhost:${PORT}/pulse/emails`);
-  console.log(`   Pulse Process:   http://localhost:${PORT}/pulse/process/stats`);
-    console.log(`   Pulse Digest:    http://localhost:${PORT}/pulse/digest/today`);
-  console.log(`   Pulse Bridge:    http://localhost:${PORT}/pulse/bridge/push-all`);
+  console.log(`   Pulse Settings:  http://localhost:${PORT}/pulse/settings`);
+  console.log(`   Auto-sync:       http://localhost:${PORT}/pulse/autosync/status`);
+
+  // Start auto-sync on server boot
+  const AUTO_SYNC_MINUTES = parseInt(process.env.AUTO_SYNC_MINUTES || "10", 10);
+  const AUTO_SYNC_ENABLED = process.env.AUTO_SYNC_ENABLED !== "false";
+
+  if (AUTO_SYNC_ENABLED) {
+    startAutoSync(AUTO_SYNC_MINUTES);
+  } else {
+    console.log("⏸️  Auto-sync disabled via env");
+  }
 });

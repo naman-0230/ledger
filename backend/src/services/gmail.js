@@ -100,12 +100,19 @@ export async function getGmailClient(accountId) {
  * @param {object} options - { maxResults, query, pageToken }
  */
 export async function listMessages(accountId, options = {}) {
-  const { maxResults = 20, query = "", pageToken = null } = options;
+  const {
+    maxResults = 20,
+    query = "",
+    pageToken = null,
+    labelIds = ["INBOX"], // Default: only INBOX, skip SENT/DRAFTS/etc
+  } = options;
+
   const gmail = await getGmailClient(accountId);
 
   const params = {
     userId: "me",
     maxResults,
+    labelIds,
   };
   if (query) params.q = query;
   if (pageToken) params.pageToken = pageToken;
@@ -244,7 +251,7 @@ export async function syncAccountEmails(accountId, maxResults = 20) {
   let newCount = 0;
 
   for (const { id: gmailId } of list.messages) {
-    // Skip if already stored
+    // Skip if already stored in this account
     const existing = await pool.query(
       `SELECT id FROM pulse_emails WHERE account_id = $1 AND gmail_id = $2`,
       [accountId, gmailId]
@@ -254,6 +261,18 @@ export async function syncAccountEmails(accountId, maxResults = 20) {
     try {
       const msg = await getMessage(accountId, gmailId);
       const parsed = parseGmailMessage(msg);
+
+      // Dedup: skip if same Message-ID header exists in any account
+      if (parsed.messageIdHeader) {
+        const dupCheck = await pool.query(
+          `SELECT id FROM pulse_emails WHERE message_id_header = $1 LIMIT 1`,
+          [parsed.messageIdHeader]
+        );
+        if (dupCheck.rows.length > 0) {
+          console.log(`⏭️  Skipping duplicate: ${parsed.subject}`);
+          continue;
+        }
+      }
 
       const insertResult = await pool.query(
         `INSERT INTO pulse_emails (

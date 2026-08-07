@@ -1,0 +1,177 @@
+import cron from "node-cron";
+import { pool } from "../db/connection.js";
+import { syncAccountEmails } from "./gmail.js";
+import { processAllPending } from "./emailProcessor.js";
+import { generateDigest } from "./digestGenerator.js";
+
+// State (in-memory; resets on server restart)
+let state = {
+  enabled: true,
+  intervalMinutes: 10,
+  lastRunAt: null,
+  lastRunDuration: 0,
+  lastRunResult: null,
+  isRunning: false,
+  nextRunAt: null,
+  totalRuns: 0,
+  totalNewEmails: 0,
+  totalErrors: 0,
+};
+
+let cronTask = null;
+
+/**
+ * Run one sync cycle: sync all accounts, process pending, regenerate digest
+ */
+export async function runAutoSync({ maxPerAccount = 15 } = {}) {
+  if (state.isRunning) {
+    console.log("⏭️  Auto-sync skipped (already running)");
+    return { skipped: true };
+  }
+
+  state.isRunning = true;
+  const start = Date.now();
+  const result = {
+    startedAt: new Date().toISOString(),
+    accounts: [],
+    totalNewEmails: 0,
+    processed: 0,
+    errors: [],
+  };
+
+  try {
+    console.log("🔄 Auto-sync starting...");
+
+    // Get all active accounts
+    const accounts = await pool.query(
+      `SELECT id, email_address FROM pulse_accounts WHERE is_active = TRUE`
+    );
+
+    if (accounts.rows.length === 0) {
+      console.log("⚠️  No active accounts to sync");
+      result.reason = "No active accounts";
+      return result;
+    }
+
+    // Sync each account
+    for (const acc of accounts.rows) {
+      try {
+        const r = await syncAccountEmails(acc.id, maxPerAccount);
+        result.accounts.push({
+          email: acc.email_address,
+          newCount: r.newCount,
+          checked: r.totalChecked,
+        });
+        result.totalNewEmails += r.newCount;
+      } catch (err) {
+        console.error(`❌ Sync failed for ${acc.email_address}:`, err.message);
+        result.errors.push({
+          email: acc.email_address,
+          error: err.message,
+        });
+        state.totalErrors++;
+      }
+    }
+
+    // Process new emails if any
+    if (result.totalNewEmails > 0) {
+      try {
+        const processResult = await processAllPending({
+          limit: result.totalNewEmails,
+        });
+        result.processed = processResult.succeeded;
+      } catch (err) {
+        console.error("❌ Process pending failed:", err.message);
+        result.errors.push({ operation: "process", error: err.message });
+      }
+
+      // Regenerate today's digest with the fresh data
+      try {
+        await generateDigest(null, true);
+      } catch (err) {
+        console.error("❌ Digest regeneration failed:", err.message);
+      }
+    }
+
+    state.totalNewEmails += result.totalNewEmails;
+    state.totalRuns++;
+
+    console.log(
+      `✅ Auto-sync done. ${result.totalNewEmails} new, ${result.processed} processed, ${result.errors.length} errors`
+    );
+
+    return result;
+  } finally {
+    state.isRunning = false;
+    state.lastRunAt = new Date().toISOString();
+    state.lastRunDuration = Date.now() - start;
+    state.lastRunResult = result;
+    if (state.enabled) {
+      state.nextRunAt = new Date(
+        Date.now() + state.intervalMinutes * 60 * 1000
+      ).toISOString();
+    }
+  }
+}
+
+/**
+ * Start the cron job
+ */
+export function startAutoSync(intervalMinutes = 10) {
+  stopAutoSync(); // Clear existing task if any
+
+  state.intervalMinutes = intervalMinutes;
+  state.enabled = true;
+
+  // Cron expression: every N minutes
+  const expression = `*/${intervalMinutes} * * * *`;
+
+  cronTask = cron.schedule(expression, async () => {
+    try {
+      await runAutoSync();
+    } catch (err) {
+      console.error("❌ Cron auto-sync error:", err);
+    }
+  });
+
+  state.nextRunAt = new Date(
+    Date.now() + intervalMinutes * 60 * 1000
+  ).toISOString();
+
+  console.log(`⏰ Auto-sync scheduled every ${intervalMinutes} minutes`);
+}
+
+/**
+ * Stop the cron job
+ */
+export function stopAutoSync() {
+  if (cronTask) {
+    cronTask.stop();
+    cronTask = null;
+  }
+  state.enabled = false;
+  state.nextRunAt = null;
+  console.log("⏸️  Auto-sync stopped");
+}
+
+/**
+ * Get current auto-sync status
+ */
+export function getAutoSyncStatus() {
+  return {
+    ...state,
+    intervalExpression: state.enabled
+      ? `*/${state.intervalMinutes} * * * *`
+      : null,
+  };
+}
+
+/**
+ * Change interval on the fly
+ */
+export function setInterval(intervalMinutes) {
+  if (intervalMinutes < 1 || intervalMinutes > 60) {
+    throw new Error("Interval must be between 1 and 60 minutes");
+  }
+  startAutoSync(intervalMinutes);
+}
