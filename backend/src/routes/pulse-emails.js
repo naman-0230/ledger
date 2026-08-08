@@ -92,7 +92,10 @@ router.get("/", async (req, res) => {
       `SELECT id, account_id, gmail_id, thread_id, from_email, from_name,
               subject, snippet, received_at, labels, is_read, has_attachments,
               ai_summary, ai_category, ai_priority, ai_action_needed,
-              ai_processed_at
+              ai_processed_at, ai_model_used,
+              is_automated, automated_reason, detected_language,
+              extracted_tasks, extracted_events,
+              linked_task_ids, linked_event_ids
        FROM pulse_emails
        ${whereClause}
        ORDER BY received_at DESC
