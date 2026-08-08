@@ -40,7 +40,25 @@ const PORT = process.env.PORT || 4000;
 app.set("trust proxy", 1);
 
 // ─── Middleware ──────────────────────────
-app.use(cors());
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:3000",
+  process.env.PULSE_URL,
+  process.env.DAYBOOK_URL,
+].filter(Boolean);
+
+app.use(cors({
+  origin: (origin, cb) => {
+    // Allow requests with no origin (curl, Thunder Client, mobile apps)
+    if (!origin) return cb(null, true);
+    if (allowedOrigins.includes(origin)) return cb(null, true);
+    // Allow all Vercel deploy URLs for your Pulse project
+    if (/^https:\/\/pulse.*\.vercel\.app$/.test(origin)) return cb(null, true);
+    console.log("CORS blocked origin:", origin);
+    cb(new Error("Not allowed by CORS"));
+  },
+  credentials: true,
+}));
 app.use(express.json({ limit: "50mb" }));
 
 // ─── Public routes ──────────────────────────
