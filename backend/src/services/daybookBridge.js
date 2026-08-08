@@ -36,50 +36,80 @@ export async function createTaskFromEmail(emailId, task) {
 
   const cleanTitle = title.trim();
 
-  // Fetch email for context note
+  // Fetch email for context (sender + thread)
   const emailResult = await pool.query(
-    `SELECT from_name, from_email, subject FROM pulse_emails WHERE id = $1`,
+    `SELECT from_name, from_email, subject, thread_id
+     FROM pulse_emails WHERE id = $1`,
     [emailId]
   );
+
+  if (emailResult.rows.length === 0) {
+    throw new Error("Email not found");
+  }
+
   const email = emailResult.rows[0];
 
-  // Dedup: check for existing similar task from Pulse
-  // Similar = same normalized title, active status, tagged 'pulse'
-  const normalizedTitle = cleanTitle.toLowerCase().replace(/\s+/g, " ");
+  // Philosophy C: fuzzy match + context-aware dedup
+  // Merge if similar title AND (same sender OR same thread OR very-high-sim recent)
   const dupCheck = await pool.query(
-    `SELECT id, title FROM hub_items
-     WHERE section = 'plan'
-       AND type = 'task'
-       AND status = 'active'
-       AND 'pulse' = ANY(tags)
-       AND LOWER(REGEXP_REPLACE(title, '\\s+', ' ', 'g')) = $1
-     LIMIT 1`,
-    [normalizedTitle]
+    `SELECT h.id, h.title, h.details, similarity(h.title, $1) as sim,
+            src.from_email as source_from_email,
+            src.thread_id as source_thread_id,
+            EXTRACT(EPOCH FROM (NOW() - h.created_at)) / 3600 as hours_ago
+     FROM hub_items h
+     LEFT JOIN pulse_emails src
+       ON src.id = (h.details->>'sourceEmailId')::INTEGER
+     WHERE h.section = 'plan'
+       AND h.type = 'task'
+       AND h.status = 'active'
+       AND 'pulse' = ANY(h.tags)
+       AND similarity(h.title, $1) > 0.55
+     ORDER BY sim DESC`,
+    [cleanTitle]
   );
 
-  if (dupCheck.rows.length > 0) {
-    const existingId = dupCheck.rows[0].id;
-    // Link this email to the existing task too
+  // Find best match applying context rules
+  let matchedTask = null;
+  for (const candidate of dupCheck.rows) {
+    const sim = parseFloat(candidate.sim);
+    const hoursAgo = parseFloat(candidate.hours_ago || 0);
+    const sameSender =
+      candidate.source_from_email &&
+      candidate.source_from_email === email.from_email;
+    const sameThread =
+      candidate.source_thread_id &&
+      candidate.source_thread_id === email.thread_id;
+    const veryHighSimRecent = sim > 0.85 && hoursAgo <= 48;
+
+    if (sameSender || sameThread || veryHighSimRecent) {
+      matchedTask = candidate;
+      break; // best match (already sorted by similarity desc)
+    }
+  }
+
+  if (matchedTask) {
+    // Link this email to the existing task
     await pool.query(
       `UPDATE pulse_emails
-       SET linked_task_ids = array_append(linked_task_ids, $1)
-       WHERE id = $2
-         AND NOT ($1 = ANY(linked_task_ids))`,
-      [existingId, emailId]
+       SET linked_task_ids = ARRAY(
+         SELECT DISTINCT unnest(array_append(linked_task_ids, $1))
+       )
+       WHERE id = $2`,
+      [matchedTask.id, emailId]
     );
+
     return {
-      taskId: existingId,
+      taskId: matchedTask.id,
       title: cleanTitle,
       due_date,
       priority: mapPriority(priority),
       deduped: true,
-      reason: "Similar active task already exists",
+      reason: `Merged with existing task "${matchedTask.title}" (similarity ${parseFloat(matchedTask.sim).toFixed(2)})`,
     };
   }
 
-  const noteContext = email
-    ? `From email: "${email.subject}" — ${email.from_name || email.from_email}`
-    : "From Pulse email assistant";
+  // No match: create new task
+  const noteContext = `From email: "${email.subject}" — ${email.from_name || email.from_email}`;
 
   const details = {
     priority: mapPriority(priority),
@@ -115,9 +145,13 @@ export async function createTaskFromEmail(emailId, task) {
     [taskId, emailId]
   );
 
-  return { taskId, title, due_date, priority: mapPriority(priority) };
+  return {
+    taskId,
+    title: cleanTitle,
+    due_date,
+    priority: mapPriority(priority),
+  };
 }
-
 /**
  * Create a Daybook calendar event from extracted email event data
  * Since your Plan has no 'event' type modal yet, we store as a task with a scheduled time
@@ -132,55 +166,82 @@ export async function createEventFromEmail(emailId, event) {
 
   const cleanTitle = title.trim();
 
-  // Dedup: check for existing event on same date with similar title
-  const normalizedTitle = cleanTitle.toLowerCase().replace(/\s+/g, " ");
-  const dupCheck = await pool.query(
-    `SELECT id FROM hub_items
-     WHERE section = 'plan'
-       AND type = 'task'
-       AND 'event' = ANY(tags)
-       AND due_date = $1
-       AND LOWER(REGEXP_REPLACE(title, '\\s+', ' ', 'g')) = $2
-     LIMIT 1`,
-    [date, normalizedTitle]
+  const emailResult = await pool.query(
+    `SELECT from_name, from_email, subject, thread_id
+     FROM pulse_emails WHERE id = $1`,
+    [emailId]
   );
 
-  if (dupCheck.rows.length > 0) {
-    const existingId = dupCheck.rows[0].id;
+  if (emailResult.rows.length === 0) {
+    throw new Error("Email not found");
+  }
+
+  const email = emailResult.rows[0];
+
+  // Philosophy C dedup for events: fuzzy title + same date + context
+  const dupCheck = await pool.query(
+    `SELECT h.id, h.title, h.details, similarity(h.title, $1) as sim,
+            src.from_email as source_from_email,
+            src.thread_id as source_thread_id
+     FROM hub_items h
+     LEFT JOIN pulse_emails src
+       ON src.id = (h.details->>'sourceEmailId')::INTEGER
+     WHERE h.section = 'plan'
+       AND h.type = 'task'
+       AND 'event' = ANY(h.tags)
+       AND h.due_date = $2
+       AND similarity(h.title, $1) > 0.55
+     ORDER BY sim DESC`,
+    [cleanTitle, date]
+  );
+
+  let matchedEvent = null;
+  for (const candidate of dupCheck.rows) {
+    const sim = parseFloat(candidate.sim);
+    const sameSender =
+      candidate.source_from_email &&
+      candidate.source_from_email === email.from_email;
+    const sameThread =
+      candidate.source_thread_id &&
+      candidate.source_thread_id === email.thread_id;
+    // For events: same date is already required, so also allow high similarity as bridge
+    const veryHighSim = sim > 0.85;
+
+    if (sameSender || sameThread || veryHighSim) {
+      matchedEvent = candidate;
+      break;
+    }
+  }
+
+  if (matchedEvent) {
     await pool.query(
       `UPDATE pulse_emails
-       SET linked_event_ids = array_append(linked_event_ids, $1)
-       WHERE id = $2
-         AND NOT ($1 = ANY(linked_event_ids))`,
-      [existingId, emailId]
+       SET linked_event_ids = ARRAY(
+         SELECT DISTINCT unnest(array_append(linked_event_ids, $1))
+       )
+       WHERE id = $2`,
+      [matchedEvent.id, emailId]
     );
     return {
-      eventId: existingId,
+      eventId: matchedEvent.id,
       title: cleanTitle,
       date,
       time,
       location,
       deduped: true,
+      reason: `Merged with existing event "${matchedEvent.title}"`,
     };
   }
 
-  const emailResult = await pool.query(
-    `SELECT from_name, from_email, subject FROM pulse_emails WHERE id = $1`,
-    [emailId]
-  );
-  const email = emailResult.rows[0];
-
   const locationLine = location ? ` @ ${location}` : "";
-  const noteContext = email
-    ? `From email: "${email.subject}" — ${email.from_name || email.from_email}${locationLine}`
-    : `From Pulse email assistant${locationLine}`;
+  const noteContext = `From email: "${email.subject}" — ${email.from_name || email.from_email}${locationLine}`;
 
   const details = {
     priority: "normal",
     timeOfDay: "anytime",
     subtasks: [],
     location,
-    isEvent: true, // marker so UI can render differently if you want
+    isEvent: true,
     sourceEmailId: emailId,
     createdBy: "pulse",
   };
@@ -212,7 +273,7 @@ export async function createEventFromEmail(emailId, event) {
     [eventId, emailId]
   );
 
-  return { eventId, title, date, time, location };
+  return { eventId, title: cleanTitle, date, time, location };
 }
 
 /**
