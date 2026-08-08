@@ -228,4 +228,67 @@ router.post("/redetect-language", async (req, res) => {
   }
 });
 
+// ─── POST /pulse/process/reset-skipped ──────────────────────────
+// For emails that were AI-processed BUT should have been skipped:
+// clear their AI data and mark them as unprocessed so they get rule-based summary
+router.post("/reset-skipped", async (req, res) => {
+  try {
+    const { limit = 500 } = req.body;
+
+    // Find emails marked skipped_ai but processed by actual AI (not rule-based)
+    const result = await pool.query(
+      `SELECT id FROM pulse_emails
+       WHERE skipped_ai = TRUE
+         AND ai_processed_at IS NOT NULL
+         AND (ai_model_used IS NULL OR ai_model_used != 'rule-based')
+       ORDER BY id DESC
+       LIMIT $1`,
+      [limit]
+    );
+
+    let reset = 0;
+    for (const row of result.rows) {
+      // Clear AI data so processEmail re-runs and uses rule-based path
+      await pool.query(
+        `UPDATE pulse_emails
+         SET ai_processed_at = NULL,
+             ai_summary = NULL,
+             ai_category = NULL,
+             ai_priority = NULL,
+             ai_sentiment = NULL,
+             ai_action_needed = NULL,
+             ai_reply_draft = NULL,
+             ai_model_used = NULL,
+             extracted_tasks = '[]'::jsonb,
+             extracted_events = '[]'::jsonb,
+             extracted_amounts = '[]'::jsonb
+         WHERE id = $1`,
+        [row.id]
+      );
+      reset++;
+    }
+
+    // Now re-process them (will use rule-based path since skipped_ai is true)
+    let processed = 0;
+    for (const row of result.rows) {
+      try {
+        const { processEmail } = await import("../services/emailProcessor.js");
+        await processEmail(row.id);
+        processed++;
+      } catch (err) {
+        console.error(`Failed to reprocess ${row.id}:`, err.message);
+      }
+    }
+
+    res.json({
+      found: result.rows.length,
+      reset,
+      processed,
+    });
+  } catch (err) {
+    console.error("Reset skipped error:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 export default router;
