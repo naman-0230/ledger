@@ -1,17 +1,25 @@
 import { pool } from "../db/connection.js";
 import { rawChat } from "./aiProvider.js";
 import { withTracking } from "../utils/aiUsageTracker.js";
+import { generateAutoSummary } from "../utils/senderClassifier.js";
 
 /**
  * Truncate long email bodies to fit context comfortably
  */
 function prepareEmailText(email, maxChars = 6000) {
+  // Prefer cleaned body, fall back to raw text, then snippet
+  const bodyToUse =
+    email.body_cleaned ||
+    email.body_text ||
+    email.snippet ||
+    "";
+
   const parts = [
     `From: ${email.from_name || ""} <${email.from_email}>`,
     `Subject: ${email.subject || "(no subject)"}`,
     `Date: ${new Date(email.received_at).toISOString()}`,
     ``,
-    (email.body_text || email.snippet || "").slice(0, maxChars),
+    bodyToUse.slice(0, maxChars),
   ];
   return parts.join("\n");
 }
@@ -70,6 +78,48 @@ export async function processEmail(emailId) {
   // Skip if already processed
   if (email.ai_processed_at) {
     return { skipped: true, reason: "Already processed" };
+  }
+
+  // Skip AI for auto-classified emails (newsletters, marketing, etc.)
+  if (email.skipped_ai) {
+    const autoSummary = generateAutoSummary({
+      fromName: email.from_name,
+      fromEmail: email.from_email,
+      subject: email.subject,
+      reason: email.skip_reason,
+    });
+
+    // Determine priority from skip reason
+    let priority = "low";
+    if (email.skip_reason?.includes("promo") ||
+        email.skip_reason?.includes("marketing")) {
+      priority = "promotional";
+    }
+
+    await pool.query(
+      `UPDATE pulse_emails
+       SET ai_summary = $1,
+           ai_category = 'promotional',
+           ai_priority = $2,
+           ai_sentiment = 'neutral',
+           ai_action_needed = FALSE,
+           ai_processed_at = NOW(),
+           ai_model_used = 'rule-based',
+           extracted_tasks = '[]'::jsonb,
+           extracted_events = '[]'::jsonb,
+           extracted_amounts = '[]'::jsonb
+       WHERE id = $3`,
+      [autoSummary, priority, emailId]
+    );
+
+    return {
+      emailId,
+      skipped: true,
+      reason: `auto-classified: ${email.skip_reason}`,
+      summary: autoSummary,
+      priority,
+      tokensSaved: Math.ceil((email.body_cleaned || email.body_text || "").length / 4),
+    };
   }
 
   const emailText = prepareEmailText(email);

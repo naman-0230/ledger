@@ -34,12 +34,48 @@ export async function createTaskFromEmail(emailId, task) {
     throw new Error("Task title is required");
   }
 
+  const cleanTitle = title.trim();
+
   // Fetch email for context note
   const emailResult = await pool.query(
     `SELECT from_name, from_email, subject FROM pulse_emails WHERE id = $1`,
     [emailId]
   );
   const email = emailResult.rows[0];
+
+  // Dedup: check for existing similar task from Pulse
+  // Similar = same normalized title, active status, tagged 'pulse'
+  const normalizedTitle = cleanTitle.toLowerCase().replace(/\s+/g, " ");
+  const dupCheck = await pool.query(
+    `SELECT id, title FROM hub_items
+     WHERE section = 'plan'
+       AND type = 'task'
+       AND status = 'active'
+       AND 'pulse' = ANY(tags)
+       AND LOWER(REGEXP_REPLACE(title, '\\s+', ' ', 'g')) = $1
+     LIMIT 1`,
+    [normalizedTitle]
+  );
+
+  if (dupCheck.rows.length > 0) {
+    const existingId = dupCheck.rows[0].id;
+    // Link this email to the existing task too
+    await pool.query(
+      `UPDATE pulse_emails
+       SET linked_task_ids = array_append(linked_task_ids, $1)
+       WHERE id = $2
+         AND NOT ($1 = ANY(linked_task_ids))`,
+      [existingId, emailId]
+    );
+    return {
+      taskId: existingId,
+      title: cleanTitle,
+      due_date,
+      priority: mapPriority(priority),
+      deduped: true,
+      reason: "Similar active task already exists",
+    };
+  }
 
   const noteContext = email
     ? `From email: "${email.subject}" — ${email.from_name || email.from_email}`
@@ -49,7 +85,6 @@ export async function createTaskFromEmail(emailId, task) {
     priority: mapPriority(priority),
     timeOfDay: "anytime",
     subtasks: [],
-    // Pulse-specific metadata
     sourceEmailId: emailId,
     createdBy: "pulse",
   };
@@ -63,7 +98,7 @@ export async function createTaskFromEmail(emailId, task) {
       $5, FALSE, 1
     ) RETURNING id`,
     [
-      title.trim(),
+      cleanTitle,
       noteContext,
       ["pulse", "from-email"],
       JSON.stringify(details),
@@ -93,6 +128,40 @@ export async function createEventFromEmail(emailId, event) {
 
   if (!title || !date) {
     throw new Error("Event title and date are required");
+  }
+
+  const cleanTitle = title.trim();
+
+  // Dedup: check for existing event on same date with similar title
+  const normalizedTitle = cleanTitle.toLowerCase().replace(/\s+/g, " ");
+  const dupCheck = await pool.query(
+    `SELECT id FROM hub_items
+     WHERE section = 'plan'
+       AND type = 'task'
+       AND 'event' = ANY(tags)
+       AND due_date = $1
+       AND LOWER(REGEXP_REPLACE(title, '\\s+', ' ', 'g')) = $2
+     LIMIT 1`,
+    [date, normalizedTitle]
+  );
+
+  if (dupCheck.rows.length > 0) {
+    const existingId = dupCheck.rows[0].id;
+    await pool.query(
+      `UPDATE pulse_emails
+       SET linked_event_ids = array_append(linked_event_ids, $1)
+       WHERE id = $2
+         AND NOT ($1 = ANY(linked_event_ids))`,
+      [existingId, emailId]
+    );
+    return {
+      eventId: existingId,
+      title: cleanTitle,
+      date,
+      time,
+      location,
+      deduped: true,
+    };
   }
 
   const emailResult = await pool.query(
@@ -125,7 +194,7 @@ export async function createEventFromEmail(emailId, event) {
       $5, $6, FALSE, 1
     ) RETURNING id`,
     [
-      title.trim(),
+      cleanTitle,
       noteContext,
       ["pulse", "from-email", "event"],
       JSON.stringify(details),

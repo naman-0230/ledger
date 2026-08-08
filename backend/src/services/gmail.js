@@ -1,5 +1,8 @@
 import { google } from "googleapis";
 import { pool } from "../db/connection.js";
+import { cleanEmailBody } from "../utils/emailCleaner.js";
+import { classifySender } from "../utils/senderClassifier.js";
+import { detectLanguage } from "../utils/languageDetect.js";
 
 
 
@@ -274,14 +277,37 @@ export async function syncAccountEmails(accountId, maxResults = 20) {
         }
       }
 
+      // Clean body for AI
+      const bodyCleaned = cleanEmailBody({
+        bodyText: parsed.bodyText,
+        bodyHtml: parsed.bodyHtml,
+        subject: parsed.subject,
+      });
+
+      // Detect language
+      const detectedLanguage = detectLanguage(
+        bodyCleaned || parsed.bodyText || parsed.snippet
+      );
+
+      // Classify sender (automated vs human)
+      const classification = classifySender({
+        fromEmail: parsed.fromEmail,
+        fromName: parsed.fromName,
+        subject: parsed.subject,
+        labels: parsed.labels,
+      });
+
       const insertResult = await pool.query(
         `INSERT INTO pulse_emails (
           account_id, gmail_id, thread_id, message_id_header,
           from_email, from_name, to_emails, cc_emails,
-          subject, snippet, body_text, body_html,
-          received_at, labels, is_read, is_starred, has_attachments
+          subject, snippet, body_text, body_html, body_cleaned,
+          received_at, labels, is_read, is_starred, has_attachments,
+          is_automated, automated_reason, detected_language,
+          skipped_ai, skip_reason
         ) VALUES (
-          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17
+          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+          $14, $15, $16, $17, $18, $19, $20, $21, $22, $23
         ) RETURNING id`,
         [
           accountId,
@@ -296,11 +322,17 @@ export async function syncAccountEmails(accountId, maxResults = 20) {
           parsed.snippet,
           parsed.bodyText,
           parsed.bodyHtml,
+          bodyCleaned,
           parsed.receivedAt,
           parsed.labels,
           parsed.isRead,
           parsed.isStarred,
           parsed.hasAttachments,
+          classification.isAutomated,
+          classification.reason,
+          detectedLanguage,
+          classification.shouldSkipAI,
+          classification.shouldSkipAI ? classification.reason : null,
         ]
       );
 
