@@ -195,4 +195,37 @@ router.post("/reclassify", async (req, res) => {
   }
 });
 
+// ─── POST /pulse/process/redetect-language ──────────────────────────
+// Re-run language detection on all emails (using new algorithm)
+router.post("/redetect-language", async (req, res) => {
+  try {
+    const { limit = 500 } = req.body;
+
+    const result = await pool.query(
+      `SELECT id, body_cleaned, body_text, snippet
+       FROM pulse_emails
+       ORDER BY id DESC
+       LIMIT $1`,
+      [limit]
+    );
+
+    let updated = 0;
+    for (const email of result.rows) {
+      const text = email.body_cleaned || email.body_text || email.snippet || "";
+      const lang = detectLanguage(text);
+
+      await pool.query(
+        `UPDATE pulse_emails SET detected_language = $1 WHERE id = $2`,
+        [lang, email.id]
+      );
+      updated++;
+    }
+
+    res.json({ total: result.rows.length, updated });
+  } catch (err) {
+    console.error("Redetect language error:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 export default router;
