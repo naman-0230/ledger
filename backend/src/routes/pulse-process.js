@@ -6,6 +6,9 @@ import {
 } from "../services/emailProcessor.js";
 import { getUsageStats } from "../utils/aiUsageTracker.js";
 import { pool } from "../db/connection.js";
+import { cleanEmailBody } from "../utils/emailCleaner.js";
+import { classifySender } from "../utils/senderClassifier.js";
+import { detectLanguage } from "../utils/languageDetect.js";
 
 const router = express.Router();
 
@@ -69,6 +72,125 @@ router.get("/stats", async (req, res) => {
     });
   } catch (err) {
     console.error(err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ─── POST /pulse/process/backfill ──────────────────────────
+// Backfill body_cleaned, is_automated, detected_language for old emails
+router.post("/backfill", async (req, res) => {
+  try {
+    const { limit = 100 } = req.body;
+
+    const result = await pool.query(
+      `SELECT id, body_text, body_html, subject, from_email, from_name, labels
+       FROM pulse_emails
+       WHERE body_cleaned IS NULL
+       ORDER BY id DESC
+       LIMIT $1`,
+      [limit]
+    );
+
+    let updated = 0;
+    for (const email of result.rows) {
+      const bodyCleaned = cleanEmailBody({
+        bodyText: email.body_text,
+        bodyHtml: email.body_html,
+        subject: email.subject,
+      });
+
+      const detectedLanguage = detectLanguage(
+        bodyCleaned || email.body_text || ""
+      );
+
+      const classification = classifySender({
+        fromEmail: email.from_email,
+        fromName: email.from_name,
+        subject: email.subject,
+        labels: email.labels || [],
+      });
+
+      await pool.query(
+        `UPDATE pulse_emails
+         SET body_cleaned = $1,
+             detected_language = $2,
+             is_automated = $3,
+             automated_reason = $4,
+             skipped_ai = $5,
+             skip_reason = $6
+         WHERE id = $7`,
+        [
+          bodyCleaned,
+          detectedLanguage,
+          classification.isAutomated,
+          classification.reason,
+          classification.shouldSkipAI,
+          classification.shouldSkipAI ? classification.reason : null,
+          email.id,
+        ]
+      );
+
+      updated++;
+    }
+
+    res.json({
+      total: result.rows.length,
+      updated,
+    });
+  } catch (err) {
+    console.error("Backfill error:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ─── POST /pulse/process/reclassify ──────────────────────────
+// Re-run classifier on ALL emails (useful after classifier changes)
+router.post("/reclassify", async (req, res) => {
+  try {
+    const { limit = 500 } = req.body;
+
+    const result = await pool.query(
+      `SELECT id, subject, from_email, from_name, labels
+       FROM pulse_emails
+       ORDER BY id DESC
+       LIMIT $1`,
+      [limit]
+    );
+
+    let updated = 0;
+    for (const email of result.rows) {
+      const classification = classifySender({
+        fromEmail: email.from_email,
+        fromName: email.from_name,
+        subject: email.subject,
+        labels: email.labels || [],
+      });
+
+      await pool.query(
+        `UPDATE pulse_emails
+         SET is_automated = $1,
+             automated_reason = $2,
+             skipped_ai = $3,
+             skip_reason = $4
+         WHERE id = $5`,
+        [
+          classification.isAutomated,
+          classification.reason,
+          classification.shouldSkipAI,
+          classification.shouldSkipAI ? classification.reason : null,
+          email.id,
+        ]
+      );
+
+      updated++;
+    }
+
+    res.json({
+      total: result.rows.length,
+      updated,
+    });
+  } catch (err) {
+    console.error("Reclassify error:", err);
     res.status(500).json({ error: err.message });
   }
 });

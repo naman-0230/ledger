@@ -1,70 +1,71 @@
 /**
- * Sender classifier
- * Detects automated/robotic senders where AI processing is wasteful
+ * Sender classifier — refined
+ * Distinguishes:
+ *   - True marketing/promo (skip AI, low priority)
+ *   - Automated but potentially important (keep AI, don't badge as automated)
+ *   - Real personal/business (full AI)
  */
 
-// Local-part patterns (before @) that indicate automation
-const AUTOMATED_LOCAL_PATTERNS = [
-  /^no-?reply/i,
-  /^do-?not-?reply/i,
-  /^noreply-?/i,
-  /^notifications?[-_.]?/i,
-  /^alerts?[-_.]?/i,
-  /^info[-_.]?/i,
-  /^support[-_.]?/i,
-  /^automated[-_.]?/i,
-  /^automatic[-_.]?/i,
-  /^system[-_.]?/i,
-  /^mailer[-_.]?/i,
-  /^bounces?[-_.]?/i,
-  /^robot[-_.]?/i,
-  /^bot[-_.]?/i,
-  /^daemon[-_.]?/i,
-  /^postmaster/i,
+// STRONG signals: skip AI entirely
+const SKIP_AI_LOCAL_PATTERNS = [
   /^newsletter[-_.]?/i,
-  /^updates?[-_.]?/i,
-  /^digest[-_.]?/i,
-  /^announcements?[-_.]?/i,
   /^marketing[-_.]?/i,
   /^promo[-_.]?/i,
+  /^promotions?[-_.]?/i,
   /^offers?[-_.]?/i,
   /^deals?[-_.]?/i,
+  /^campaigns?[-_.]?/i,
+  /^digest[-_.]?/i,
 ];
 
-// Domain patterns that indicate marketing/newsletter services
-const MARKETING_DOMAIN_PATTERNS = [
+const SKIP_AI_DOMAIN_PATTERNS = [
   /mailchimp\.com$/i,
+  /mailchi\.mp$/i,
   /sendgrid\.net$/i,
   /amazonses\.com$/i,
   /mailgun\.org$/i,
   /sendinblue\.com$/i,
   /brevo\.com$/i,
-  /substack\.com$/i,
   /convertkit\.com$/i,
   /klaviyo\.com$/i,
-  /hubspot\.com$/i,
+  /mkt\..*$/i,
+  /email\..*$/i,
+  /marketing\..*$/i,
+  /news\..*$/i,
 ];
 
-// Subject patterns that indicate promotional content
+// SOFT signals: automated but may be important
+const AUTOMATED_LOCAL_PATTERNS = [
+  /^no-?reply/i,
+  /^do-?not-?reply/i,
+  /^notifications?[-_.]?/i,
+  /^alerts?[-_.]?/i,
+  /^automated[-_.]?/i,
+  /^system[-_.]?/i,
+  /^mailer[-_.]?/i,
+  /^postmaster/i,
+  /^bounces?[-_.]?/i,
+  /^robot[-_.]?/i,
+];
+
+// Subject patterns indicating clearly promotional
 const PROMOTIONAL_SUBJECT_PATTERNS = [
-  /^\[.*promo.*\]/i,
   /% off/i,
-  /^unlock/i,
-  /^save \d/i,
-  /free shipping/i,
-  /^new arrival/i,
+  /^\d+% off/i,
   /flash sale/i,
-  /limited time/i,
+  /limited time offer/i,
+  /free shipping/i,
+  /shop now/i,
+  /new arrival/i,
+  /save up to/i,
+  /don'?t miss/i,
+  /last chance/i,
+  /ends (tonight|today|soon)/i,
+  /\b(sale|clearance|deals?)\b.*[!]/i,
 ];
 
 /**
  * Classify a sender.
- * Returns: {
- *   isAutomated: boolean,
- *   reason: string,
- *   suggestedPriority: 'urgent'|'high'|'normal'|'low'|'promotional',
- *   shouldSkipAI: boolean
- * }
  */
 export function classifySender({ fromEmail, fromName, subject, labels = [] }) {
   const email = (fromEmail || "").toLowerCase();
@@ -78,26 +79,23 @@ export function classifySender({ fromEmail, fromName, subject, labels = [] }) {
     shouldSkipAI: false,
   };
 
-  // Check Gmail labels first (most reliable)
+  // ────────────────────────────────────────────
+  // STRONGEST: Gmail Promotions category = definitely marketing
+  // ────────────────────────────────────────────
   if (labels.includes("CATEGORY_PROMOTIONS")) {
     result.isAutomated = true;
-    result.reason = "gmail_promotions_label";
+    result.reason = "gmail_promotions";
     result.suggestedPriority = "promotional";
     result.shouldSkipAI = true;
     return result;
   }
 
-  if (labels.includes("CATEGORY_UPDATES")) {
-    result.isAutomated = true;
-    result.reason = "gmail_updates_label";
-    result.suggestedPriority = "low";
-    result.shouldSkipAI = false; // still process, might be useful
-    return result;
-  }
-
+  // ────────────────────────────────────────────
+  // STRONG: Social/Forums = auto, skip AI (usually low value)
+  // ────────────────────────────────────────────
   if (labels.includes("CATEGORY_SOCIAL")) {
     result.isAutomated = true;
-    result.reason = "gmail_social_label";
+    result.reason = "gmail_social";
     result.suggestedPriority = "low";
     result.shouldSkipAI = true;
     return result;
@@ -105,39 +103,37 @@ export function classifySender({ fromEmail, fromName, subject, labels = [] }) {
 
   if (labels.includes("CATEGORY_FORUMS")) {
     result.isAutomated = true;
-    result.reason = "gmail_forums_label";
+    result.reason = "gmail_forums";
     result.suggestedPriority = "low";
-    result.shouldSkipAI = false;
+    result.shouldSkipAI = false; // forums might have useful content
     return result;
   }
 
-  // Check local part patterns
-  for (const pattern of AUTOMATED_LOCAL_PATTERNS) {
+  // ────────────────────────────────────────────
+  // Skip-AI by sender local-part
+  // ────────────────────────────────────────────
+  for (const pattern of SKIP_AI_LOCAL_PATTERNS) {
     if (pattern.test(localPart)) {
       result.isAutomated = true;
-      result.reason = `automated_sender:${pattern.source.slice(1, 20)}`;
-      result.suggestedPriority = "low";
-      // Marketing patterns → skip AI entirely
-      if (/newsletter|marketing|promo|offer|deals|updates|digest/i.test(localPart)) {
-        result.suggestedPriority = "promotional";
-        result.shouldSkipAI = true;
-      }
-      return result;
-    }
-  }
-
-  // Check marketing domains
-  for (const pattern of MARKETING_DOMAIN_PATTERNS) {
-    if (pattern.test(domain)) {
-      result.isAutomated = true;
-      result.reason = "marketing_service_domain";
+      result.reason = `sender_type:${localPart.split(/[-_.]/)[0]}`;
       result.suggestedPriority = "promotional";
       result.shouldSkipAI = true;
       return result;
     }
   }
 
-  // Check promotional subject
+  // Skip-AI by domain
+  for (const pattern of SKIP_AI_DOMAIN_PATTERNS) {
+    if (pattern.test(domain)) {
+      result.isAutomated = true;
+      result.reason = "marketing_service";
+      result.suggestedPriority = "promotional";
+      result.shouldSkipAI = true;
+      return result;
+    }
+  }
+
+  // Skip-AI by clearly promotional subject
   for (const pattern of PROMOTIONAL_SUBJECT_PATTERNS) {
     if (pattern.test(subjectLower)) {
       result.isAutomated = true;
@@ -148,28 +144,59 @@ export function classifySender({ fromEmail, fromName, subject, labels = [] }) {
     }
   }
 
-  // "Unsubscribe" in headers is a strong signal (would need header check)
-  // For now, we skip this and rely on the above
+  // ────────────────────────────────────────────
+  // SOFT AUTOMATED: keep AI, but don't badge
+  // (noreply@, notifications@, alerts@ etc.
+  //  These are often important — bank alerts, order updates, etc.)
+  // ────────────────────────────────────────────
+  for (const pattern of AUTOMATED_LOCAL_PATTERNS) {
+    if (pattern.test(localPart)) {
+      // AI still processes it, but flag as automated for UI reference
+      result.isAutomated = false; // don't badge as "bot" — could be important
+      result.reason = null;
+      result.suggestedPriority = "normal";
+      result.shouldSkipAI = false;
+      return result;
+    }
+  }
 
+  // ────────────────────────────────────────────
+  // Gmail Updates category — very broad, treat as normal
+  // Let AI decide priority based on content
+  // ────────────────────────────────────────────
+  if (labels.includes("CATEGORY_UPDATES")) {
+    // Don't mark as automated. AI will classify properly.
+    result.isAutomated = false;
+    result.reason = null;
+    result.suggestedPriority = "normal";
+    result.shouldSkipAI = false;
+    return result;
+  }
+
+  // Default: personal/business email, full AI treatment
   return result;
 }
 
 /**
  * Generate a fast auto-summary for skipped emails
- * (no AI call, just a template)
  */
 export function generateAutoSummary({ fromName, fromEmail, subject, reason }) {
   const sender = fromName || fromEmail || "Unknown sender";
   const s = subject || "(no subject)";
 
   const reasonText = {
-    gmail_promotions_label: "Promotional email",
-    gmail_updates_label: "Automated update",
-    gmail_social_label: "Social notification",
-    gmail_forums_label: "Forum/list message",
-    marketing_service_domain: "Marketing email",
+    gmail_promotions: "Promotional email",
+    gmail_social: "Social notification",
+    gmail_forums: "Forum/list message",
+    marketing_service: "Marketing email",
     promotional_subject: "Promotional offer",
   }[reason] || "Automated message";
 
-  return `${reasonText} from ${sender}: ${s.slice(0, 100)}`;
+  // Try to include reason type
+  let prefix = reasonText;
+  if (reason?.startsWith("sender_type:")) {
+    prefix = `Newsletter/marketing`;
+  }
+
+  return `${prefix} from ${sender}: ${s.slice(0, 100)}`;
 }
