@@ -49,8 +49,10 @@ export async function createTaskFromEmail(emailId, task) {
 
   const email = emailResult.rows[0];
 
-  // Philosophy C: fuzzy match + context-aware dedup
-  // Merge if similar title AND (same sender OR same thread OR very-high-sim recent)
+  // Philosophy C: fuzzy match + context-aware dedup with contextual thresholds
+  // Lower threshold when context is guaranteed (same sender/thread)
+  // Higher threshold when context is weak (cross-sender)
+  const BASE_THRESHOLD = 0.35; // fetch anything above this, then filter
   const dupCheck = await pool.query(
     `SELECT h.id, h.title, h.details, similarity(h.title, $1) as sim,
             src.from_email as source_from_email,
@@ -63,12 +65,12 @@ export async function createTaskFromEmail(emailId, task) {
        AND h.type = 'task'
        AND h.status = 'active'
        AND 'pulse' = ANY(h.tags)
-       AND similarity(h.title, $1) > 0.55
+       AND similarity(h.title, $1) > $2
      ORDER BY sim DESC`,
-    [cleanTitle]
+    [cleanTitle, BASE_THRESHOLD]
   );
 
-  // Find best match applying context rules
+  // Apply contextual thresholds
   let matchedTask = null;
   for (const candidate of dupCheck.rows) {
     const sim = parseFloat(candidate.sim);
@@ -79,11 +81,19 @@ export async function createTaskFromEmail(emailId, task) {
     const sameThread =
       candidate.source_thread_id &&
       candidate.source_thread_id === email.thread_id;
-    const veryHighSimRecent = sim > 0.85 && hoursAgo <= 48;
 
-    if (sameSender || sameThread || veryHighSimRecent) {
+    // Contextual threshold logic:
+    // - Same thread:  sim > 0.35 (weakest bar - clearly related conversation)
+    // - Same sender:  sim > 0.40 (strong context - same source)
+    // - Cross-sender: sim > 0.85 AND within 48h (very high bar for safety)
+    let isMatch = false;
+    if (sameThread && sim > 0.35) isMatch = true;
+    else if (sameSender && sim > 0.40) isMatch = true;
+    else if (sim > 0.85 && hoursAgo <= 48) isMatch = true;
+
+    if (isMatch) {
       matchedTask = candidate;
-      break; // best match (already sorted by similarity desc)
+      break;
     }
   }
 
@@ -190,7 +200,7 @@ export async function createEventFromEmail(emailId, event) {
        AND h.type = 'task'
        AND 'event' = ANY(h.tags)
        AND h.due_date = $2
-       AND similarity(h.title, $1) > 0.55
+       AND similarity(h.title, $1) > 0.35
      ORDER BY sim DESC`,
     [cleanTitle, date]
   );
@@ -204,10 +214,15 @@ export async function createEventFromEmail(emailId, event) {
     const sameThread =
       candidate.source_thread_id &&
       candidate.source_thread_id === email.thread_id;
-    // For events: same date is already required, so also allow high similarity as bridge
-    const veryHighSim = sim > 0.85;
 
-    if (sameSender || sameThread || veryHighSim) {
+    // For events, same date is already required (matched in SQL)
+    // So we can be more lenient with context
+    let isMatch = false;
+    if (sameThread && sim > 0.35) isMatch = true;
+    else if (sameSender && sim > 0.40) isMatch = true;
+    else if (sim > 0.75) isMatch = true; // same date + high sim = likely same event
+
+    if (isMatch) {
       matchedEvent = candidate;
       break;
     }
