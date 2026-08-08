@@ -19,6 +19,7 @@ const SKIP_AI_LOCAL_PATTERNS = [
 ];
 
 const SKIP_AI_DOMAIN_PATTERNS = [
+  // Marketing service providers (transactional or bulk)
   /mailchimp\.com$/i,
   /mailchi\.mp$/i,
   /sendgrid\.net$/i,
@@ -28,10 +29,11 @@ const SKIP_AI_DOMAIN_PATTERNS = [
   /brevo\.com$/i,
   /convertkit\.com$/i,
   /klaviyo\.com$/i,
-  /mkt\..*$/i,
-  /email\..*$/i,
-  /marketing\..*$/i,
-  /news\..*$/i,
+  /sparkpostmail\.com$/i,
+  /postmarkapp\.com$/i,
+  // Subdomain patterns — narrower to avoid false positives
+  /^(mkt|marketing|promo|deals|offers|news|newsletter)\./i,
+  /^email\.[^.]+\.(com|net|org|in|co)$/i,  // email.brand.com specifically
 ];
 
 // SOFT signals: automated but may be important
@@ -61,7 +63,16 @@ const PROMOTIONAL_SUBJECT_PATTERNS = [
   /don'?t miss/i,
   /last chance/i,
   /ends (tonight|today|soon)/i,
-  /\b(sale|clearance|deals?)\b.*[!]/i,
+  /\b(sale|clearance)\b/i,
+  /\bdeals?\b.*[!👉🛍️🎁💝🔥⚡✨🎉]/i,
+  /\b(gifts?|fits?|outfit)\b.*[👉🛍️🎁💝]/i,
+  /\bnew (deals?|drops?|arrivals?|collection)\b/i,
+  /\b(one-?stop|all-?in-?one)\b.*\b(shop|gift|deal|fit)/i,
+  /^(fw:?|fwd:?)\s.*[🛍️🎁💝👉]/i,
+  // Emoji-heavy subjects (3+ emojis usually promotional)
+  /(?:[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{27BF}]|[\u{1F680}-\u{1F6FF}]){3,}/u,
+  // Rakhi, Diwali, festival-related shopping
+  /\b(rakhi|diwali|holi|christmas|eid|valentine)\b.*\b(gift|shop|deal|offer|sale)/i,
 ];
 
 /**
