@@ -3,6 +3,7 @@ import { pool } from "../db/connection.js";
 import { cleanEmailBody } from "../utils/emailCleaner.js";
 import { classifySender } from "../utils/senderClassifier.js";
 import { detectLanguage } from "../utils/languageDetect.js";
+import { upsertThreadFromEmail } from "./threadService.js";
 
 
 
@@ -355,6 +356,12 @@ export async function syncAccountEmails(accountId, maxResults = 20) {
       }
 
       newCount++;
+            // Upsert thread aggregation for this email
+      try {
+        await upsertThreadFromEmail(emailDbId);
+      } catch (err) {
+        console.error(`Thread upsert failed for email ${emailDbId}:`, err.message);
+      }
     } catch (err) {
       console.error(`Failed to sync email ${gmailId}:`, err.message);
     }

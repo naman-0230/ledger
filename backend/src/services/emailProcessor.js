@@ -2,6 +2,7 @@ import { pool } from "../db/connection.js";
 import { rawChat } from "./aiProvider.js";
 import { withTracking } from "../utils/aiUsageTracker.js";
 import { generateAutoSummary } from "../utils/senderClassifier.js";
+import { regenerateThreadSummary, upsertThreadFromEmail } from "./threadService.js";
 
 /**
  * Truncate long email bodies to fit context comfortably
@@ -112,6 +113,19 @@ export async function processEmail(emailId) {
       [autoSummary, priority, emailId]
     );
 
+    // Update thread aggregation for skipped email too
+    try {
+      const emailRow = await pool.query(
+        `SELECT pulse_thread_id FROM pulse_emails WHERE id = $1`,
+        [emailId]
+      );
+      if (emailRow.rows[0]?.pulse_thread_id) {
+        await upsertThreadFromEmail(emailId);
+      }
+    } catch (err) {
+      console.error("Thread refresh (skipped) failed:", err.message);
+    }
+
     return {
       emailId,
       skipped: true,
@@ -182,6 +196,28 @@ export async function processEmail(emailId) {
       emailId,
     ]
   );
+
+  // Update thread aggregation now that AI results are in
+  try {
+    const emailRow = await pool.query(
+      `SELECT pulse_thread_id FROM pulse_emails WHERE id = $1`,
+      [emailId]
+    );
+    const pulseThreadId = emailRow.rows[0]?.pulse_thread_id;
+    if (pulseThreadId) {
+      await upsertThreadFromEmail(emailId);
+      // Regenerate thread summary if multi-message
+      const countCheck = await pool.query(
+        `SELECT message_count FROM pulse_threads WHERE id = $1`,
+        [pulseThreadId]
+      );
+      if ((countCheck.rows[0]?.message_count || 0) > 1) {
+        await regenerateThreadSummary(pulseThreadId);
+      }
+    }
+  } catch (err) {
+    console.error("Thread refresh after processing failed:", err.message);
+  }
 
   return {
     emailId,
