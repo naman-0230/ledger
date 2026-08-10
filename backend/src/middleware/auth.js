@@ -12,24 +12,29 @@ const PUBLIC_ROUTES = [
   "/auth/status",
   "/auth/setup",
   "/auth/login",
+  "/auth/verify-setup",
 ];
 
-// Prefixes that are public (for callbacks etc.)
-const PUBLIC_PREFIXES = ["/pulse/auth/callback"];
+// Prefixes that are public (for callbacks and cross-app widgets)
+const PUBLIC_PREFIXES = [
+  "/pulse/auth/callback",
+  "/pulse/summary",
+];
 
 export async function requireAuth(req, res, next) {
   // Allow public routes
   if (PUBLIC_ROUTES.includes(req.path)) {
     return next();
-}
-if (PUBLIC_PREFIXES.some((prefix) => req.path.startsWith(prefix))) {
+  }
+  if (PUBLIC_PREFIXES.some((prefix) => req.path.startsWith(prefix))) {
     return next();
-}
+  }
 
   // Dev bypass: skip auth entirely (only during development)
   if (DEV_BYPASS_AUTH) {
     return next();
   }
+
   // Allow OPTIONS for CORS preflight
   if (req.method === "OPTIONS") {
     return next();
