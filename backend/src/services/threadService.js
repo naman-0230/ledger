@@ -141,8 +141,12 @@ export async function getThreadWithEmails(pulseThreadId) {
             body_text, body_html, body_cleaned, received_at, is_read,
             ai_summary, ai_priority, ai_category, ai_sentiment,
             ai_action_needed, ai_reply_draft, ai_model_used,
-            extracted_tasks, extracted_events, has_attachments,
-            is_automated, detected_language
+            extracted_tasks, extracted_events, extracted_amounts,
+            has_attachments, is_automated, detected_language,
+            replied_at, message_id_header,
+            linked_task_ids, linked_event_ids,
+            linked_finance_ids, linked_subscription_ids,
+            linked_trip_ids, linked_person_ids
      FROM pulse_emails
      WHERE pulse_thread_id = $1
      ORDER BY received_at ASC`,
