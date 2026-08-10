@@ -211,9 +211,9 @@ export async function processEmail(emailId) {
         `SELECT message_count FROM pulse_threads WHERE id = $1`,
         [pulseThreadId]
       );
-      if ((countCheck.rows[0]?.message_count || 0) > 1) {
+     
         await regenerateThreadSummary(pulseThreadId);
-      }
+      
     }
   } catch (err) {
     console.error("Thread refresh after processing failed:", err.message);
