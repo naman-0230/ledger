@@ -108,7 +108,7 @@ export async function listMessages(accountId, options = {}) {
     maxResults = 20,
     query = "",
     pageToken = null,
-    labelIds = ["INBOX"], // Default: only INBOX, skip SENT/DRAFTS/etc
+    labelIds = null, // null = all
   } = options;
 
   const gmail = await getGmailClient(accountId);
@@ -116,8 +116,8 @@ export async function listMessages(accountId, options = {}) {
   const params = {
     userId: "me",
     maxResults,
-    labelIds,
   };
+  if (labelIds) params.labelIds = labelIds;
   if (query) params.q = query;
   if (pageToken) params.pageToken = pageToken;
 
@@ -251,7 +251,25 @@ function extractBody(payload) {
  * Returns count of new emails stored
  */
 export async function syncAccountEmails(accountId, maxResults = 20) {
-  const list = await listMessages(accountId, { maxResults });
+  // Sync both INBOX and SENT (so our own replies appear in threads)
+  const inbox = await listMessages(accountId, {
+    maxResults,
+    labelIds: ["INBOX"],
+  });
+  const sent = await listMessages(accountId, {
+    maxResults: 10, // fewer sent items each time
+    labelIds: ["SENT"],
+  });
+
+  // Merge — dedupe by gmail id
+  const allMessages = [...inbox.messages];
+  for (const s of sent.messages) {
+    if (!allMessages.find((m) => m.id === s.id)) {
+      allMessages.push(s);
+    }
+  }
+
+  const list = { messages: allMessages };
   let newCount = 0;
 
   for (const { id: gmailId } of list.messages) {

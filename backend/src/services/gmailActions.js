@@ -257,15 +257,13 @@ export async function sendReply(emailDbId, replyBody) {
   const email = emailResult.rows[0];
   const gmail = await getGmailClient(email.account_id);
 
-  // Build reply headers
   const toAddress = email.from_email;
   const fromAddress = email.account_email;
   const subject = email.subject?.startsWith("Re:")
     ? email.subject
-    : `Re: ${email.subject || ""}`;
+    : `Re: ${email.subject || "(no subject)"}`;
 
   const inReplyTo = email.message_id_header;
-  const references = email.message_id_header;
 
   // Quote original message
   const originalDate = new Date(email.received_at).toUTCString();
@@ -277,25 +275,32 @@ export async function sendReply(emailDbId, replyBody) {
     .map((line) => `> ${line}`)
     .join("\n");
 
+  const cleanReply = replyBody.trim();
+
   const fullBody =
-    `${replyBody.trim()}\n\n` +
-    `On ${originalDate}, ${originalFrom} wrote:\n${originalBody}`;
+    cleanReply +
+    "\n\n" +
+    `On ${originalDate}, ${originalFrom} wrote:\n` +
+    originalBody;
 
-  // Build RFC 2822 message
-  const messageLines = [
-    `To: ${toAddress}`,
+  // Build RFC 2822 headers properly with CRLF
+  const headers = [
     `From: ${fromAddress}`,
+    `To: ${toAddress}`,
     `Subject: ${subject}`,
-    inReplyTo ? `In-Reply-To: ${inReplyTo}` : null,
-    references ? `References: ${references}` : null,
-    `Content-Type: text/plain; charset="UTF-8"`,
-    `MIME-Version: 1.0`,
-    ``,
-    fullBody,
-  ].filter(Boolean);
+  ];
+  if (inReplyTo) {
+    headers.push(`In-Reply-To: ${inReplyTo}`);
+    headers.push(`References: ${inReplyTo}`);
+  }
+  headers.push(`MIME-Version: 1.0`);
+  headers.push(`Content-Type: text/plain; charset="UTF-8"`);
+  headers.push(`Content-Transfer-Encoding: 7bit`);
 
-  const rawMessage = messageLines.join("\r\n");
-  const encodedMessage = Buffer.from(rawMessage)
+  const rawMessage = headers.join("\r\n") + "\r\n\r\n" + fullBody;
+
+  // Base64url encoding required by Gmail API
+  const encodedMessage = Buffer.from(rawMessage, "utf-8")
     .toString("base64")
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
@@ -317,9 +322,79 @@ export async function sendReply(emailDbId, replyBody) {
     [emailDbId]
   );
 
+  // Immediately sync the sent message into our DB
+  try {
+    const sentMessageId = sendResult.data?.id;
+    if (sentMessageId) {
+      await ingestSentMessage(email.account_id, sentMessageId);
+    }
+  } catch (err) {
+    console.error("Failed to ingest sent message:", err.message);
+  }
+
   return {
     sent: true,
     gmailMessageId: sendResult.data?.id,
     to: toAddress,
   };
+}
+
+/**
+ * Fetch a specific sent message and store it as a normal email row
+ * so it appears in the thread conversation
+ */
+async function ingestSentMessage(accountId, gmailMessageId) {
+  const { getMessage, parseGmailMessage } = await import("./gmail.js");
+  const { upsertThreadFromEmail } = await import("./threadService.js");
+
+  const msg = await getMessage(accountId, gmailMessageId);
+  const parsed = parseGmailMessage(msg);
+
+  // Skip if already stored
+  const existing = await pool.query(
+    `SELECT id FROM pulse_emails WHERE account_id = $1 AND gmail_id = $2`,
+    [accountId, gmailMessageId]
+  );
+  if (existing.rows.length > 0) return;
+
+  // Insert with minimal AI data (it's our own reply, no need to process)
+  const result = await pool.query(
+    `INSERT INTO pulse_emails (
+      account_id, gmail_id, thread_id, message_id_header,
+      from_email, from_name, to_emails, cc_emails,
+      subject, snippet, body_text, body_html, body_cleaned,
+      received_at, labels, is_read, is_starred, has_attachments,
+      is_automated, detected_language,
+      ai_summary, ai_category, ai_priority, ai_processed_at, ai_model_used
+    ) VALUES (
+      $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+      $14, $15, TRUE, $16, $17, FALSE, 'en',
+      $18, 'sent', 'low', NOW(), 'self-sent'
+    ) RETURNING id`,
+    [
+      accountId,
+      parsed.gmailId,
+      parsed.threadId,
+      parsed.messageIdHeader,
+      parsed.fromEmail,
+      parsed.fromName,
+      parsed.toEmails,
+      parsed.ccEmails,
+      parsed.subject,
+      parsed.snippet,
+      parsed.bodyText,
+      parsed.bodyHtml,
+      parsed.bodyText, // body_cleaned = body_text for own messages
+      parsed.receivedAt,
+      parsed.labels,
+      parsed.isStarred,
+      parsed.hasAttachments,
+      `You replied: ${parsed.bodyText?.slice(0, 100) || "(reply)"}`,
+    ]
+  );
+
+  const newEmailId = result.rows[0].id;
+
+  // Update thread
+  await upsertThreadFromEmail(newEmailId);
 }

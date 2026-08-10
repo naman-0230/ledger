@@ -80,6 +80,10 @@ export async function processEmail(emailId) {
   if (email.ai_processed_at) {
     return { skipped: true, reason: "Already processed" };
   }
+    // Skip if it's our own sent message
+  if (email.ai_model_used === "self-sent") {
+    return { skipped: true, reason: "Own sent message" };
+  }
 
   // Skip AI for auto-classified emails (newsletters, marketing, etc.)
   if (email.skipped_ai) {
