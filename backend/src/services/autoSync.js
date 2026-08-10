@@ -3,6 +3,7 @@ import { pool } from "../db/connection.js";
 import { syncAccountEmails } from "./gmail.js";
 import { processAllPending } from "./emailProcessor.js";
 import { generateDigest } from "./digestGenerator.js";
+import { runTimeMaintenance } from "./timeDecay.js";
 
 // State (in-memory; resets on server restart)
 let state = {
@@ -91,6 +92,18 @@ export async function runAutoSync({ maxPerAccount = 15 } = {}) {
       } catch (err) {
         console.error("❌ Digest regeneration failed:", err.message);
       }
+    }
+
+    // Run time maintenance every cycle (decay + snooze resurface)
+    try {
+      const maint = await runTimeMaintenance();
+      if (maint.decayed || maint.resurfaced) {
+        console.log(`⏱️  Time maintenance: ${maint.decayed} decayed, ${maint.resurfaced} resurfaced`);
+        result.decayed = maint.decayed;
+        result.resurfaced = maint.resurfaced;
+      }
+    } catch (err) {
+      console.error("❌ Time maintenance failed:", err.message);
     }
 
     state.totalNewEmails += result.totalNewEmails;

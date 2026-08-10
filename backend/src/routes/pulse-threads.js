@@ -38,6 +38,21 @@ router.get("/", async (req, res) => {
       values.push(priority);
     }
 
+    // Handle view type: 'inbox' (default), 'snoozed', 'archived', 'starred', 'all'
+    const view = req.query.view || "inbox";
+    if (view === "inbox") {
+      conditions.push(`t.is_archived = FALSE`);
+      conditions.push(`t.is_snoozed = FALSE`);
+    } else if (view === "snoozed") {
+      conditions.push(`t.is_snoozed = TRUE`);
+    } else if (view === "archived") {
+      conditions.push(`t.is_archived = TRUE`);
+    } else if (view === "starred") {
+      conditions.push(`t.is_starred = TRUE`);
+      conditions.push(`t.is_archived = FALSE`);
+    }
+    // "all" = no view filter
+
     const whereClause = conditions.length
       ? "WHERE " + conditions.join(" AND ")
       : "";
@@ -50,7 +65,8 @@ router.get("/", async (req, res) => {
               e.from_email as latest_from_email,
               e.from_name as latest_from_name,
               e.snippet as latest_snippet,
-              e.ai_summary as latest_ai_summary
+              e.ai_summary as latest_ai_summary,
+              e.replied_at as latest_replied_at
        FROM pulse_threads t
        LEFT JOIN pulse_emails e ON t.latest_email_id = e.id
        ${whereClause}
