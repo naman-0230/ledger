@@ -280,7 +280,7 @@ export default function TripModal({ open, onClose, onSaved, existing }) {
       open={open}
       onClose={onClose}
       eyebrow="Trip"
-      title={existing ? "Update trip" : "Where are you going?"}
+      title={existing?.id ? "Update trip" : "Where are you going?"}
       tone="sky"
       size="lg"
       footer={
@@ -294,7 +294,7 @@ export default function TripModal({ open, onClose, onSaved, existing }) {
             onClick={handle}
             disabled={saving || !title.trim()}
           >
-            {saving ? "Saving…" : existing ? "Save trip" : "Plan trip"}
+            {saving ? "Saving…" : existing?.id ? "Save trip" : "Plan trip"}
           </Button>
         </>
       }

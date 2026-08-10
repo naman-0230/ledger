@@ -126,12 +126,12 @@ export default function SubscriptionModal({ open, onClose, onSaved, existing }) 
         open={open}
         onClose={onClose}
         eyebrow={isIncome ? "Recurring income" : "Recurring expense"}
-        title={existing ? "Update" : "Track a recurring payment"}
+        title={existing?.id ? "Update" : "Track a recurring payment"}
         tone="emerald"
         size="lg"
         footer={
           <>
-            {existing && (
+            {existing?.id && (
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
@@ -150,7 +150,7 @@ export default function SubscriptionModal({ open, onClose, onSaved, existing }) 
               onClick={handle}
               disabled={saving || !title.trim() || !amount}
             >
-              {saving ? "Saving…" : existing ? "Save" : "Add"}
+              {saving ? "Saving…" : existing?.id ? "Save" : "Add"}
             </Button>
           </>
         }

@@ -32,6 +32,7 @@ import pulseThreadsRouter from "./routes/pulse-threads.js";
 import pulseActionsRouter from "./routes/pulse-actions.js";
 import pulsePushRouter from "./routes/pulse-push.js";
 import pulseSummaryRouter from "./routes/pulse-summary.js";
+import pulseLinkbackRouter from "./routes/pulse-linkback.js";
 
 import { startAutoSync } from "./services/autoSync.js";
 
@@ -109,6 +110,7 @@ app.use("/pulse/threads", pulseThreadsRouter);
 app.use("/pulse/actions", pulseActionsRouter);
 app.use("/pulse/push", pulsePushRouter);
 app.use("/pulse/summary", pulseSummaryRouter);
+app.use("/pulse/link-back", pulseLinkbackRouter);
 app.use("/pulse/settings", pulseSettingsRouter);
 app.use("/pulse/autosync", pulseAutosyncRouter);
 app.use("/areas", areasRouter);

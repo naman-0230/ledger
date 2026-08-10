@@ -92,6 +92,104 @@ function checkEditParam() {
     const params = new URLSearchParams(window.location.search);
     return params.get("edit") ? Number(params.get("edit")) : null;
 }
+function checkOpenParam() {
+    const params = new URLSearchParams(window.location.search);
+    const open = params.get("open");
+    if (!open) return null;
+
+    const prefill = {};
+    params.forEach((value, key) => {
+        if (key !== "open") prefill[key] = value;
+    });
+
+    return { open, prefill };
+}
+
+/**
+ * Map URL params to modal-compatible "existing" object shape
+ * Each modal reads existing?.field, so we shape the data accordingly
+ */
+function buildPrefillForModal(open, params) {
+    switch (open) {
+        case "expense":
+        case "income": {
+            return {
+                type: open,
+                title: params.title || (params.merchant ? `${open === "income" ? "From" : "Bill from"} ${params.merchant}` : ""),
+                amount: params.amount || "",
+                currency: params.currency || "INR",
+                dueDate: params.dueDate || null,
+                note: params.note ? decodeURIComponent(params.note) : null,
+                isRefund: params.isRefund === "true",
+                details: {
+                    sourceEmailId: params.sourceEmailId ? Number(params.sourceEmailId) : undefined,
+                    createdBy: params.sourceEmailId ? "pulse" : undefined,
+                    merchant: params.merchant,
+                },
+                tags: params.sourceEmailId ? ["pulse", "from-email"] : [],
+            };
+        }
+        case "subscription": {
+            return {
+                type: "subscription",
+                title: params.service || params.title || "",
+                amount: params.amount || "",
+                currency: params.currency || "INR",
+                dueDate: params.renewalDate || null,
+                note: params.note ? decodeURIComponent(params.note) : null,
+                recurrence: params.cadence === "yearly" ? "yearly" : params.cadence === "weekly" ? "weekly" : "monthly",
+                details: {
+                    billingCycle: params.cadence || "monthly",
+                    subType: "subscription",
+                    sourceEmailId: params.sourceEmailId ? Number(params.sourceEmailId) : undefined,
+                    createdBy: params.sourceEmailId ? "pulse" : undefined,
+                },
+                tags: params.sourceEmailId ? ["pulse", "from-email"] : [],
+            };
+        }
+        case "trip": {
+            return {
+                title: params.title || (params.from && params.to ? `${params.from} → ${params.to}` : params.provider ? `${params.travelType || "Trip"} — ${params.provider}` : "Trip"),
+                status: "planning",
+                dueDate: params.departDate || null,
+                details: {
+                    startDate: params.departDate || undefined,
+                    endDate: params.arriveDate || undefined,
+                    city: params.to || undefined,
+                    transport: params.travelType === "flight" ? "flight" :
+                              params.travelType === "train" ? "train" :
+                              params.travelType === "bus" ? "bus" :
+                              params.travelType === "hotel" ? undefined : "mixed",
+                    accommodation: params.travelType === "hotel" ? "hotel" : undefined,
+                    bookingReferences: params.ref ? [{
+                        label: `${params.travelType || "Booking"}${params.provider ? ` — ${params.provider}` : ""}`,
+                        ref: params.ref,
+                    }] : [],
+                    sourceEmailId: params.sourceEmailId ? Number(params.sourceEmailId) : undefined,
+                    createdBy: params.sourceEmailId ? "pulse" : undefined,
+                    provider: params.provider,
+                },
+                tags: params.sourceEmailId ? ["pulse", "from-email"] : [],
+            };
+        }
+        case "person": {
+            return {
+                title: params.name || "",
+                details: {
+                    contact: {
+                        email: params.email || undefined,
+                        phone: params.phone || undefined,
+                    },
+                    sourceEmailId: params.sourceEmailId ? Number(params.sourceEmailId) : undefined,
+                    createdBy: params.sourceEmailId ? "pulse" : undefined,
+                },
+                tags: params.sourceEmailId ? ["pulse", "from-email"] : [],
+            };
+        }
+        default:
+            return null;
+    }
+}
 
 export default function LifeHub() {
     const [items, setItems] = useState([]);
@@ -224,6 +322,48 @@ export default function LifeHub() {
             window.clearInterval(interval);
         };
     }, [items, archivedItems]);
+
+        // Watch for ?open=TYPE&...prefill — opens modals prefilled from Pulse
+    useEffect(() => {
+        function check() {
+            const parsed = checkOpenParam();
+            if (!parsed) return;
+
+            const { open, prefill } = parsed;
+            const prefillObj = buildPrefillForModal(open, prefill);
+            if (!prefillObj) return;
+
+            // Map open param → section + type
+            const modalMap = {
+                expense: { section: "finance", type: "expense" },
+                income: { section: "finance", type: "income" },
+                subscription: { section: "finance", type: "subscription" },
+                trip: { section: "travel", type: "trip" },
+                person: { section: "people", type: "person" },
+            };
+
+            const target = modalMap[open];
+            if (!target) return;
+
+            selectView(target.section);
+
+            // Open modal with prefill as pseudo-"existing" object
+            setModal({
+                key: modalKeyFor(target.section, target.type),
+                section: target.section,
+                type: target.type,
+                existing: prefillObj,
+                _isPrefill: true, // marker so we know it's not real existing
+            });
+
+            // Clean URL
+            window.history.replaceState(null, "", "/");
+        }
+
+        check();
+        window.addEventListener("popstate", check);
+        return () => window.removeEventListener("popstate", check);
+    }, []); // eslint-disable-line
 
     // ─── LAST EXPORTED TRACKING ──────────────────────────
 

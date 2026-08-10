@@ -280,7 +280,7 @@ export default function PersonModal({ open, onClose, onSaved, existing }) {
       open={open}
       onClose={onClose}
       eyebrow="Person"
-      title={existing ? "Update person" : "Add someone important"}
+      title={existing?.id ? "Update person" : "Add someone important"}
       tone="pink"
       size="lg"
       footer={
@@ -294,7 +294,7 @@ export default function PersonModal({ open, onClose, onSaved, existing }) {
             onClick={handle}
             disabled={saving || !name.trim()}
           >
-            {saving ? "Saving…" : existing ? "Save" : "Add person"}
+            {saving ? "Saving…" : existing?.id ? "Save" : "Add person"}
           </Button>
         </>
       }

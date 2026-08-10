@@ -143,13 +143,13 @@ export default function TransactionModal({ open, onClose, onSaved, existing, pre
       <ModalShell
         open={open}
         onClose={onClose}
-        eyebrow={existing ? "Edit transaction" : "New transaction"}
-        title={existing ? `Edit ${type}` : `Log ${type}`}
+        eyebrow={existing?.id ? "Edit transaction" : "New transaction"}
+        title={existing?.id ? `Edit ${type}` : `Log ${type}`}
         tone="emerald"
         size="lg"
         footer={
           <>
-            {existing && (
+            {existing?.id && (
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
@@ -173,7 +173,7 @@ export default function TransactionModal({ open, onClose, onSaved, existing, pre
                 (splitEnabled && (!splitsValid || Math.abs(splitDelta) > 0.01))
               }
             >
-              {saving ? "Saving…" : existing ? "Save" : `Log ${type}`}
+              {saving ? "Saving…" : existing?.id ? "Save" : `Log ${type}`}
             </Button>
           </>
         }
@@ -395,7 +395,7 @@ export default function TransactionModal({ open, onClose, onSaved, existing, pre
           </label>
 
           {/* Attachment hint */}
-          {existing && (
+          {existing?.id && (
             <p className="field-hint" style={{ padding: "8px 0" }}>
               <Paperclip size={11} style={{ verticalAlign: "-1px" }} /> Receipts &
               attachments can be added on the item's detail page after saving.

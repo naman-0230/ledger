@@ -19,6 +19,7 @@ const PUBLIC_ROUTES = [
 const PUBLIC_PREFIXES = [
   "/pulse/auth/callback",
   "/pulse/summary",
+  "/pulse/link-back",
 ];
 
 export async function requireAuth(req, res, next) {
