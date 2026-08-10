@@ -265,25 +265,43 @@ export async function sendReply(emailDbId, replyBody) {
 
   const inReplyTo = email.message_id_header;
 
-  // Quote original message
+  // Original message for quoting
   const originalDate = new Date(email.received_at).toUTCString();
   const originalFrom = email.from_name
     ? `${email.from_name} <${email.from_email}>`
     : email.from_email;
-  const originalBody = (email.body_text || email.snippet || "")
+
+  const cleanReply = replyBody.trim();
+  const cleanReplyHtml = escapeHtml(cleanReply).replace(/\n/g, "<br>");
+
+  // Plain text version
+  const originalPlain = (email.body_text || email.snippet || "")
     .split("\n")
     .map((line) => `> ${line}`)
     .join("\n");
 
-  const cleanReply = replyBody.trim();
-
-  const fullBody =
+  const plainBody =
     cleanReply +
     "\n\n" +
     `On ${originalDate}, ${originalFrom} wrote:\n` +
-    originalBody;
+    originalPlain;
 
-  // Build RFC 2822 headers properly with CRLF
+  // HTML version — use original HTML body if available
+  const originalHtml = email.body_html || `<p>${escapeHtml(email.body_text || email.snippet || "")}</p>`;
+  const attributionHtml = `On ${originalDate}, ${escapeHtml(originalFrom)} wrote:`;
+
+  const htmlBody = `<div>${cleanReplyHtml}</div>
+<br>
+<div class="gmail_quote">
+  <div dir="ltr">${attributionHtml}</div>
+  <blockquote class="gmail_quote" style="margin:0 0 0 .8ex;border-left:1px #ccc solid;padding-left:1ex">
+    ${originalHtml}
+  </blockquote>
+</div>`;
+
+  // Build multipart/alternative message
+  const boundary = `pulse_boundary_${Date.now()}`;
+
   const headers = [
     `From: ${fromAddress}`,
     `To: ${toAddress}`,
@@ -294,12 +312,21 @@ export async function sendReply(emailDbId, replyBody) {
     headers.push(`References: ${inReplyTo}`);
   }
   headers.push(`MIME-Version: 1.0`);
-  headers.push(`Content-Type: text/plain; charset="UTF-8"`);
-  headers.push(`Content-Transfer-Encoding: 7bit`);
+  headers.push(`Content-Type: multipart/alternative; boundary="${boundary}"`);
 
-  const rawMessage = headers.join("\r\n") + "\r\n\r\n" + fullBody;
+  const body =
+    `--${boundary}\r\n` +
+    `Content-Type: text/plain; charset="UTF-8"\r\n` +
+    `Content-Transfer-Encoding: 7bit\r\n\r\n` +
+    plainBody +
+    `\r\n\r\n--${boundary}\r\n` +
+    `Content-Type: text/html; charset="UTF-8"\r\n` +
+    `Content-Transfer-Encoding: 7bit\r\n\r\n` +
+    htmlBody +
+    `\r\n\r\n--${boundary}--`;
 
-  // Base64url encoding required by Gmail API
+  const rawMessage = headers.join("\r\n") + "\r\n\r\n" + body;
+
   const encodedMessage = Buffer.from(rawMessage, "utf-8")
     .toString("base64")
     .replace(/\+/g, "-")
@@ -337,6 +364,16 @@ export async function sendReply(emailDbId, replyBody) {
     gmailMessageId: sendResult.data?.id,
     to: toAddress,
   };
+}
+
+function escapeHtml(str) {
+  if (!str) return "";
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 }
 
 /**
