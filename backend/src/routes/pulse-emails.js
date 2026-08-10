@@ -89,7 +89,7 @@ router.get("/", async (req, res) => {
     values.push(parseInt(offset, 10));
 
     const result = await pool.query(
-      `SELECT id, account_id, gmail_id, thread_id, from_email, from_name,
+      `SELECT id, account_id, gmail_id, thread_id, pulse_thread_id, from_email, from_name,
               subject, snippet, received_at, labels, is_read, has_attachments,
               ai_summary, ai_category, ai_priority, ai_action_needed,
               ai_processed_at, ai_model_used,
