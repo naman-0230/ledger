@@ -30,6 +30,9 @@ import pulseSettingsRouter from "./routes/pulse-settings.js";
 import pulseAutosyncRouter from "./routes/pulse-autosync.js";
 import pulseThreadsRouter from "./routes/pulse-threads.js";
 import pulseActionsRouter from "./routes/pulse-actions.js";
+import pulsePushRouter from "./routes/pulse-push.js";
+import pulseSummaryRouter from "./routes/pulse-summary.js";
+
 import { startAutoSync } from "./services/autoSync.js";
 
 import { requireAuth } from "./middleware/auth.js";
@@ -104,6 +107,8 @@ app.use("/pulse/digest", pulseDigestRouter);
 app.use("/pulse/bridge", pulseBridgeRouter);
 app.use("/pulse/threads", pulseThreadsRouter);
 app.use("/pulse/actions", pulseActionsRouter);
+app.use("/pulse/push", pulsePushRouter);
+app.use("/pulse/summary", pulseSummaryRouter);
 app.use("/pulse/settings", pulseSettingsRouter);
 app.use("/pulse/autosync", pulseAutosyncRouter);
 app.use("/areas", areasRouter);

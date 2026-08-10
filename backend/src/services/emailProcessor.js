@@ -34,7 +34,7 @@ function buildMasterPrompt(emailText) {
     {
       role: "system",
       content: `You are an email intelligence assistant.
-You analyze one email and return structured JSON with:
+You analyze one email and return structured JSON with these fields:
 
 - summary: 2-3 sentence plain-language summary
 - category: one of [work, personal, finance, travel, promotional, urgent, social, newsletter, security, other]
@@ -46,12 +46,29 @@ You analyze one email and return structured JSON with:
 - events: array of { title, date (YYYY-MM-DD), time (HH:MM 24h or null), location (or null) }
 - amounts: array of { amount (number), currency (3-letter code), context (short string) }
 
+- finance: object or null. If email is about a bill, payment, receipt, refund:
+  { type: "bill"|"receipt"|"refund"|"transfer", amount: number, currency: "INR"|"USD"|etc,
+    merchant: "vendor name", due_date: "YYYY-MM-DD or null", category_hint: "Utilities"|"Shopping"|"Food"|"Travel"|"Other" }
+
+- subscription: object or null. If email is about a recurring subscription:
+  { service_name: "Netflix", amount: number, currency: "INR"|"USD",
+    renewal_date: "YYYY-MM-DD or null", cadence: "monthly"|"yearly"|"weekly"|"other" }
+
+- travel: object or null. If email is a travel booking/confirmation:
+  { type: "flight"|"train"|"hotel"|"bus"|"cab"|"other",
+    booking_ref: "PNR or ref number or null",
+    from_location: "string or null", to_location: "string or null",
+    depart_date: "YYYY-MM-DD or null", depart_time: "HH:MM or null",
+    arrive_date: "YYYY-MM-DD or null", arrive_time: "HH:MM or null",
+    provider: "IndiGo, Marriott, etc" }
+
 Rules:
 - Priority "urgent": deadline within 24 hours OR explicit urgent language
 - Priority "promotional": ads, marketing, newsletters
 - Only include tasks that are actionable for the recipient
-- Only include events with a clear date
-- Reply_draft: keep under 4 sentences, no "Dear" or signature
+- Only extract finance data for REAL bills/receipts (not ads promising discounts)
+- Only extract subscription for confirmed active subscriptions
+- Only extract travel for real bookings with actual dates
 - Return ONLY valid JSON. No markdown, no explanation.`,
     },
     {
@@ -170,8 +187,19 @@ export async function processEmail(emailId) {
   const tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
   const events = Array.isArray(parsed.events) ? parsed.events : [];
   const amounts = Array.isArray(parsed.amounts) ? parsed.amounts : [];
+    // Structured extractions (nullable objects)
+  const financeData = parsed.finance || null;
+  const subscriptionData = parsed.subscription || null;
+  const travelData = parsed.travel || null;
 
-  // Update email row
+  // Merge finance/subscription/travel into extracted_amounts as structured JSONB
+  const enrichedAmounts = {
+    amounts,
+    finance: financeData,
+    subscription: subscriptionData,
+    travel: travelData,
+  };
+
   await pool.query(
     `UPDATE pulse_emails
      SET ai_summary = $1,
@@ -196,7 +224,7 @@ export async function processEmail(emailId) {
       aiResult.model,
       JSON.stringify(tasks),
       JSON.stringify(events),
-      JSON.stringify(amounts),
+      JSON.stringify(enrichedAmounts),
       emailId,
     ]
   );
@@ -234,6 +262,9 @@ export async function processEmail(emailId) {
     tasks,
     events,
     amounts,
+    finance: financeData,
+    subscription: subscriptionData,
+    travel: travelData,
     usage: aiResult.usage,
   };
 }

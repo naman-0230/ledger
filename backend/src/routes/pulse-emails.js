@@ -94,8 +94,9 @@ router.get("/", async (req, res) => {
               ai_summary, ai_category, ai_priority, ai_action_needed,
               ai_processed_at, ai_model_used,
               is_automated, automated_reason, detected_language,
-              extracted_tasks, extracted_events,
-              linked_task_ids, linked_event_ids
+              extracted_tasks, extracted_events, extracted_amounts,
+              linked_task_ids, linked_event_ids,
+              linked_finance_ids, linked_subscription_ids, linked_trip_ids, linked_person_ids
        FROM pulse_emails
        ${whereClause}
        ORDER BY received_at DESC
