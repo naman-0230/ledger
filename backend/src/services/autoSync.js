@@ -94,6 +94,14 @@ export async function runAutoSync({ maxPerAccount = 15 } = {}) {
       }
     }
 
+        // Refresh sender stats materialized view (for pattern insights)
+    try {
+      const { refreshSenderStats } = await import("./memoryService.js");
+      await refreshSenderStats();
+    } catch (err) {
+      console.error("❌ Sender stats refresh failed:", err.message);
+    }
+
     // Run time maintenance every cycle (decay + snooze resurface)
     try {
       const maint = await runTimeMaintenance();

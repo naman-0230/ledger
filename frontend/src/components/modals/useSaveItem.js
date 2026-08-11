@@ -6,35 +6,51 @@ export function useSaveItem(existing, onSaved) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  // Only treat as update if existing has a real id
   const isUpdate = Boolean(existing?.id);
+
+  // Preserve prefill metadata that modals don't explicitly carry over
+  const prefillSourceEmailId = existing?.details?.sourceEmailId;
+  const prefillCreatedBy = existing?.details?.createdBy;
 
   async function save(payload) {
     setSaving(true);
     setError("");
     try {
+      // Auto-merge prefill metadata into details (so modals don't have to)
+      let finalPayload = payload;
+      if (!isUpdate && (prefillSourceEmailId || prefillCreatedBy)) {
+        finalPayload = {
+          ...payload,
+          details: {
+            ...(payload.details || {}),
+            ...(prefillSourceEmailId ? { sourceEmailId: prefillSourceEmailId } : {}),
+            ...(prefillCreatedBy ? { createdBy: prefillCreatedBy } : {}),
+          },
+        };
+      }
+
       const url = isUpdate ? `${API_URL}/items/${existing.id}` : `${API_URL}/items`;
       const method = isUpdate ? "PATCH" : "POST";
       const response = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(finalPayload),
       });
       if (!response.ok) throw new Error("save-failed");
 
       const data = await response.json();
 
-      // If this was created (not update) AND has sourceEmailId in details → link back to Pulse
-      if (!isUpdate && payload.details?.sourceEmailId) {
+      // If created + has sourceEmailId → link back to Pulse
+      if (!isUpdate && prefillSourceEmailId && data.item?.id) {
         try {
           await fetch(`${API_URL}/pulse/link-back`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              emailId: payload.details.sourceEmailId,
-              hubItemId: data.item?.id,
-              section: payload.section,
-              type: payload.type,
+              emailId: prefillSourceEmailId,
+              hubItemId: data.item.id,
+              section: finalPayload.section,
+              type: finalPayload.type,
             }),
           });
         } catch (err) {

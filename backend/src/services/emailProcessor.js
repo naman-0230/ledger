@@ -3,6 +3,8 @@ import { rawChat } from "./aiProvider.js";
 import { withTracking } from "../utils/aiUsageTracker.js";
 import { generateAutoSummary } from "../utils/senderClassifier.js";
 import { regenerateThreadSummary, upsertThreadFromEmail } from "./threadService.js";
+import { applyRules } from "./rulesEngine.js";
+import { lookupPersonContext, findRelevantTopics, bumpTopicHit } from "./memoryService.js";
 
 /**
  * Truncate long email bodies to fit context comfortably
@@ -29,11 +31,15 @@ function prepareEmailText(email, maxChars = 6000) {
  * Master prompt: extract everything in one AI call
  * Cheaper and faster than multiple calls
  */
-function buildMasterPrompt(emailText) {
+function buildMasterPrompt(emailText, memoryLines = []) {
+  const memorySection = memoryLines.length > 0
+    ? `\n\nKnown context about this email (user's memory):\n${memoryLines.join("\n")}\n\nUse this context to inform priority and category. Sender being a known person often means higher priority.\n`
+    : "";
+
   return [
     {
       role: "system",
-      content: `You are an email intelligence assistant.
+      content: `You are an email intelligence assistant.${memorySection}
 You analyze one email and return structured JSON with these fields:
 
 - summary: 2-3 sentence plain-language summary
@@ -102,6 +108,44 @@ export async function processEmail(emailId) {
     return { skipped: true, reason: "Own sent message" };
   }
 
+    // ── APPLY USER RULES FIRST (before AI) ──
+  const ruleResult = await applyRules({
+    fromEmail: email.from_email,
+    subject: email.subject,
+    labels: email.labels,
+  });
+
+  if (ruleResult.matched && ruleResult.actions.skip_ai) {
+    // Rule says skip AI entirely
+    const actions = ruleResult.actions;
+    await pool.query(
+      `UPDATE pulse_emails
+       SET ai_summary = $1,
+           ai_category = $2,
+           ai_priority = $3,
+           ai_sentiment = 'neutral',
+           ai_action_needed = FALSE,
+           ai_processed_at = NOW(),
+           ai_model_used = 'user-rule',
+           is_archived = COALESCE($4, is_archived)
+       WHERE id = $5`,
+      [
+        `Auto-handled by rule (${ruleResult.rule.match_pattern})`,
+        actions.set_category || "other",
+        actions.set_priority || "low",
+        actions.auto_archive,
+        emailId,
+      ]
+    );
+
+    return {
+      emailId,
+      skipped: true,
+      reason: `Matched user rule: ${ruleResult.rule.match_pattern}`,
+      byRule: true,
+    };
+  }
+
   // Skip AI for auto-classified emails (newsletters, marketing, etc.)
   if (email.skipped_ai) {
     const autoSummary = generateAutoSummary({
@@ -156,9 +200,26 @@ export async function processEmail(emailId) {
       tokensSaved: Math.ceil((email.body_cleaned || email.body_text || "").length / 4),
     };
   }
-
   const emailText = prepareEmailText(email);
-  const messages = buildMasterPrompt(emailText);
+
+  // ── FETCH MEMORY CONTEXT ──
+  const personContext = await lookupPersonContext(email.from_email);
+  const relevantTopics = await findRelevantTopics(
+    (email.body_cleaned || email.body_text || email.snippet || "") +
+    " " + (email.subject || "")
+  );
+
+  // Bump topic hit counters
+  for (const t of relevantTopics) {
+    if (t.source === "pulse_topic") await bumpTopicHit(t.id);
+  }
+
+  // Build memory injection
+  const memoryLines = [];
+  if (personContext) memoryLines.push(`- ${personContext}`);
+  for (const t of relevantTopics) memoryLines.push(`- ${t.text}`);
+
+  const messages = buildMasterPrompt(emailText, memoryLines);
 
   // Call AI with tracking
   const aiResult = await withTracking("email_process", "pulse", () =>
@@ -200,6 +261,23 @@ export async function processEmail(emailId) {
     travel: travelData,
   };
 
+  // If rule matched but didn't skip AI, apply its overrides
+  let finalPriority = priority;
+  let finalCategory = category;
+  let finalTags = [];
+  if (ruleResult.matched && !ruleResult.actions.skip_ai) {
+    if (ruleResult.actions.set_priority) finalPriority = ruleResult.actions.set_priority;
+    if (ruleResult.actions.set_category) finalCategory = ruleResult.actions.set_category;
+    if (ruleResult.actions.add_tags?.length) finalTags = ruleResult.actions.add_tags;
+  }
+
+  // Also apply topic priority boost if AI didn't already mark urgent
+  for (const t of relevantTopics) {
+    if (t.priorityBoost && finalPriority === "normal") {
+      finalPriority = t.priorityBoost;
+    }
+  }
+
   await pool.query(
     `UPDATE pulse_emails
      SET ai_summary = $1,
@@ -216,8 +294,8 @@ export async function processEmail(emailId) {
      WHERE id = $11`,
     [
       summary,
-      category,
-      priority,
+      finalCategory,
+      finalPriority,
       sentiment,
       actionNeeded,
       replyDraft,
@@ -228,6 +306,20 @@ export async function processEmail(emailId) {
       emailId,
     ]
   );
+
+  // Auto-push tasks to Daybook if setting is on
+  try {
+    const settingResult = await pool.query(
+      `SELECT value FROM pulse_settings WHERE key = 'auto_push_tasks' LIMIT 1`
+    );
+    const autoPushEnabled = settingResult.rows[0]?.value === true;
+    if (autoPushEnabled && tasks.length > 0) {
+      const { pushEmailToDaybook } = await import("./daybookBridge.js");
+      await pushEmailToDaybook(emailId);
+    }
+  } catch (err) {
+    console.error("Auto-push tasks failed:", err.message);
+  }
 
   // Update thread aggregation now that AI results are in
   try {
@@ -254,8 +346,8 @@ export async function processEmail(emailId) {
   return {
     emailId,
     summary,
-    category,
-    priority,
+    category: finalCategory,
+    priority: finalPriority,
     sentiment,
     actionNeeded,
     replyDraft,

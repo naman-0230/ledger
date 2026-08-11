@@ -33,6 +33,10 @@ import pulseActionsRouter from "./routes/pulse-actions.js";
 import pulsePushRouter from "./routes/pulse-push.js";
 import pulseSummaryRouter from "./routes/pulse-summary.js";
 import pulseLinkbackRouter from "./routes/pulse-linkback.js";
+import pulseRulesRouter from "./routes/pulse-rules.js";
+import pulseTopicsRouter from "./routes/pulse-topics.js";
+import pulseFeedbackRouter from "./routes/pulse-feedback.js";
+import pulseMemoryRouter from "./routes/pulse-memory.js";
 
 import { startAutoSync } from "./services/autoSync.js";
 
@@ -113,6 +117,10 @@ app.use("/pulse/summary", pulseSummaryRouter);
 app.use("/pulse/link-back", pulseLinkbackRouter);
 app.use("/pulse/settings", pulseSettingsRouter);
 app.use("/pulse/autosync", pulseAutosyncRouter);
+app.use("/pulse/rules", pulseRulesRouter);
+app.use("/pulse/topics", pulseTopicsRouter);
+app.use("/pulse/feedback", pulseFeedbackRouter);
+app.use("/pulse/memory", pulseMemoryRouter);
 app.use("/areas", areasRouter);
 app.use("/templates", templatesRouter);
 app.use("/reflection", reflectionRouter);
