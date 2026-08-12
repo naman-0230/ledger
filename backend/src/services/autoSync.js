@@ -74,17 +74,17 @@ export async function runAutoSync({ maxPerAccount = 15 } = {}) {
       }
     }
 
-    // Process new emails if any
-    if (result.totalNewEmails > 0) {
-      try {
-        const processResult = await processAllPending({
-          limit: result.totalNewEmails,
-        });
-        result.processed = processResult.succeeded;
-      } catch (err) {
-        console.error("❌ Process pending failed:", err.message);
-        result.errors.push({ operation: "process", error: err.message });
+    // Process all pending (new + any leftover from previous failures)
+    try {
+      const processResult = await processAllPending({ limit: 50 });
+      result.processed = processResult.succeeded;
+      if (processResult.failed > 0) {
+        console.log(`⚠️  ${processResult.failed} emails failed processing`);
       }
+    } catch (err) {
+      console.error("❌ Process pending failed:", err.message);
+      result.errors.push({ operation: "process", error: err.message });
+    }
 
       // Regenerate today's digest with the fresh data
       try {
@@ -92,7 +92,7 @@ export async function runAutoSync({ maxPerAccount = 15 } = {}) {
       } catch (err) {
         console.error("❌ Digest regeneration failed:", err.message);
       }
-    }
+    
 
         // Refresh sender stats materialized view (for pattern insights)
     try {
