@@ -137,19 +137,26 @@ export async function getThreadWithEmails(pulseThreadId) {
   }
 
   const emailsResult = await pool.query(
-    `SELECT id, from_email, from_name, to_emails, subject, snippet,
-            body_text, body_html, body_cleaned, received_at, is_read,
-            ai_summary, ai_priority, ai_category, ai_sentiment,
-            ai_action_needed, ai_reply_draft, ai_model_used,
-            extracted_tasks, extracted_events, extracted_amounts,
-            has_attachments, is_automated, detected_language,
-            replied_at, message_id_header,
-            linked_task_ids, linked_event_ids,
-            linked_finance_ids, linked_subscription_ids,
-            linked_trip_ids, linked_person_ids
-     FROM pulse_emails
-     WHERE pulse_thread_id = $1
-     ORDER BY received_at ASC`,
+    `SELECT e.id, e.from_email, e.from_name, e.to_emails, e.subject, e.snippet,
+            e.body_text, e.body_html, e.body_cleaned, e.received_at, e.is_read,
+            e.ai_summary, e.ai_priority, e.ai_category, e.ai_sentiment,
+            e.ai_action_needed, e.ai_reply_draft, e.ai_model_used,
+            e.extracted_tasks, e.extracted_events, e.extracted_amounts,
+            e.has_attachments, e.is_automated, e.detected_language,
+            e.replied_at, e.message_id_header,
+            e.linked_task_ids, e.linked_event_ids,
+            e.linked_finance_ids, e.linked_subscription_ids,
+            e.linked_trip_ids, e.linked_person_ids,
+            e.matched_topic_ids,
+            COALESCE(
+              (SELECT array_agg(t.topic ORDER BY t.topic)
+               FROM pulse_topics t
+               WHERE t.id = ANY(e.matched_topic_ids)),
+              '{}'::text[]
+            ) as matched_topic_names
+     FROM pulse_emails e
+     WHERE e.pulse_thread_id = $1
+     ORDER BY e.received_at ASC`,
     [pulseThreadId]
   );
 

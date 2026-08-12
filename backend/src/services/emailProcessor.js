@@ -209,9 +209,13 @@ export async function processEmail(emailId) {
     " " + (email.subject || "")
   );
 
-  // Bump topic hit counters
+  // Bump topic hit counters + collect matched topic IDs
+  const matchedTopicIds = [];
   for (const t of relevantTopics) {
-    if (t.source === "pulse_topic") await bumpTopicHit(t.id);
+    if (t.source === "pulse_topic") {
+      await bumpTopicHit(t.id);
+      matchedTopicIds.push(t.id);
+    }
   }
 
   // Build memory injection
@@ -290,8 +294,9 @@ export async function processEmail(emailId) {
          ai_model_used = $7,
          extracted_tasks = $8,
          extracted_events = $9,
-         extracted_amounts = $10
-     WHERE id = $11`,
+         extracted_amounts = $10,
+         matched_topic_ids = $11
+     WHERE id = $12`,
     [
       summary,
       finalCategory,
@@ -303,6 +308,7 @@ export async function processEmail(emailId) {
       JSON.stringify(tasks),
       JSON.stringify(events),
       JSON.stringify(enrichedAmounts),
+      matchedTopicIds,
       emailId,
     ]
   );
