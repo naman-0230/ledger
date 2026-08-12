@@ -153,7 +153,14 @@ export async function getThreadWithEmails(pulseThreadId) {
                FROM pulse_topics t
                WHERE t.id = ANY(e.matched_topic_ids)),
               '{}'::text[]
-            ) as matched_topic_names
+            ) as matched_topic_names,
+            EXISTS(
+              SELECT 1 FROM hub_items h
+              WHERE h.section = 'people'
+                AND h.type = 'person'
+                AND h.status = 'active'
+                AND LOWER(h.details->'contact'->>'email') = LOWER(e.from_email)
+            ) as sender_exists_in_daybook
      FROM pulse_emails e
      WHERE e.pulse_thread_id = $1
      ORDER BY e.received_at ASC`,

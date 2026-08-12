@@ -13,9 +13,9 @@ export async function lookupPersonContext(fromEmail) {
      WHERE section = 'people'
        AND type = 'person'
        AND status = 'active'
-       AND (details->'contact'->>'email') = $1
+       AND LOWER(details->'contact'->>'email') = LOWER($1)
      LIMIT 1`,
-    [fromEmail.toLowerCase()]
+    [fromEmail]
   );
 
   if (result.rows.length === 0) return null;
