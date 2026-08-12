@@ -276,9 +276,15 @@ export async function processEmail(emailId) {
   }
 
   // Also apply topic priority boost if AI didn't already mark urgent
+  // Apply topic priority boost: promote if current is lower than boost target
+  const priorityRank = { urgent: 5, high: 4, normal: 3, low: 2, promotional: 1 };
   for (const t of relevantTopics) {
-    if (t.priorityBoost && finalPriority === "normal") {
-      finalPriority = t.priorityBoost;
+    if (t.priorityBoost) {
+      const currentRank = priorityRank[finalPriority] || 3;
+      const boostRank = priorityRank[t.priorityBoost] || 3;
+      if (boostRank > currentRank) {
+        finalPriority = t.priorityBoost;
+      }
     }
   }
 
