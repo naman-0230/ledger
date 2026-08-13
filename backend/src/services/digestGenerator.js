@@ -183,12 +183,13 @@ export async function generateDigest(date = null, force = false) {
     categories: byCategory,
   };
 
-  // Upsert cache
+  // Upsert cache — use the composite unique index (digest_type, period_start)
   const upsert = await pool.query(
     `INSERT INTO pulse_digests (
-       digest_date, summary, urgent_count, important_count, total_count, data
-     ) VALUES ($1, $2, $3, $4, $5, $6)
-     ON CONFLICT (digest_date) DO UPDATE
+       digest_type, digest_date, period_start, period_end,
+       summary, urgent_count, important_count, total_count, data
+     ) VALUES ('daily', $1, $1, $1, $2, $3, $4, $5, $6)
+     ON CONFLICT (digest_type, period_start) DO UPDATE
        SET summary = EXCLUDED.summary,
            urgent_count = EXCLUDED.urgent_count,
            important_count = EXCLUDED.important_count,
