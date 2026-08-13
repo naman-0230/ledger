@@ -1,4 +1,5 @@
 import { groqChat } from "./groq.js";
+import { recordUsage, pickModel } from "./usageTracker.js";
 import {
   buildSummarizePrompt,
   buildExtractTasksPrompt,
@@ -14,15 +15,45 @@ const PROVIDER = process.env.AI_PROVIDER || "groq";
  * Route chat to the correct provider
  */
 async function chat(messages, options = {}) {
-  switch (PROVIDER) {
-    case "groq":
-      return groqChat(messages, options);
-    // Future providers:
-    // case "openai": return openaiChat(messages, options);
-    // case "gemini": return geminiChat(messages, options);
-    default:
-      throw new Error(`Unknown AI provider: ${PROVIDER}`);
+  const { optional = false, ...restOptions } = options;
+
+  // Decide model based on usage state
+  const modelChoice = await pickModel({ optional });
+  if (modelChoice === null) {
+    throw new Error("AI paused due to daily usage limit");
   }
+
+  const finalOptions = { ...restOptions };
+  if (modelChoice === "fast") {
+    finalOptions.model = process.env.AI_MODEL_FAST || "llama-3.1-8b-instant";
+  }
+
+  let result;
+  let isError = false;
+  try {
+    switch (PROVIDER) {
+      case "groq":
+        result = await groqChat(messages, finalOptions);
+        break;
+      default:
+        throw new Error(`Unknown AI provider: ${PROVIDER}`);
+    }
+  } catch (err) {
+    isError = true;
+    // Still record the failed attempt with 0 tokens
+    await recordUsage({ isError: true });
+    throw err;
+  }
+
+  // Record successful usage
+  await recordUsage({
+    totalTokens: result.usage?.totalTokens || 0,
+    promptTokens: result.usage?.promptTokens || 0,
+    completionTokens: result.usage?.completionTokens || 0,
+    isError: false,
+  });
+
+  return result;
 }
 
 // ─── Public API used by routes ──────────────────────────

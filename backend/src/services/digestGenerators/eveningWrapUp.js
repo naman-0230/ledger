@@ -114,7 +114,7 @@ If there are tomorrow's events, mention them briefly.`,
   ];
 
   const result = await withTracking("evening_wrap_up", "pulse", () =>
-    rawChat(messages, { temperature: 0.5, maxTokens: 300 })
+    rawChat(messages, { temperature: 0.5, maxTokens: 300, optional: true })
   );
 
   const data = {

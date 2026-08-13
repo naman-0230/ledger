@@ -118,7 +118,7 @@ Style: reflective, analytical, useful for personal review. No greeting.`,
   ];
 
   const result = await withTracking("monthly_digest", "pulse", () =>
-    rawChat(messages, { temperature: 0.5, maxTokens: 500 })
+    rawChat(messages, { temperature: 0.5, maxTokens: 500, optional: true })
   );
 
   return {

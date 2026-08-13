@@ -7,6 +7,13 @@ import { pool } from "../../db/connection.js";
 export async function generateNudges() {
   const nudges = [];
 
+   // Load active dismissals
+  const dismissedResult = await pool.query(
+    `SELECT nudge_id FROM pulse_nudge_dismissals
+     WHERE reappear_after IS NULL OR reappear_after > NOW()`
+  );
+  const dismissed = new Set(dismissedResult.rows.map((r) => r.nudge_id));
+
   // Nudge 1: Urgent emails older than 2 hours, unread
   const oldUrgent = await pool.query(
     `SELECT COUNT(*) as count FROM pulse_emails
@@ -16,7 +23,7 @@ export async function generateNudges() {
        AND is_snoozed = FALSE
        AND received_at < NOW() - INTERVAL '2 hours'`
   );
-  if (parseInt(oldUrgent.rows[0].count, 10) > 0) {
+  if (parseInt(oldUrgent.rows[0].count, 10) > 0 && !dismissed.has("old_urgent")) {
     nudges.push({
       id: "old_urgent",
       severity: "warn",
@@ -33,7 +40,7 @@ export async function generateNudges() {
        AND cardinality(linked_finance_ids) = 0
        AND is_archived = FALSE`
   );
-  if (parseInt(upcomingBills.rows[0].count, 10) > 0) {
+  if (parseInt(upcomingBills.rows[0].count, 10) > 0 && !dismissed.has("upcoming_bills")) {
     nudges.push({
       id: "upcoming_bills",
       severity: "info",
@@ -52,7 +59,7 @@ export async function generateNudges() {
        AND is_archived = FALSE
        AND ai_priority IN ('urgent', 'high')`
   );
-  if (parseInt(draftedReplies.rows[0].count, 10) > 0) {
+  if (parseInt(draftedReplies.rows[0].count, 10) > 0 && !dismissed.has("drafted_replies")) {
     nudges.push({
       id: "drafted_replies",
       severity: "info",
@@ -68,7 +75,7 @@ export async function generateNudges() {
      WHERE resurfaced_at IS NOT NULL
        AND resurfaced_at > NOW() - INTERVAL '6 hours'`
   );
-  if (parseInt(resurfaced.rows[0].count, 10) > 0) {
+  if (parseInt(resurfaced.rows[0].count, 10) > 0 && !dismissed.has("resurfaced")) {
     nudges.push({
       id: "resurfaced",
       severity: "info",
@@ -83,7 +90,7 @@ export async function generateNudges() {
     `SELECT COUNT(*) as count FROM pulse_emails
      WHERE ai_processed_at IS NULL`
   );
-  if (parseInt(pending.rows[0].count, 10) >= 10) {
+  if (parseInt(pending.rows[0].count, 10) >= 10 && !dismissed.has("many_pending")) {
     nudges.push({
       id: "many_pending",
       severity: "info",

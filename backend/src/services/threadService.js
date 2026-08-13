@@ -245,6 +245,7 @@ No markdown, no explanation.`,
       temperature: 0.3,
       maxTokens: 500,
       json: true,
+      optional: true,
     })
   );
 

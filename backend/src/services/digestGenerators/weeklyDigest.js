@@ -127,7 +127,7 @@ No greeting. Direct and useful.`,
   ];
 
   const result = await withTracking("weekly_digest", "pulse", () =>
-    rawChat(messages, { temperature: 0.5, maxTokens: 400 })
+    rawChat(messages, { temperature: 0.5, maxTokens: 400, optional: true })
   );
 
   return {

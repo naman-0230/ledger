@@ -110,7 +110,7 @@ No greeting. No sign-off. No filler. No emojis in the narrative.`,
   ];
 
   const result = await withTracking("digest_narrative", "pulse", () =>
-    rawChat(messages, { temperature: 0.5, maxTokens: 300 })
+    rawChat(messages, { temperature: 0.5, maxTokens: 300, optional: true })
   );
 
   return result.content.trim();
@@ -125,11 +125,23 @@ export async function generateDigest(date = null, force = false) {
   // Check cache
   if (!force) {
     const cached = await pool.query(
-      `SELECT * FROM pulse_digests WHERE digest_date = $1`,
+      `SELECT * FROM pulse_digests WHERE digest_date = $1 AND digest_type = 'daily'`,
       [targetDate]
     );
     if (cached.rows.length > 0) {
-      return { ...cached.rows[0], cached: true };
+      // Check if any new emails arrived since digest was generated
+      const cachedAt = cached.rows[0].created_at;
+      const newSince = await pool.query(
+        `SELECT COUNT(*) as count FROM pulse_emails
+         WHERE received_at::date = $1
+           AND ai_processed_at > $2`,
+        [targetDate, cachedAt]
+      );
+      if (parseInt(newSince.rows[0].count, 10) === 0) {
+        // No new emails since cache → return cached
+        return { ...cached.rows[0], cached: true };
+      }
+      // Otherwise fall through to regenerate
     }
   }
 
