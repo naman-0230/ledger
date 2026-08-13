@@ -160,7 +160,21 @@ export async function getThreadWithEmails(pulseThreadId) {
                 AND h.type = 'person'
                 AND h.status = 'active'
                 AND LOWER(h.details->'contact'->>'email') = LOWER(e.from_email)
-            ) as sender_exists_in_daybook
+            ) as sender_exists_in_daybook,
+            COALESCE(
+              (SELECT jsonb_agg(
+                 jsonb_build_object(
+                   'id', a.id,
+                   'filename', a.filename,
+                   'mime_type', a.mime_type,
+                   'size_bytes', a.size_bytes
+                 )
+                 ORDER BY a.id
+               )
+               FROM pulse_attachments a
+               WHERE a.email_id = e.id),
+              '[]'::jsonb
+            ) as attachments
      FROM pulse_emails e
      WHERE e.pulse_thread_id = $1
      ORDER BY e.received_at ASC`,
