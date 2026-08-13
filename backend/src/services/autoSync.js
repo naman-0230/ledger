@@ -114,6 +114,18 @@ export async function runAutoSync({ maxPerAccount = 15 } = {}) {
       console.error("❌ Time maintenance failed:", err.message);
     }
 
+        // Run digest scheduler (evening/weekly/monthly at appropriate times)
+    try {
+      const { runDigestScheduler } = await import("./digestScheduler.js");
+      const digestResult = await runDigestScheduler();
+      if (digestResult.length > 0) {
+        console.log(`📊 Auto-digests generated: ${digestResult.map(r => r.type).join(", ")}`);
+        result.digestsGenerated = digestResult;
+      }
+    } catch (err) {
+      console.error("❌ Digest scheduler failed:", err.message);
+    }
+
     state.totalNewEmails += result.totalNewEmails;
     state.totalRuns++;
 
