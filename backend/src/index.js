@@ -42,6 +42,7 @@ import pulseUsageRouter from "./routes/pulse-usage.js";
 import pulseNudgesDismissRouter from "./routes/pulse-nudges-dismiss.js";
 import pulseAttachmentsRouter from "./routes/pulse-attachments.js";
 import pulsePushSubsRouter from "./routes/pulse-push-subs.js";
+import pulsePubsubRouter from "./routes/pulse-pubsub.js";
 
 import { startAutoSync } from "./services/autoSync.js";
 
@@ -131,6 +132,7 @@ app.use("/pulse/nudges", pulseNudgesRouter);
 app.use("/pulse/usage", pulseUsageRouter);
 app.use("/pulse/nudges/dismiss", pulseNudgesDismissRouter);
 app.use("/pulse/attachments", pulseAttachmentsRouter);
+app.use("/pulse/pubsub", pulsePubsubRouter);
 app.use("/areas", areasRouter);
 app.use("/templates", templatesRouter);
 app.use("/reflection", reflectionRouter);

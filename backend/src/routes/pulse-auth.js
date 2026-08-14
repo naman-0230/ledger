@@ -82,6 +82,22 @@ router.get("/callback", async (req, res) => {
       );
     }
 
+        // Start watch for real-time notifications (fire-and-forget)
+    try {
+      const { startWatch } = await import("../services/gmailWatch.js");
+      const acc = await pool.query(
+        `SELECT id FROM pulse_accounts WHERE email_address = $1`,
+        [email]
+      );
+      if (acc.rows.length > 0) {
+        startWatch(acc.rows[0].id).catch((err) => {
+          console.error(`Watch start failed for ${email}:`, err.message);
+        });
+      }
+    } catch (err) {
+      console.error("Watch startup failed:", err.message);
+    }
+
     res.send(`
       <html><body style="font-family:sans-serif;padding:40px;text-align:center">
         <h2>✅ Connected!</h2>
@@ -105,7 +121,8 @@ router.get("/callback", async (req, res) => {
 router.get("/accounts", async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, email_address, provider, is_active, last_synced_at, created_at
+      `SELECT id, email_address, provider, is_active, last_synced_at, created_at,
+              watch_active, watch_expiration
        FROM pulse_accounts
        ORDER BY created_at DESC`
     );

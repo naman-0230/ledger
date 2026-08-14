@@ -21,6 +21,7 @@ const PUBLIC_PREFIXES = [
   "/pulse/summary",
   "/pulse/link-back",
   "/pulse/push/vapid-public",
+  "/pulse/pubsub/webhook",
 ];
 
 export async function requireAuth(req, res, next) {

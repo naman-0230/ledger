@@ -140,6 +140,18 @@ export async function runAutoSync({ maxPerAccount = 15 } = {}) {
       console.error("❌ Time maintenance failed:", err.message);
     }
 
+        // Renew Gmail watch subscriptions expiring within 24h
+    try {
+      const { renewExpiringWatches } = await import("./gmailWatch.js");
+      const renewResult = await renewExpiringWatches();
+      if (renewResult.renewed > 0) {
+        console.log(`👀 Renewed ${renewResult.renewed} Gmail watches`);
+        result.watchesRenewed = renewResult.renewed;
+      }
+    } catch (err) {
+      console.error("❌ Watch renewal failed:", err.message);
+    }
+
         // Run digest scheduler (evening/weekly/monthly at appropriate times)
     try {
       const { runDigestScheduler } = await import("./digestScheduler.js");
