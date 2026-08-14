@@ -66,9 +66,11 @@ router.get("/", async (req, res) => {
               e.from_name as latest_from_name,
               e.snippet as latest_snippet,
               e.ai_summary as latest_ai_summary,
-              e.replied_at as latest_replied_at
+              e.replied_at as latest_replied_at,
+              acc.email_address as account_email
        FROM pulse_threads t
        LEFT JOIN pulse_emails e ON t.latest_email_id = e.id
+       LEFT JOIN pulse_accounts acc ON acc.id = t.account_id
        ${whereClause}
        ORDER BY t.last_email_at DESC
        LIMIT $${paramIndex++} OFFSET $${paramIndex++}`,
