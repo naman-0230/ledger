@@ -55,19 +55,24 @@ async function isInDNDPeriod() {
  */
 async function isTypeEnabled(triggerType) {
   const map = {
-    urgent_email: "notify_urgent",
-    high_action: "notify_high_action",
+    urgent_email: "notify_priority_urgent",
+    high_action: "notify_priority_high",
+    priority_urgent: "notify_priority_urgent",
+    priority_high: "notify_priority_high",
+    priority_normal: "notify_priority_normal",
+    priority_low: "notify_priority_low",
+    priority_promotional: "notify_priority_promotional",
     snooze_resurface: "notify_snooze_resurface",
     bill_due: "notify_bill_due",
     morning_digest: "notify_morning_digest",
     evening_digest: "notify_evening_digest",
-    test: null, // always allow test
-    grouped: "notify_urgent", // grouped follows urgent setting
+    test: null,
+    grouped: null, // grouped is filtered upstream in notifyNewEmails
   };
 
   const settingKey = map[triggerType];
-  if (settingKey === null) return true; // test always
-  if (settingKey === undefined) return true; // unknown type: allow
+  if (settingKey === null) return true;
+  if (settingKey === undefined) return true;
 
   const result = await pool.query(
     `SELECT value FROM pulse_settings WHERE key = $1`,

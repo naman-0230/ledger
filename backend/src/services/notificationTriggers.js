@@ -8,6 +8,17 @@ import { sendPush } from "./pushService.js";
 export async function notifyNewEmails(newlyProcessedEmailIds = []) {
   if (newlyProcessedEmailIds.length === 0) return { notified: 0 };
 
+  // Load per-priority settings
+  const prefsResult = await pool.query(
+    `SELECT key, value FROM pulse_settings
+     WHERE key LIKE 'notify_priority_%'`
+  );
+  const priorityEnabled = {};
+  for (const row of prefsResult.rows) {
+    const priority = row.key.replace("notify_priority_", "");
+    priorityEnabled[priority] = row.value === true;
+  }
+
   // Get info about newly processed emails
   const emails = await pool.query(
     `SELECT e.id, e.subject, e.ai_priority, e.ai_action_needed, e.ai_summary,
@@ -19,16 +30,15 @@ export async function notifyNewEmails(newlyProcessedEmailIds = []) {
     [newlyProcessedEmailIds]
   );
 
-  // Filter to notifiable
-  const urgent = emails.rows.filter((e) => e.ai_priority === "urgent");
-  const highAction = emails.rows.filter(
-    (e) => e.ai_priority === "high" && e.ai_action_needed
-  );
+  // Filter by per-priority settings
+  const notifiable = emails.rows.filter((e) => {
+    const p = e.ai_priority || "normal";
+    return priorityEnabled[p] === true;
+  });
 
-  const notifiable = [...urgent, ...highAction];
   if (notifiable.length === 0) return { notified: 0 };
 
-  // Check if we've sent notifications in the last 5 min (grouping window)
+  // Grouping check
   const groupWindowResult = await pool.query(
     `SELECT value FROM pulse_settings WHERE key = 'notify_group_window_minutes'`
   );
@@ -37,20 +47,27 @@ export async function notifyNewEmails(newlyProcessedEmailIds = []) {
   const recentNotifs = await pool.query(
     `SELECT COUNT(*) as count
      FROM pulse_notification_log
-     WHERE trigger_type IN ('urgent_email', 'high_action', 'grouped')
+     WHERE trigger_type IN ('urgent_email', 'high_action', 'priority_notify', 'grouped')
        AND created_at > NOW() - INTERVAL '${groupWindowMin} minutes'`
   );
 
   const recentCount = parseInt(recentNotifs.rows[0].count, 10);
   const totalNow = notifiable.length;
 
-  // Decide: single or grouped?
+  // Priority emoji + label
+  const priorityMeta = {
+    urgent: { emoji: "🔴", label: "Urgent" },
+    high: { emoji: "🟠", label: "High priority" },
+    normal: { emoji: "📧", label: "New email" },
+    low: { emoji: "🔵", label: "Low priority" },
+    promotional: { emoji: "🏷️", label: "Promotional" },
+  };
+
+  // Single notification path
   if (totalNow === 1 && recentCount === 0) {
-    // Single notification
     const e = notifiable[0];
-    const isUrgent = e.ai_priority === "urgent";
-    const emoji = isUrgent ? "🔴" : "🟠";
-    const title = `${emoji} ${isUrgent ? "Urgent" : "Action needed"} from ${e.from_name || e.from_email}`;
+    const meta = priorityMeta[e.ai_priority] || priorityMeta.normal;
+    const title = `${meta.emoji} ${meta.label} from ${e.from_name || e.from_email}`;
     const bodyParts = [];
     if (e.subject) bodyParts.push(`"${e.subject}"`);
     if (e.ai_summary) bodyParts.push(e.ai_summary.slice(0, 120));
@@ -58,12 +75,12 @@ export async function notifyNewEmails(newlyProcessedEmailIds = []) {
     const body = bodyParts.join("\n");
 
     return sendPush({
-      triggerType: isUrgent ? "urgent_email" : "high_action",
+      triggerType: `priority_${e.ai_priority}`,
       title,
       body,
       url: e.pulse_thread_id ? `/thread/${e.pulse_thread_id}` : "/inbox",
       tag: `email-${e.id}`,
-      requireInteraction: isUrgent,
+      requireInteraction: e.ai_priority === "urgent",
       actions: [
         { action: "open", title: "Open" },
         { action: "snooze", title: "Snooze 2h" },
@@ -71,24 +88,25 @@ export async function notifyNewEmails(newlyProcessedEmailIds = []) {
       emailId: e.id,
       threadId: e.pulse_thread_id,
     });
-  } else {
-    // Grouped
-    const title = `📬 ${totalNow + recentCount} important email${totalNow + recentCount === 1 ? "" : "s"}`;
-    const bodyLines = notifiable.slice(0, 3).map((e) => {
-      const who = e.from_name || e.from_email;
-      return `• ${who}: ${e.subject || "(no subject)"}`;
-    });
-    if (notifiable.length > 3) bodyLines.push(`+ ${notifiable.length - 3} more`);
-
-    return sendPush({
-      triggerType: "grouped",
-      title,
-      body: bodyLines.join("\n"),
-      url: "/inbox?priority=urgent",
-      tag: "grouped-urgent",
-      actions: [{ action: "open", title: "Open inbox" }],
-    });
   }
+
+  // Grouped notification
+  const title = `📬 ${totalNow + recentCount} new email${totalNow + recentCount === 1 ? "" : "s"}`;
+  const bodyLines = notifiable.slice(0, 3).map((e) => {
+    const meta = priorityMeta[e.ai_priority] || priorityMeta.normal;
+    const who = e.from_name || e.from_email;
+    return `${meta.emoji} ${who}: ${e.subject || "(no subject)"}`;
+  });
+  if (notifiable.length > 3) bodyLines.push(`+ ${notifiable.length - 3} more`);
+
+  return sendPush({
+    triggerType: "grouped",
+    title,
+    body: bodyLines.join("\n"),
+    url: "/inbox",
+    tag: "grouped-emails",
+    actions: [{ action: "open", title: "Open inbox" }],
+  });
 }
 
 /**
