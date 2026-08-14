@@ -20,6 +20,7 @@ const PUBLIC_PREFIXES = [
   "/pulse/auth/callback",
   "/pulse/summary",
   "/pulse/link-back",
+  "/pulse/push/vapid-public",
 ];
 
 export async function requireAuth(req, res, next) {

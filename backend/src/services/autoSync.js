@@ -75,9 +75,13 @@ export async function runAutoSync({ maxPerAccount = 15 } = {}) {
     }
 
     // Process all pending (new + any leftover from previous failures)
+    let processedEmailIds = [];
     try {
       const processResult = await processAllPending({ limit: 50 });
       result.processed = processResult.succeeded;
+      processedEmailIds = (processResult.results || [])
+        .filter((r) => r.success)
+        .map((r) => r.id);
       if (processResult.failed > 0) {
         console.log(`⚠️  ${processResult.failed} emails failed processing`);
       }
@@ -102,6 +106,19 @@ export async function runAutoSync({ maxPerAccount = 15 } = {}) {
       console.error("❌ Sender stats refresh failed:", err.message);
     }
 
+    // Fire notifications for newly-processed important emails
+    if (processedEmailIds.length > 0) {
+      try {
+        const { notifyNewEmails } = await import("./notificationTriggers.js");
+        const notifResult = await notifyNewEmails(processedEmailIds);
+        if (notifResult.sent > 0) {
+          console.log(`🔔 Sent ${notifResult.sent} push notifications`);
+        }
+      } catch (err) {
+        console.error("❌ Notify new emails failed:", err.message);
+      }
+    }
+
     // Run time maintenance every cycle (decay + snooze resurface)
     try {
       const maint = await runTimeMaintenance();
@@ -109,6 +126,15 @@ export async function runAutoSync({ maxPerAccount = 15 } = {}) {
         console.log(`⏱️  Time maintenance: ${maint.decayed} decayed, ${maint.resurfaced} resurfaced`);
         result.decayed = maint.decayed;
         result.resurfaced = maint.resurfaced;
+      }
+      // Notify about resurfaced snoozed items
+      if (maint.resurfaced > 0) {
+        try {
+          const { notifyResurfaced } = await import("./notificationTriggers.js");
+          await notifyResurfaced();
+        } catch (err) {
+          console.error("❌ Notify resurfaced failed:", err.message);
+        }
       }
     } catch (err) {
       console.error("❌ Time maintenance failed:", err.message);
@@ -119,6 +145,27 @@ export async function runAutoSync({ maxPerAccount = 15 } = {}) {
       const { runDigestScheduler } = await import("./digestScheduler.js");
       const digestResult = await runDigestScheduler();
       if (digestResult.length > 0) {
+        console.log(`📊 Auto-digests generated: ${digestResult.map(r => r.type).join(", ")}`);
+        result.digestsGenerated = digestResult;
+
+        // Send push notifications for auto-generated digests
+        for (const dg of digestResult) {
+          if (dg.type === "evening") {
+            try {
+              const { pool } = await import("../db/connection.js");
+              const { notifyDigest } = await import("./notificationTriggers.js");
+              const latestEvening = await pool.query(
+                `SELECT * FROM pulse_digests
+                 WHERE digest_type = 'evening' AND period_start = CURRENT_DATE`
+              );
+              if (latestEvening.rows.length > 0) {
+                await notifyDigest("evening", latestEvening.rows[0]);
+              }
+            } catch (err) {
+              console.error("Digest notification failed:", err.message);
+            }
+          }
+        }
         console.log(`📊 Auto-digests generated: ${digestResult.map(r => r.type).join(", ")}`);
         result.digestsGenerated = digestResult;
       }

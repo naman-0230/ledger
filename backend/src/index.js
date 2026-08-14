@@ -41,6 +41,7 @@ import pulseNudgesRouter from "./routes/pulse-nudges.js";
 import pulseUsageRouter from "./routes/pulse-usage.js";
 import pulseNudgesDismissRouter from "./routes/pulse-nudges-dismiss.js";
 import pulseAttachmentsRouter from "./routes/pulse-attachments.js";
+import pulsePushSubsRouter from "./routes/pulse-push-subs.js";
 
 import { startAutoSync } from "./services/autoSync.js";
 
@@ -118,6 +119,7 @@ app.use("/pulse/threads", pulseThreadsRouter);
 app.use("/pulse/actions", pulseActionsRouter);
 app.use("/pulse/push", pulsePushRouter);
 app.use("/pulse/summary", pulseSummaryRouter);
+app.use("/pulse/push", pulsePushSubsRouter);
 app.use("/pulse/link-back", pulseLinkbackRouter);
 app.use("/pulse/settings", pulseSettingsRouter);
 app.use("/pulse/autosync", pulseAutosyncRouter);
