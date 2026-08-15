@@ -1,4 +1,4 @@
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { logSecurityEvent } from "../services/securityLog.js";
 
 /**
@@ -10,7 +10,7 @@ function createLimiter({ windowMs, max, name, keyGenerator = null }) {
     max,
     standardHeaders: true,
     legacyHeaders: false,
-    keyGenerator: keyGenerator || ((req) => req.ip),
+    keyGenerator: keyGenerator || ((req) => ipKeyGenerator(req.ip)),
     handler: (req, res) => {
       logSecurityEvent({
         eventType: "rate_limited",

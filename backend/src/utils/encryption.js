@@ -1,8 +1,9 @@
 import crypto from "crypto";
 
 const ALGORITHM = "aes-256-gcm";
-const IV_LENGTH = 12; // GCM standard
+const IV_LENGTH = 12;
 const AUTH_TAG_LENGTH = 16;
+const ENC_PREFIX = "enc:v1:"; // marks encrypted values unambiguously
 
 function getKey() {
   const key = process.env.ENCRYPTION_KEY;
@@ -16,7 +17,7 @@ function getKey() {
 }
 
 /**
- * Encrypt a string. Returns base64(iv + authTag + ciphertext).
+ * Encrypt a string. Returns "enc:v1:<base64>" so we can detect it later.
  */
 export function encrypt(plaintext) {
   if (plaintext === null || plaintext === undefined) return null;
@@ -32,19 +33,23 @@ export function encrypt(plaintext) {
   ]);
   const authTag = cipher.getAuthTag();
 
-  // Combine: iv + authTag + encrypted
   const combined = Buffer.concat([iv, authTag, encrypted]);
-  return combined.toString("base64");
+  return ENC_PREFIX + combined.toString("base64");
 }
 
 /**
- * Decrypt a base64 string produced by encrypt()
+ * Decrypt a value produced by encrypt(). Returns plaintext.
  */
 export function decrypt(ciphertext) {
   if (ciphertext === null || ciphertext === undefined) return null;
+  if (!isEncrypted(ciphertext)) {
+    // Not encrypted, return as-is (backward compat during migration)
+    return ciphertext;
+  }
 
   const key = getKey();
-  const combined = Buffer.from(ciphertext, "base64");
+  const base64Part = ciphertext.slice(ENC_PREFIX.length);
+  const combined = Buffer.from(base64Part, "base64");
 
   const iv = combined.subarray(0, IV_LENGTH);
   const authTag = combined.subarray(IV_LENGTH, IV_LENGTH + AUTH_TAG_LENGTH);
@@ -62,18 +67,8 @@ export function decrypt(ciphertext) {
 }
 
 /**
- * Check if a string looks like our encrypted format
- * (base64, right length range)
+ * Definitive check based on unambiguous prefix
  */
 export function isEncrypted(str) {
-  if (!str || typeof str !== "string") return false;
-  // Base64 of at least IV(12) + tag(16) + 1 byte = 29 bytes = 40 chars minimum
-  if (str.length < 40) return false;
-  // Must be valid base64
-  try {
-    const buf = Buffer.from(str, "base64");
-    return buf.length >= IV_LENGTH + AUTH_TAG_LENGTH + 1;
-  } catch {
-    return false;
-  }
+  return typeof str === "string" && str.startsWith(ENC_PREFIX);
 }
