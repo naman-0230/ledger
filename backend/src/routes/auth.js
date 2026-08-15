@@ -174,6 +174,16 @@ router.post("/login", loginLimiter, async (req, res) => {
     );
 
     if (!passwordOk || !totpOk) {
+      const { logSecurityEvent } = await import("../services/securityLog.js");
+      await logSecurityEvent({
+        eventType: "login_failed",
+        severity: "warn",
+        req,
+        details: {
+          password_correct: passwordOk,
+          totp_correct: totpOk,
+        },
+      });
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
@@ -192,6 +202,14 @@ router.post("/login", loginLimiter, async (req, res) => {
        VALUES ($1, $2, $3)`,
       [tokenHash, deviceLabel || "Unknown device", expiresAt]
     );
+
+    const { logSecurityEvent } = await import("../services/securityLog.js");
+    await logSecurityEvent({
+      eventType: "login_success",
+      severity: "info",
+      req,
+      details: { device: deviceLabel || "Unknown" },
+    });
 
     res.json({ token, expiresAt });
   } catch (err) {
