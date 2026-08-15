@@ -4,7 +4,7 @@ import { cleanEmailBody } from "../utils/emailCleaner.js";
 import { classifySender } from "../utils/senderClassifier.js";
 import { detectLanguage } from "../utils/languageDetect.js";
 import { upsertThreadFromEmail } from "./threadService.js";
-
+import { encrypt, decrypt, isEncrypted } from "../utils/encryption.js";
 
 
 const SCOPES = [
@@ -74,9 +74,17 @@ export async function getGmailClient(accountId) {
   const account = result.rows[0];
   const oauth2Client = createOAuthClient();
 
+  // Decrypt tokens if encrypted, else use as-is (migration compatibility)
+  const accessToken = isEncrypted(account.access_token)
+    ? decrypt(account.access_token)
+    : account.access_token;
+  const refreshToken = isEncrypted(account.refresh_token)
+    ? decrypt(account.refresh_token)
+    : account.refresh_token;
+
   oauth2Client.setCredentials({
-    access_token: account.access_token,
-    refresh_token: account.refresh_token,
+    access_token: accessToken,
+    refresh_token: refreshToken,
     expiry_date: new Date(account.token_expires_at).getTime(),
   });
 
@@ -86,11 +94,13 @@ export async function getGmailClient(accountId) {
       const expiresAt = new Date(
         tokens.expiry_date || Date.now() + 3600 * 1000
       );
+      // Encrypt the new access token before storing
+      const encryptedToken = encrypt(tokens.access_token);
       await pool.query(
         `UPDATE pulse_accounts
          SET access_token = $1, token_expires_at = $2
          WHERE id = $3`,
-        [tokens.access_token, expiresAt, accountId]
+        [encryptedToken, expiresAt, accountId]
       );
     }
   });

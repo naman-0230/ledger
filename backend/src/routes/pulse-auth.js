@@ -63,6 +63,10 @@ router.get("/callback", async (req, res) => {
       [email]
     );
 
+    const { encrypt } = await import("../utils/encryption.js");
+    const encryptedAccess = encrypt(tokens.access_token);
+    const encryptedRefresh = encrypt(tokens.refresh_token);
+
     if (existing.rows.length > 0) {
       await pool.query(
         `UPDATE pulse_accounts
@@ -71,14 +75,14 @@ router.get("/callback", async (req, res) => {
              token_expires_at = $3,
              is_active = TRUE
          WHERE email_address = $4`,
-        [tokens.access_token, tokens.refresh_token, expiresAt, email]
+        [encryptedAccess, encryptedRefresh, expiresAt, email]
       );
     } else {
       await pool.query(
         `INSERT INTO pulse_accounts (
           email_address, provider, access_token, refresh_token, token_expires_at
         ) VALUES ($1, 'gmail', $2, $3, $4)`,
-        [email, tokens.access_token, tokens.refresh_token, expiresAt]
+        [email, encryptedAccess, encryptedRefresh, expiresAt]
       );
     }
 

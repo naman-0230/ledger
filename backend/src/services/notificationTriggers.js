@@ -181,6 +181,21 @@ export async function notifyBillsDue() {
 export async function notifyDigest(digestType, digest) {
   const triggerType =
     digestType === "evening" ? "evening_digest" : "morning_digest";
+
+  // Prevent duplicate — check if already sent today
+  const { pool } = await import("../db/connection.js");
+  const alreadySent = await pool.query(
+    `SELECT id FROM pulse_notification_log
+     WHERE trigger_type = $1
+       AND created_at::date = CURRENT_DATE
+     LIMIT 1`,
+    [triggerType]
+  );
+
+  if (alreadySent.rows.length > 0) {
+    return { sent: 0, skipped: "already_sent_today" };
+  }
+
   const title =
     digestType === "evening" ? "🌙 Evening wrap-up" : "☀️ Morning briefing";
   const body = (digest.summary || "").slice(0, 200);

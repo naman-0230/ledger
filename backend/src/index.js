@@ -53,6 +53,8 @@ import {
   webhookLimiter,
 } from "./middleware/rateLimit.js";
 
+import pulseSecurityMigrateRouter from "./routes/pulse-security-migrate.js";
+
 import { startAutoSync } from "./services/autoSync.js";
 
 import { requireAuth } from "./middleware/auth.js";
@@ -201,6 +203,8 @@ app.use("/pulse/usage", readLimiter, pulseUsageRouter);
 app.use("/pulse/push", writeLimiter, pulsePushSubsRouter);
 app.use("/pulse/pubsub", webhookLimiter, pulsePubsubRouter);
 app.use("/pulse/attachments", readLimiter, pulseAttachmentsRouter);
+
+app.use("/pulse/security", writeLimiter, pulseSecurityMigrateRouter);
 
 // ─── 404 fallback ──────────────────────────
 app.use((req, res) => {

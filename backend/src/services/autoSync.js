@@ -162,20 +162,29 @@ export async function runAutoSync({ maxPerAccount = 15 } = {}) {
 
         // Send push notifications for auto-generated digests
         for (const dg of digestResult) {
-          if (dg.type === "evening") {
-            try {
-              const { pool } = await import("../db/connection.js");
-              const { notifyDigest } = await import("./notificationTriggers.js");
-              const latestEvening = await pool.query(
+          try {
+            const { pool } = await import("../db/connection.js");
+            const { notifyDigest } = await import("./notificationTriggers.js");
+
+            if (dg.type === "morning") {
+              const digest = await pool.query(
+                `SELECT * FROM pulse_digests
+                 WHERE digest_type = 'daily' AND period_start = CURRENT_DATE`
+              );
+              if (digest.rows.length > 0) {
+                await notifyDigest("morning", digest.rows[0]);
+              }
+            } else if (dg.type === "evening") {
+              const digest = await pool.query(
                 `SELECT * FROM pulse_digests
                  WHERE digest_type = 'evening' AND period_start = CURRENT_DATE`
               );
-              if (latestEvening.rows.length > 0) {
-                await notifyDigest("evening", latestEvening.rows[0]);
+              if (digest.rows.length > 0) {
+                await notifyDigest("evening", digest.rows[0]);
               }
-            } catch (err) {
-              console.error("Digest notification failed:", err.message);
             }
+          } catch (err) {
+            console.error("Digest notification failed:", err.message);
           }
         }
         console.log(`📊 Auto-digests generated: ${digestResult.map(r => r.type).join(", ")}`);

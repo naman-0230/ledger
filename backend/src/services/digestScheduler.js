@@ -45,10 +45,9 @@ async function saveDigest(digest) {
 export async function runDigestScheduler() {
   const now = new Date();
   const hour = now.getHours();
-  const day = now.getDay(); // 0 = Sunday
+  const day = now.getDay();
   const dateOfMonth = now.getDate();
 
-  // Load user preferences (with defaults)
   const settingsResult = await pool.query(
     `SELECT key, value FROM pulse_settings WHERE key LIKE 'digest_%'`
   );
@@ -57,6 +56,7 @@ export async function runDigestScheduler() {
     settings[row.key] = row.value;
   }
 
+  const morningHour = settings.digest_morning_hour ?? 8;
   const eveningHour = settings.digest_evening_hour ?? 20;
   const weeklyDay = settings.digest_weekly_day ?? 0;
   const weeklyHour = settings.digest_weekly_hour ?? 18;
@@ -64,6 +64,28 @@ export async function runDigestScheduler() {
   const monthlyHour = settings.digest_monthly_hour ?? 9;
 
   const results = [];
+
+  // Morning briefing (daily digest at morningHour)
+  if (hour === morningHour) {
+    try {
+      const today = now.toISOString().slice(0, 10);
+      const existing = await pool.query(
+        `SELECT id FROM pulse_digests
+         WHERE digest_type = 'daily' AND period_start = $1`,
+        [today]
+      );
+      if (existing.rows.length === 0) {
+        const { generateDigest } = await import("./digestGenerator.js");
+        const digest = await generateDigest(today, true);
+        results.push({ type: "morning", generated: true, digest });
+      } else {
+        // Already exists — still trigger notification if not sent today
+        results.push({ type: "morning", generated: false, digest: existing.rows[0] });
+      }
+    } catch (err) {
+      console.error("Morning digest failed:", err.message);
+    }
+  }
 
   // Evening wrap-up (every day at eveningHour)
   if (hour === eveningHour) {
