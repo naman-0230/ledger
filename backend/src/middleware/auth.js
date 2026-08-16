@@ -18,8 +18,6 @@ const PUBLIC_ROUTES = [
 // Prefixes that are public (for callbacks and cross-app widgets)
 const PUBLIC_PREFIXES = [
   "/pulse/auth/callback",
-  "/pulse/summary",
-  "/pulse/link-back",
   "/pulse/push/vapid-public",
   "/pulse/pubsub/webhook",
 ];
@@ -32,6 +30,8 @@ export async function requireAuth(req, res, next) {
   if (PUBLIC_PREFIXES.some((prefix) => req.path.startsWith(prefix))) {
     return next();
   }
+
+  
 
   // Dev bypass: skip auth entirely (only during development)
   if (DEV_BYPASS_AUTH) {

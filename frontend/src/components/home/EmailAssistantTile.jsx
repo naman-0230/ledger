@@ -11,7 +11,7 @@ export default function EmailAssistantTile() {
   useEffect(() => {
     async function load() {
       try {
-        const res = await fetch(`${API_URL}/pulse/summary`);
+          const res = await fetch(`${API_URL}/pulse/summary`);
         if (!res.ok) throw new Error("Failed");
         const data = await res.json();
         setSummary(data);

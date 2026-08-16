@@ -104,3 +104,19 @@ backend/src/db/schema.sql — confirm hub_items structure
 Group F — Pending notes
 
 pending.md (the whole file if there are Grow-related notes)
+
+
+
+
+
+
+
+
+///////////////////
+
+hard refresh auto sync 10 min flag
+notification more than 2 bundled issue or test
+
+security more malicious ones attempt.
+
+reply feature always on

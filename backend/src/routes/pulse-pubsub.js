@@ -18,10 +18,16 @@ const WEBHOOK_SECRET = process.env.PUBSUB_WEBHOOK_SECRET;
  * Called by Google Pub/Sub when a Gmail account gets a new message
  */
 router.post("/webhook", async (req, res) => {
-  // Verify secret token
-  const providedToken = req.query.token;
+  // Verify secret token (also accept in header, safer than URL)
+  const providedToken = req.headers["x-webhook-token"] || req.query.token;
   if (!WEBHOOK_SECRET || providedToken !== WEBHOOK_SECRET) {
-    console.warn("[pubsub] Unauthorized webhook attempt");
+    const { logSecurityEvent } = await import("../services/securityLog.js");
+    await logSecurityEvent({
+      eventType: "webhook_unauthorized",
+      severity: "warn",
+      req,
+      details: { path: req.path },
+    });
     return res.status(401).json({ error: "Unauthorized" });
   }
 
