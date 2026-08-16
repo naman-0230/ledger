@@ -27,10 +27,10 @@ router.post("/run", async (req, res) => {
 });
 
 // ─── POST /pulse/autosync/start ──────────────────────────
-router.post("/start", (req, res) => {
+router.post("/start", async (req, res) => {
   try {
-    const { intervalMinutes = 10 } = req.body;
-    startAutoSync(intervalMinutes);
+    const { intervalMinutes } = req.body;
+    await startAutoSync(intervalMinutes);
     res.json({ status: "started", ...getAutoSyncStatus() });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -44,10 +44,10 @@ router.post("/stop", (req, res) => {
 });
 
 // ─── PATCH /pulse/autosync/interval ──────────────────────────
-router.patch("/interval", (req, res) => {
+router.patch("/interval", async (req, res) => {
   try {
     const { intervalMinutes } = req.body;
-    setAutoSyncInterval(intervalMinutes);
+    await setAutoSyncInterval(intervalMinutes);
     res.json({ status: "updated", ...getAutoSyncStatus() });
   } catch (err) {
     res.status(400).json({ error: err.message });

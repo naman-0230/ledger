@@ -182,14 +182,29 @@ export async function notifyDigest(digestType, digest) {
   const triggerType =
     digestType === "evening" ? "evening_digest" : "morning_digest";
 
-  // Prevent duplicate — check if already sent today
   const { pool } = await import("../db/connection.js");
+  
+  // Get user's timezone for "today" check
+  const tzResult = await pool.query(
+    `SELECT value FROM pulse_settings WHERE key = 'user_timezone'`
+  );
+  const tz = tzResult.rows[0]?.value || "UTC";
+
+  const localDateFmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const todayLocal = localDateFmt.format(new Date());
+
+  // Prevent duplicate: check if already sent today (in user's timezone)
   const alreadySent = await pool.query(
     `SELECT id FROM pulse_notification_log
      WHERE trigger_type = $1
-       AND created_at::date = CURRENT_DATE
+       AND (created_at AT TIME ZONE $2)::date = $3::date
      LIMIT 1`,
-    [triggerType]
+    [triggerType, tz, todayLocal]
   );
 
   if (alreadySent.rows.length > 0) {

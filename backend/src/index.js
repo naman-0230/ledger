@@ -229,12 +229,16 @@ app.listen(PORT, () => {
   console.log(`   Pulse Settings:  http://localhost:${PORT}/pulse/settings`);
   console.log(`   Auto-sync:       http://localhost:${PORT}/pulse/autosync/status`);
 
-  // Start auto-sync on server boot
-  const AUTO_SYNC_MINUTES = parseInt(process.env.AUTO_SYNC_MINUTES || "10", 10);
+  // Start auto-sync on server boot (uses persisted interval from DB)
   const AUTO_SYNC_ENABLED = process.env.AUTO_SYNC_ENABLED !== "false";
 
   if (AUTO_SYNC_ENABLED) {
-    startAutoSync(AUTO_SYNC_MINUTES);
+    // Don't await — non-blocking
+    startAutoSync().then(() => {
+      console.log("⏰ Auto-sync started with persisted interval");
+    }).catch((err) => {
+      console.error("Auto-sync start failed:", err.message);
+    });
   } else {
     console.log("⏸️  Auto-sync disabled via env");
   }

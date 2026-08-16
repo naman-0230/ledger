@@ -218,8 +218,21 @@ export async function runAutoSync({ maxPerAccount = 15 } = {}) {
 /**
  * Start the cron job
  */
-export function startAutoSync(intervalMinutes = 10) {
-  stopAutoSync(); // Clear existing task if any
+export async function startAutoSync(intervalMinutes) {
+  stopAutoSync();
+
+  // Load persisted interval if not provided
+  if (intervalMinutes === undefined || intervalMinutes === null) {
+    try {
+      const { pool } = await import("../db/connection.js");
+      const result = await pool.query(
+        `SELECT value FROM pulse_settings WHERE key = 'sync_interval_minutes'`
+      );
+      intervalMinutes = result.rows[0]?.value || 10;
+    } catch {
+      intervalMinutes = 10;
+    }
+  }
 
   state.intervalMinutes = intervalMinutes;
   state.enabled = true;
@@ -270,9 +283,16 @@ export function getAutoSyncStatus() {
 /**
  * Change interval on the fly
  */
-export function setInterval(intervalMinutes) {
+export async function setInterval(intervalMinutes) {
   if (intervalMinutes < 1 || intervalMinutes > 60) {
     throw new Error("Interval must be between 1 and 60 minutes");
   }
-  startAutoSync(intervalMinutes);
+  // Persist to settings so it survives restarts
+  const { pool } = await import("../db/connection.js");
+  await pool.query(
+    `INSERT INTO pulse_settings (key, value) VALUES ('sync_interval_minutes', $1::jsonb)
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+    [JSON.stringify(intervalMinutes)]
+  );
+  await startAutoSync(intervalMinutes);
 }

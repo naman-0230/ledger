@@ -43,19 +43,43 @@ async function saveDigest(digest) {
  * Called from autoSync every cycle
  */
 export async function runDigestScheduler() {
-  const now = new Date();
-  const hour = now.getHours();
-  const day = now.getDay();
-  const dateOfMonth = now.getDate();
-
+  // Load settings (includes user_timezone)
   const settingsResult = await pool.query(
-    `SELECT key, value FROM pulse_settings WHERE key LIKE 'digest_%'`
+    `SELECT key, value FROM pulse_settings 
+     WHERE key LIKE 'digest_%' OR key = 'user_timezone'`
   );
   const settings = {};
   for (const row of settingsResult.rows) {
     settings[row.key] = row.value;
   }
 
+  const timezone = settings.user_timezone || "UTC";
+
+  // Get "now" in user's timezone
+  const now = new Date();
+  const localFormatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    hour: "numeric",
+    minute: "numeric",
+    hour12: false,
+    weekday: "long",
+    day: "numeric",
+  });
+
+  const parts = localFormatter.formatToParts(now);
+  const partsObj = {};
+  for (const p of parts) partsObj[p.type] = p.value;
+
+  const localHour = parseInt(partsObj.hour, 10);
+  const dayOfMonth = parseInt(partsObj.day, 10);
+  const weekdayName = partsObj.weekday;
+  const weekdayMap = {
+    Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3,
+    Thursday: 4, Friday: 5, Saturday: 6,
+  };
+  const day = weekdayMap[weekdayName];
+
+  // User-configured hours (interpreted in user's TZ)
   const morningHour = settings.digest_morning_hour ?? 8;
   const eveningHour = settings.digest_evening_hour ?? 20;
   const weeklyDay = settings.digest_weekly_day ?? 0;
@@ -65,50 +89,80 @@ export async function runDigestScheduler() {
 
   const results = [];
 
-  // Morning briefing (daily digest at morningHour)
-  if (hour === morningHour) {
+  // Helper: get "today's date" in user's timezone
+  const localDateFmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const todayLocal = localDateFmt.format(now); // YYYY-MM-DD
+
+  console.log(
+    `[digest-scheduler] TZ=${timezone} localHour=${localHour} day=${day} dateOfMonth=${dayOfMonth}`
+  );
+
+  // Morning briefing
+  if (localHour === morningHour) {
     try {
-      const today = now.toISOString().slice(0, 10);
       const existing = await pool.query(
         `SELECT id FROM pulse_digests
          WHERE digest_type = 'daily' AND period_start = $1`,
-        [today]
+        [todayLocal]
       );
       if (existing.rows.length === 0) {
         const { generateDigest } = await import("./digestGenerator.js");
-        const digest = await generateDigest(today, true);
+        const digest = await generateDigest(todayLocal, true);
         results.push({ type: "morning", generated: true, digest });
       } else {
-        // Already exists — still trigger notification if not sent today
-        results.push({ type: "morning", generated: false, digest: existing.rows[0] });
+        // Check if notification already sent
+        const notif = await pool.query(
+          `SELECT id FROM pulse_notification_log
+           WHERE trigger_type = 'morning_digest' 
+             AND created_at::date = $1::date
+           LIMIT 1`,
+          [todayLocal]
+        );
+        if (notif.rows.length === 0) {
+          results.push({ type: "morning", generated: false, digest: existing.rows[0] });
+        }
       }
     } catch (err) {
       console.error("Morning digest failed:", err.message);
     }
   }
 
-  // Evening wrap-up (every day at eveningHour)
-  if (hour === eveningHour) {
+  // Evening wrap-up
+  if (localHour === eveningHour) {
     try {
-      const today = now.toISOString().slice(0, 10);
-      // Check if today's evening digest already exists
       const existing = await pool.query(
         `SELECT id FROM pulse_digests
          WHERE digest_type = 'evening' AND period_start = $1`,
-        [today]
+        [todayLocal]
       );
       if (existing.rows.length === 0) {
-        const digest = await generateEveningWrapUp();
+        const digest = await generateEveningWrapUp(todayLocal);
         await saveDigest(digest);
         results.push({ type: "evening", generated: true });
+      } else {
+        const notif = await pool.query(
+          `SELECT id FROM pulse_notification_log
+           WHERE trigger_type = 'evening_digest'
+             AND created_at::date = $1::date
+           LIMIT 1`,
+          [todayLocal]
+        );
+        if (notif.rows.length === 0) {
+          results.push({ type: "evening", generated: false, digest: existing.rows[0] });
+        }
       }
     } catch (err) {
       console.error("Evening digest failed:", err.message);
     }
   }
 
-  // Weekly digest (weeklyDay at weeklyHour)
-  if (day === weeklyDay && hour === weeklyHour) {
+  // Weekly digest
+  if (day === weeklyDay && localHour === weeklyHour) {
     try {
       const digest = await generateWeeklyDigest();
       const existing = await pool.query(
@@ -125,8 +179,8 @@ export async function runDigestScheduler() {
     }
   }
 
-  // Monthly digest (monthlyDay at monthlyHour)
-  if (dateOfMonth === monthlyDay && hour === monthlyHour) {
+  // Monthly digest
+  if (dayOfMonth === monthlyDay && localHour === monthlyHour) {
     try {
       const digest = await generateMonthlyDigest();
       const existing = await pool.query(
