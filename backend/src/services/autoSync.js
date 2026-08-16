@@ -194,6 +194,34 @@ export async function runAutoSync({ maxPerAccount = 15 } = {}) {
       console.error("❌ Digest scheduler failed:", err.message);
     }
 
+    // Monthly cleanup (runs once per day, checks if it's the 1st)
+    try {
+      const now = new Date();
+      if (now.getDate() === 1 && now.getHours() === 3) {
+        const retentionResult = await pool.query(
+          `SELECT value FROM pulse_settings WHERE key = 'data_retention_months'`
+        );
+        const months = parseInt(retentionResult.rows[0]?.value || 0, 10);
+        if (months > 0) {
+          const cutoff = new Date();
+          cutoff.setMonth(cutoff.getMonth() - months);
+          const deleted = await pool.query(
+            `DELETE FROM pulse_emails
+             WHERE received_at < $1
+               AND is_archived = FALSE
+               AND is_starred = FALSE
+             RETURNING id`,
+            [cutoff]
+          );
+          if (deleted.rows.length > 0) {
+            console.log(`🗑️  Auto-cleanup: deleted ${deleted.rows.length} old emails`);
+          }
+        }
+      }
+    } catch (err) {
+      console.error("❌ Auto-cleanup failed:", err.message);
+    }
+
     state.totalNewEmails += result.totalNewEmails;
     state.totalRuns++;
 
