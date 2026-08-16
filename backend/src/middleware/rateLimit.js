@@ -39,24 +39,21 @@ export const authLimiter = createLimiter({
   name: "auth",
 });
 
-// Loose — read endpoints
 export const readLimiter = createLimiter({
-  windowMs: 1 * 60 * 1000, // 1 min
-  max: 120,
+  windowMs: 1 * 60 * 1000,
+  max: 300,
   name: "read",
 });
 
-// Moderate — write endpoints
 export const writeLimiter = createLimiter({
   windowMs: 1 * 60 * 1000,
-  max: 60,
+  max: 120,
   name: "write",
 });
 
-// Strict — AI-triggering endpoints (protects your Groq quota)
 export const aiLimiter = createLimiter({
   windowMs: 1 * 60 * 1000,
-  max: 20,
+  max: 40,
   name: "ai",
 });
 

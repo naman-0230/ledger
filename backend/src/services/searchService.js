@@ -87,7 +87,7 @@ No markdown. JSON only.`,
   ];
 
   const intentResult = await withTracking("search_intent", "pulse", () =>
-    rawChat(intentPrompt, { temperature: 0.1, maxTokens: 200, json: true })
+    rawChat(intentPrompt, { temperature: 0.1, maxTokens: 400, json: true })
   );
 
   let intent;
@@ -100,10 +100,18 @@ No markdown. JSON only.`,
   // Step 2: search
   const searchTerms = intent.search_terms || userQuestion;
   const daysBack = Math.min(Math.max(intent.days_back || 7, 1), 90);
+  const isDateOnly = !searchTerms.trim() || searchTerms.trim().length < 3;
 
   const conditions = [`e.received_at > NOW() - INTERVAL '${daysBack} days'`];
-  const values = [searchTerms];
-  let idx = 2;
+  const values = [];
+  let idx = 1;
+
+  // For broad date-range queries ("what happened this week?"), skip keyword filter
+  if (!isDateOnly) {
+    conditions.push(`e.search_vector @@ plainto_tsquery('english', $${idx})`);
+    values.push(searchTerms);
+    idx++;
+  }
 
   if (intent.priority_filter) {
     conditions.push(`e.ai_priority = $${idx++}`);
@@ -116,19 +124,22 @@ No markdown. JSON only.`,
 
   values.push(maxContextEmails);
 
-  const searchResult = await pool.query(
-    `SELECT
-       e.id, e.pulse_thread_id, e.subject, e.from_email, e.from_name,
-       e.ai_summary, e.ai_priority, e.ai_category, e.received_at,
-       ts_rank(e.search_vector, plainto_tsquery('english', $1)) as rank
-     FROM pulse_emails e
-     WHERE e.search_vector @@ plainto_tsquery('english', $1)
-       AND e.is_archived = FALSE
-       AND ${conditions.join(" AND ")}
-     ORDER BY rank DESC, e.received_at DESC
-     LIMIT $${idx}`,
-    values
-  );
+     const rankExpr = isDateOnly
+      ? "1 as rank"
+      : `ts_rank(e.search_vector, plainto_tsquery('english', $1)) as rank`;
+
+    const searchResult = await pool.query(
+      `SELECT
+         e.id, e.pulse_thread_id, e.subject, e.from_email, e.from_name,
+         e.ai_summary, e.ai_priority, e.ai_category, e.received_at,
+         ${rankExpr}
+       FROM pulse_emails e
+       WHERE e.is_archived = FALSE
+         AND ${conditions.join(" AND ")}
+       ORDER BY ${isDateOnly ? "" : "rank DESC,"} e.received_at DESC
+       LIMIT $${idx}`,
+      values
+    );
 
   const emails = searchResult.rows;
 
