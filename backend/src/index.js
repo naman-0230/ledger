@@ -43,6 +43,8 @@ import pulseNudgesDismissRouter from "./routes/pulse-nudges-dismiss.js";
 import pulseAttachmentsRouter from "./routes/pulse-attachments.js";
 import pulsePushSubsRouter from "./routes/pulse-push-subs.js";
 import pulsePubsubRouter from "./routes/pulse-pubsub.js";
+import pulseSecurityViewRouter from "./routes/pulse-security-view.js";
+
 import helmet from "helmet";
 import {
   readLimiter,
@@ -203,6 +205,8 @@ app.use("/pulse/usage", readLimiter, pulseUsageRouter);
 app.use("/pulse/push", writeLimiter, pulsePushSubsRouter);
 app.use("/pulse/pubsub", webhookLimiter, pulsePubsubRouter);
 app.use("/pulse/attachments", readLimiter, pulseAttachmentsRouter);
+
+app.use("/pulse/security", readLimiter, pulseSecurityViewRouter);
 
 app.use("/pulse/security", writeLimiter, pulseSecurityMigrateRouter);
 
