@@ -46,7 +46,7 @@ router.get("/status", async (req, res) => {
 // One-time setup: create master password and TOTP
 router.post("/setup", async (req, res) => {
   try {
-    const { password } = req.body;
+    const { password, setupToken } = req.body;
 
     if (!password || password.length < 8) {
       return res
@@ -54,10 +54,30 @@ router.post("/setup", async (req, res) => {
         .json({ error: "Password must be at least 8 characters" });
     }
 
-    // Check if already set up
+    // If auth is already set up, block completely
     const existing = await pool.query(`SELECT id FROM auth_user LIMIT 1`);
     if (existing.rows.length > 0) {
+      const { logSecurityEvent } = await import("../services/securityLog.js");
+      await logSecurityEvent({
+        eventType: "setup_attempt_when_exists",
+        severity: "critical",
+        req,
+        details: {},
+      });
       return res.status(400).json({ error: "Already set up. Use login." });
+    }
+
+    // Even for first-time setup, require SETUP_TOKEN env var if defined
+    const expectedSetupToken = process.env.SETUP_TOKEN;
+    if (expectedSetupToken && setupToken !== expectedSetupToken) {
+      const { logSecurityEvent } = await import("../services/securityLog.js");
+      await logSecurityEvent({
+        eventType: "setup_wrong_token",
+        severity: "critical",
+        req,
+        details: {},
+      });
+      return res.status(403).json({ error: "Setup token required" });
     }
 
     // Hash password
