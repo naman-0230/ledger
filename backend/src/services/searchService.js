@@ -69,15 +69,25 @@ export async function askQuestion(userQuestion, { maxContextEmails = 10 } = {}) 
   const intentPrompt = [
     {
       role: "system",
-      content: `You extract search parameters from natural language email questions.
+      content: `You extract search parameters from natural language questions about a user's email inbox.
 Return valid JSON only:
 {
-  "search_terms": "space-separated keywords for full-text search",
+  "search_terms": "keywords to search in email subject/body/sender. Leave EMPTY STRING if question is about time period or general overview.",
+  "sender_filter": "exact email or name to filter by, or null",
   "days_back": integer (default 7, max 90),
   "priority_filter": "urgent"|"high"|"normal"|"low"|"promotional"|null,
   "category_filter": "work"|"personal"|"finance"|"travel"|"promotional"|"social"|"newsletter"|"security"|"other"|null,
   "intent_summary": "one line: what user wants to know"
 }
+
+IMPORTANT RULES:
+- "What did I miss yesterday/this week?" → search_terms: "", days_back: 1 or 7
+- "What did Amazon send?" → search_terms: "Amazon", sender_filter: "amazon"
+- "Any bills due?" → search_terms: "bill invoice payment due", category_filter: "finance"
+- "Emails from Rahul" → search_terms: "", sender_filter: "Rahul"
+- General overview questions → search_terms: "", appropriate days_back
+- Specific topic questions → include topic keywords in search_terms
+
 No markdown. JSON only.`,
     },
     {
@@ -98,18 +108,27 @@ No markdown. JSON only.`,
   }
 
   // Step 2: search
-  const searchTerms = intent.search_terms || userQuestion;
+  const searchTerms = (intent.search_terms || "").trim();
+  const senderFilter = (intent.sender_filter || "").trim();
   const daysBack = Math.min(Math.max(intent.days_back || 7, 1), 90);
-  const isDateOnly = !searchTerms.trim() || searchTerms.trim().length < 3;
+  const hasKeywords = searchTerms.length >= 3;
+  const hasSender = senderFilter.length >= 2;
 
   const conditions = [`e.received_at > NOW() - INTERVAL '${daysBack} days'`];
   const values = [];
   let idx = 1;
 
-  // For broad date-range queries ("what happened this week?"), skip keyword filter
-  if (!isDateOnly) {
+  if (hasKeywords) {
     conditions.push(`e.search_vector @@ plainto_tsquery('english', $${idx})`);
     values.push(searchTerms);
+    idx++;
+  }
+
+  if (hasSender) {
+    conditions.push(
+      `(LOWER(e.from_email) LIKE $${idx} OR LOWER(e.from_name) LIKE $${idx})`
+    );
+    values.push(`%${senderFilter.toLowerCase()}%`);
     idx++;
   }
 
@@ -124,9 +143,9 @@ No markdown. JSON only.`,
 
   values.push(maxContextEmails);
 
-     const rankExpr = isDateOnly
-      ? "1 as rank"
-      : `ts_rank(e.search_vector, plainto_tsquery('english', $1)) as rank`;
+    const rankExpr = hasKeywords
+      ? `ts_rank(e.search_vector, plainto_tsquery('english', $1)) as rank`
+      : "1 as rank";
 
     const searchResult = await pool.query(
       `SELECT
@@ -136,7 +155,7 @@ No markdown. JSON only.`,
        FROM pulse_emails e
        WHERE e.is_archived = FALSE
          AND ${conditions.join(" AND ")}
-       ORDER BY ${isDateOnly ? "" : "rank DESC,"} e.received_at DESC
+       ORDER BY ${hasKeywords ? "rank DESC," : ""} e.received_at DESC
        LIMIT $${idx}`,
       values
     );
