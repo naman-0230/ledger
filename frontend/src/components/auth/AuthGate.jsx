@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { checkAuthStatus, getToken } from "../../lib/auth";
+import { checkAuthStatus } from "../../lib/auth";
+import { getToken } from "../../lib/authApi";
 import Login from "../../pages/Login";
 import Setup from "../../pages/Setup";
 
