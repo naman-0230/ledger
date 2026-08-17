@@ -133,6 +133,11 @@ export default function MonthView({ anchorDate, items, mediaReleases = [], onSel
                     prefix = "";
                     title = release.title;
                   }
+                   else if (release.source === "vault") {
+                    className = "cal-month-event cal-month-vault";
+                    prefix = "";
+                    title = release.title;
+                  }
                   return (
                     <div key={release.id} className={className} title={release.subtitle}>
                       {prefix}{title}

@@ -1,4 +1,4 @@
-import { CheckCircle2, Film, GraduationCap, Heart, ShoppingBag, Plane , Sparkles, Users, TrendingUp, X } from "lucide-react";
+import { CheckCircle2, Film, GraduationCap, Heart, KeyRound, Plane, ShoppingBag, Sparkles, TrendingUp, Users, X } from "lucide-react";
 import { useState } from "react";
 import { computeWeeklyDigest } from "../../lib/digest";
 import { MOOD_OPTIONS } from "../../lib/constants";
@@ -27,7 +27,9 @@ export default function WeeklyDigestTile({ items, checkins }) {
     digest.wishlistAdded > 0 ||
     digest.wishlistReceived > 0 ||
     digest.tripsPlanned > 0 ||
-    digest.tripsFinished > 0;
+    digest.tripsFinished > 0 ||
+    digest.vaultExpiringInWindow > 0 ||
+    digest.vaultAdded > 0;
   if (!isMeaningful) return null;
 
   function dismiss() {
@@ -163,7 +165,7 @@ export default function WeeklyDigestTile({ items, checkins }) {
           <div className="digest-line">
             <span className="digest-icon">🌱</span>
             <p>
-              Your most consistent habit was <b>{digest.topHabit.title}</b> — you checked in{" "}
+              Your most consistent habit was <b>{digest.topHabit.title}</b> —{" "}
               {digest.topHabit.count} time{digest.topHabit.count === 1 ? "" : "s"}.
             </p>
           </div>
@@ -257,6 +259,27 @@ export default function WeeklyDigestTile({ items, checkins }) {
             <p>
               Started planning <b>{digest.tripsPlanned}</b> new trip
               {digest.tripsPlanned === 1 ? "" : "s"}.
+            </p>
+          </div>
+        )}
+
+        {digest.vaultExpiringSoon > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">🔐</span>
+            <p>
+              <b>{digest.vaultExpiringSoon}</b> vault item
+              {digest.vaultExpiringSoon === 1 ? "" : "s"} expiring within 60 days.
+            </p>
+          </div>
+        )}
+
+        {digest.vaultCurrentlyExpired > 0 && (
+          <div className="digest-line">
+            <span className="digest-icon">⚠️</span>
+            <p>
+              <b>{digest.vaultCurrentlyExpired}</b> vault item
+              {digest.vaultCurrentlyExpired === 1 ? " has" : "s have"} expired
+              — check your documents.
             </p>
           </div>
         )}

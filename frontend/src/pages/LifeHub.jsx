@@ -40,6 +40,7 @@ import GenericView from "../components/views/GenericView";
 import ArchiveView from "../components/views/ArchiveView";
 import MediaView from "../components/views/MediaView";
 import PeopleView from "../components/views/PeopleView";
+import VaultView from "../components/views/VaultView";
 
 // Modals
 import TaskModal from "../components/modals/TaskModal";
@@ -71,6 +72,10 @@ import WishModal from "../components/modals/WishModal";
 import PackingModal from "../components/modals/PackingModal";
 import DocumentModal from "../components/modals/DocumentModal";
 import ItineraryModal from "../components/modals/ItineraryModal";
+import VaultDocumentModal from "../components/modals/VaultDocumentModal";
+import WarrantyModal from "../components/modals/WarrantyModal";
+import InsuranceModal from "../components/modals/InsuranceModal";
+import ExternalVaultModal from "../components/modals/ExternalVaultModal";
 
 // Shared
 import BulkBar from "../components/shared/BulkBar";
@@ -1116,6 +1121,18 @@ export default function LifeHub() {
                                             onArchive={archiveItem}
                                         />
                                     )}
+
+                                                                        {/* Vault view */}
+                                    {view === "vault" && (
+                                        <VaultView
+                                            items={viewItems}
+                                            onAdd={(type) => openAdd("vault", type)}
+                                            onEdit={openEdit}
+                                            onPatch={patchItem}
+                                            onArchive={archiveItem}
+                                        />
+                                    )}
+
                                     {/* Media view */}
                                     {view === "media" && (
                                         <MediaView
@@ -1139,7 +1156,8 @@ export default function LifeHub() {
                                         view !== "news" &&
                                         view !== "archive" &&
                                         view !== "media" &&
-                                        view !== "people" && (
+                                        view !== "people" &&
+                                        view !== "vault" && (
                                             <GenericView
                                                 section={view}
                                                 items={viewItems}
@@ -1277,6 +1295,10 @@ function modalKeyFor(section, type) {
         "music:playing": "musicPlaying",
         "hobbies:hobby": "hobby",
         "people:person": "person",
+        "vault:document": "vaultDocument",
+        "vault:warranty": "warranty",
+        "vault:insurance": "insurance",
+        "vault:external": "externalVault",
         "media:movie": "media",
         "media:series": "media",
         "media:anime": "media",
@@ -1404,6 +1426,14 @@ function renderModal(modal, onClose, onSaved, allItems) {
             return <HobbyModal {...commonProps} />;
         case "person":
             return <PersonModal {...commonProps} />;
+        case "vaultDocument":
+            return <VaultDocumentModal {...commonProps} />;
+        case "warranty":
+            return <WarrantyModal {...commonProps} />;
+        case "insurance":
+            return <InsuranceModal {...commonProps} />;
+        case "externalVault":
+            return <ExternalVaultModal {...commonProps} />;
 
         case "flashcard":
             return <FlashcardModal {...commonProps} />;

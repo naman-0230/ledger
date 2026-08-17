@@ -36,6 +36,10 @@ import WishDetailBody from "./bodies/WishDetailBody";
 import PackingDetailBody from "./bodies/PackingDetailBody";
 import DocumentDetailBody from "./bodies/DocumentDetailBody";
 import ItineraryDetailBody from "./bodies/ItineraryDetailBody";
+import VaultDocumentDetailBody from "./bodies/VaultDocumentDetailBody";
+import WarrantyDetailBody from "./bodies/WarrantyDetailBody";
+import InsuranceDetailBody from "./bodies/InsuranceDetailBody";
+import ExternalVaultDetailBody from "./bodies/ExternalVaultDetailBody";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -246,10 +250,22 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
             <DocumentDetailBody item={item} />
           )}
           {item.type === "itinerary" && <ItineraryDetailBody item={item} />}
+                    {item.type === "document" && item.section === "vault" && (
+            <VaultDocumentDetailBody item={item} />
+          )}
+          {item.type === "warranty" && item.section === "vault" && (
+            <WarrantyDetailBody item={item} />
+          )}
+          {item.type === "insurance" && item.section === "vault" && (
+            <InsuranceDetailBody item={item} />
+          )}
+          {item.type === "external" && item.section === "vault" && (
+            <ExternalVaultDetailBody item={item} />
+          )}
           {item.type === "hobby" && <HobbyDetailBody item={item} />}
           {item.section === "wishlist" && <WishDetailBody item={item} />}
           {item.section === "media" && <MediaDetailBody item={item} />}
-          {![
+                    {![
             "cooking",
             "trip",
             "person",
@@ -264,6 +280,10 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
             "itinerary",
           ].includes(item.type) &&
             !(item.type === "document" && item.section === "travel") &&
+            !(item.type === "document" && item.section === "vault") &&
+            !(item.type === "warranty" && item.section === "vault") &&
+            !(item.type === "insurance" && item.section === "vault") &&
+            !(item.type === "external" && item.section === "vault") &&
             item.section !== "media" &&
             item.section !== "wishlist" && (
               <GenericDetailBody item={item} />

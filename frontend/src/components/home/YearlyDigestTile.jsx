@@ -1,4 +1,4 @@
-import { CheckCircle2, DollarSign, Film, GraduationCap, Heart, Plane, ShoppingBag, Sparkles, TrendingUp, Users, X } from "lucide-react";
+import { CheckCircle2, DollarSign, Film, GraduationCap, Heart, KeyRound, Plane, ShoppingBag, Sparkles, TrendingUp, Users, X } from "lucide-react";
 import { useState } from "react";
 import { computeYearlyDigest } from "../../lib/digest";
 import { formatMoney, lsGet, lsSet } from "../../lib/utils";
@@ -109,6 +109,16 @@ export default function YearlyDigestTile({ items, checkins }) {
             </div>
           </div>
         )}
+
+        {digest.vaultTotal > 0 && (
+          <div className="digest-stat">
+            <KeyRound size={15} />
+            <div>
+              <b>{digest.vaultTotal}</b>
+              <small>vault items tracked</small>
+            </div>
+          </div>
+        )}
         {digest.mediaFinished > 0 && (
           <div className="digest-stat">
             <Film size={15} />
@@ -172,7 +182,8 @@ export default function YearlyDigestTile({ items, checkins }) {
         digest.hobbySessions > 0 ||
         digest.peopleInteractions > 0 ||
         digest.wishlistReceived > 0 ||
-        digest.tripsFinished > 0) && (
+        digest.tripsFinished > 0 ||
+        digest.vaultExpiringSoon > 0) && (
         <div className="digest-body">
           {digest.topHabits.length > 0 && (
             <div className="digest-line">
@@ -255,6 +266,17 @@ export default function YearlyDigestTile({ items, checkins }) {
                   </>
                 )}
                 .
+              </p>
+            </div>
+          )}
+
+          {digest.vaultExpiringSoon > 0 && (
+            <div className="digest-line">
+              <span className="digest-icon">🔐</span>
+              <p>
+                <b>{digest.vaultExpiringSoon}</b> document
+                {digest.vaultExpiringSoon === 1 ? "" : "s"} or policies expiring
+                soon — review your vault.
               </p>
             </div>
           )}

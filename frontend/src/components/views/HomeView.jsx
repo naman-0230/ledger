@@ -34,6 +34,7 @@ import UpcomingBirthdaysTile from "../home/UpcomingBirthdaysTile";
 import ReachOutTile from "../home/ReachOutTile";
 import WishlistNudgesTile from "../home/WishlistNudgesTile";
 import UpcomingTripTile from "../home/UpcomingTripTile";
+import VaultExpirationTile from "../home/VaultExpirationTile";
 
 import {
   personal,
@@ -410,6 +411,11 @@ export default function HomeView({
           onRefresh={() => window.location.reload()}
         />
         <WishlistNudgesTile items={items} onView={onView} />
+      </div>
+
+      {/* Vault expiration nudges */}
+      <div className="home-strips-full">
+        <VaultExpirationTile items={items} onView={onView} />
       </div>
 
       {/* Context row 1 — Currently consuming + Currently learning */}

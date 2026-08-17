@@ -341,6 +341,38 @@ export function getGrowCalendarEvents(items, options = {}) {
       }
     }
 
+        // ─── VAULT SECTION ─────────────
+    if (item.section === "vault" && item.type !== "external") {
+      const todayMs = new Date(`${todayIso}T00:00:00`).valueOf();
+      const d = item.details ?? {};
+
+      // Document expiration dates
+      const expDate = d.expirationDate ?? d.warrantyEndDate ?? d.renewalDate;
+      if (expDate) {
+        const expMs = new Date(`${expDate}T00:00:00`).valueOf();
+        if (expMs >= todayMs && expMs <= horizonMs) {
+          const iconMap = {
+            document: "📄",
+            warranty: "📦",
+            insurance: "🛡️",
+          };
+          const icon = iconMap[item.type] ?? "🔐";
+          const typeLabel = item.type === "insurance" ? "renews" : "expires";
+
+          results.push({
+            id: `vault-exp-${item.id}`,
+            itemId: item.id,
+            title: `${icon} ${item.title} ${typeLabel}`,
+            type: "vault-expiration",
+            subtitle: d.issuedBy ?? d.insurer ?? d.brand ?? item.type,
+            date: expDate,
+            source: "vault",
+            url: null,
+          });
+        }
+      }
+    }
+
     // ─── PEOPLE SECTION ─────────────
     if (item.section === "people" && item.type === "person") {
       const d = item.details ?? {};

@@ -322,6 +322,24 @@ function MediaReleasePill({ release, onGrowClick }) {
       </button>
     );
   }
+
+    if (release.source === "vault") {
+    const titleClean = release.title.replace(/^[📄📦🛡️🔐]\s*/, "");
+    return (
+      <button
+        className="cal-vault-pill"
+        onClick={(e) => {
+          e.stopPropagation();
+          if (release.itemId) navigate(`/item/${release.itemId}`);
+        }}
+        title={release.subtitle}
+      >
+        <span className="cal-vault-icon">🔐</span>
+        <span className="cal-vault-title">{titleClean}</span>
+      </button>
+    );
+  }
+  
   // Default: media release pill
   const isEpisode = release.type === "next-episode";
   return (

@@ -334,6 +334,24 @@ export default function WeekView({ weekStart, items, mediaReleases = [], onSched
                           </div>
                         );
                       }
+
+                        if (release.source === "vault") {
+                        const titleClean = release.title.replace(/^[📄📦🛡️🔐]\s*/, "");
+                        return (
+                          <div
+                            key={release.id}
+                            className="cal-allday-pill cal-vault-inline"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (release.itemId) navigate(`/item/${release.itemId}`);
+                            }}
+                            title={release.subtitle}
+                          >
+                            <span className="cal-media-release-icon">🔐</span>
+                            {titleClean}
+                          </div>
+                        );
+                      }
                       // Media release (default)
                       return (
                         <div

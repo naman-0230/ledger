@@ -316,6 +316,51 @@ function computeTravelStats(items, inWindow, startDay, endDay) {
     travelAllTimeCountries: allCountries.size,
   };
 }
+
+// ─── Vault stats helper (Vault Round 3) ─────────────
+
+function computeVaultStats(items, inWindow, startDay, endDay) {
+  const vaultItems = items.filter(
+    (i) => i.section === "vault" && !i.isArchived && i.type !== "external",
+  );
+
+  // Items added in window
+  const added = vaultItems.filter((i) => inWindow(i.createdAt)).length;
+
+  // Items expiring in window (expiration date falls within the window)
+  const expiringInWindow = vaultItems.filter((i) => {
+    const d = i.details ?? {};
+    const expDate = d.expirationDate ?? d.warrantyEndDate ?? d.renewalDate;
+    return expDate && expDate >= startDay && expDate < endDay;
+  }).length;
+
+  // Currently expired (snapshot)
+  const currentlyExpired = vaultItems.filter((i) => {
+    const d = i.details ?? {};
+    const expDate = d.expirationDate ?? d.warrantyEndDate ?? d.renewalDate;
+    if (!expDate) return false;
+    return new Date(`${expDate}T00:00:00`) < new Date();
+  }).length;
+
+  // Currently expiring soon (≤60 days)
+  const expiringSoon = vaultItems.filter((i) => {
+    const d = i.details ?? {};
+    const expDate = d.expirationDate ?? d.warrantyEndDate ?? d.renewalDate;
+    if (!expDate) return false;
+    const now = new Date();
+    const exp = new Date(`${expDate}T00:00:00`);
+    const diffDays = Math.round((exp.valueOf() - now.valueOf()) / 86_400_000);
+    return diffDays >= 0 && diffDays <= 60;
+  }).length;
+
+  return {
+    vaultAdded: added,
+    vaultExpiringInWindow: expiringInWindow,
+    vaultCurrentlyExpired: currentlyExpired,
+    vaultExpiringSoon: expiringSoon,
+    vaultTotal: vaultItems.length,
+  };
+}
 // Compute the Monday-Sunday week window for the given date (default: today)
 function weekWindow(fromDate = new Date()) {
   const d = new Date(fromDate);
@@ -448,6 +493,7 @@ export function computeWeeklyDigest(items, checkins, fromDate = new Date()) {
     const peopleStats = computePeopleStats(items, inWindow, startDay, endDay);
   const wishlistStats = computeWishlistStats(items, inWindow, startDay, endDay);
   const travelStats = computeTravelStats(items, inWindow, startDay, endDay);
+    const vaultStats = computeVaultStats(items, inWindow, startDay, endDay);
   return {
     weekOf,
     weekOfLabel,
@@ -468,6 +514,7 @@ export function computeWeeklyDigest(items, checkins, fromDate = new Date()) {
      ...peopleStats,
       ...wishlistStats,
        ...travelStats,
+        ...vaultStats,
   };
 }
 
@@ -569,6 +616,7 @@ export function computeMonthlyDigest(items, checkins, fromDate = new Date()) {
         const peopleStats = computePeopleStats(items, inWindow, startDay, endDay);
           const wishlistStats = computeWishlistStats(items, inWindow, startDay, endDay);
           const travelStats = computeTravelStats(items, inWindow, startDay, endDay);
+            const vaultStats = computeVaultStats(items, inWindow, startDay, endDay);
   return {
     monthOf,
     monthLabel,
@@ -589,6 +637,7 @@ export function computeMonthlyDigest(items, checkins, fromDate = new Date()) {
     ...peopleStats,
      ...wishlistStats,
      ...travelStats,
+      ...vaultStats,
   };
 }
 
@@ -653,6 +702,7 @@ export function computeYearlyDigest(items, checkins, fromDate = new Date()) {
         const peopleStats = computePeopleStats(items, inWindow, startDay, endDay);
   const wishlistStats = computeWishlistStats(items, inWindow, startDay, endDay);
   const travelStats = computeTravelStats(items, inWindow, startDay, endDay);
+    const vaultStats = computeVaultStats(items, inWindow, startDay, endDay);
   return {
     year,
     tasksCompleted,
@@ -669,5 +719,6 @@ export function computeYearlyDigest(items, checkins, fromDate = new Date()) {
     ...peopleStats,
      ...wishlistStats,
       ...travelStats,
+      ...vaultStats,
   };
 }

@@ -202,6 +202,8 @@ router.get("/", async (req, res) => {
         }
       }
 
+
+
       // ─── Upcoming trips ≤7 days ───
       if (item.section === "travel" && item.type === "trip") {
         const startDate = item.details?.startDate ?? item.due_date;
@@ -242,6 +244,66 @@ router.get("/", async (req, res) => {
               itemId: item.id,
               urgency: "soon",
               daysUntil: daysSinceEnd,
+            });
+          }
+        }
+      }
+
+            // ─── Vault document/warranty/insurance expirations ───
+      if (item.section === "vault" && item.type !== "external") {
+        const d = item.details ?? {};
+        const expDate = d.expirationDate ?? d.warrantyEndDate ?? d.renewalDate;
+        if (expDate) {
+          const days = dateDistance(expDate);
+          const reminderDays = Number(d.renewalReminderDays ?? 60);
+
+          // Trigger if within reminder window
+          if (days !== null && days >= 0 && days <= reminderDays) {
+            const typeLabel = {
+              document: "Document",
+              warranty: "Warranty",
+              insurance: "Insurance",
+            }[item.type] ?? "Vault item";
+
+            const typeEmoji = {
+              document: "📄",
+              warranty: "📦",
+              insurance: "🛡️",
+            }[item.type] ?? "🔐";
+
+            notifications.push({
+              id: `vault-exp-${item.id}`,
+              kind: "reminder",
+              title: `${typeEmoji} ${item.title}`,
+              subtitle:
+                days === 0
+                  ? `${typeLabel} expires today!`
+                  : days === 1
+                    ? `${typeLabel} expires tomorrow`
+                    : days <= 7
+                      ? `${typeLabel} expires in ${days} days`
+                      : `${typeLabel} expires in ${days} days`,
+              itemId: item.id,
+              urgency:
+                days <= 7
+                  ? "urgent"
+                  : days <= 30
+                    ? "soon"
+                    : "info",
+              daysUntil: days,
+            });
+          }
+
+          // Also catch recently expired (within 30 days grace)
+          if (days !== null && days < 0 && days >= -30) {
+            notifications.push({
+              id: `vault-exp-${item.id}`,
+              kind: "reminder",
+              title: `⚠️ ${item.title} EXPIRED`,
+              subtitle: `Expired ${Math.abs(days)} days ago — renew or archive`,
+              itemId: item.id,
+              urgency: "urgent",
+              daysUntil: days,
             });
           }
         }

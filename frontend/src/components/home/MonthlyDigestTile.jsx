@@ -1,4 +1,4 @@
-import { CheckCircle2, DollarSign, Film, GraduationCap, Plane , Users, Heart, Sparkles, ShoppingBag , TrendingUp, X } from "lucide-react";
+import { CheckCircle2, DollarSign, Film, GraduationCap, Heart, KeyRound, Plane, ShoppingBag, Sparkles, TrendingUp, Users, X } from "lucide-react";
 import { useState } from "react";
 import { computeMonthlyDigest } from "../../lib/digest";
 import { formatMoney, lsGet, lsSet } from "../../lib/utils";
@@ -37,7 +37,9 @@ export default function MonthlyDigestTile({ items, checkins }) {
     digest.wishlistAdded > 0 ||
     digest.wishlistReceived > 0 ||
     digest.tripsFinished > 0 ||
-    digest.tripsPlanned > 0;
+    digest.tripsPlanned > 0 ||
+    digest.vaultExpiringInWindow > 0 ||
+    digest.vaultAdded > 0;
 
   if (!isMeaningful) return null;
 
@@ -248,6 +250,27 @@ export default function MonthlyDigestTile({ items, checkins }) {
             <p>
               Started planning <b>{digest.tripsPlanned}</b> new trip
               {digest.tripsPlanned === 1 ? "" : "s"} this month.
+            </p>
+          </div>
+        )}
+
+        {(digest.vaultExpiringSoon > 0 || digest.vaultCurrentlyExpired > 0) && (
+          <div className="digest-line">
+            <span className="digest-icon">🔐</span>
+            <p>
+              Vault status:{" "}
+              {digest.vaultExpiringSoon > 0 && (
+                <>
+                  <b>{digest.vaultExpiringSoon}</b> expiring soon
+                </>
+              )}
+              {digest.vaultExpiringSoon > 0 && digest.vaultCurrentlyExpired > 0 && " · "}
+              {digest.vaultCurrentlyExpired > 0 && (
+                <>
+                  <b>{digest.vaultCurrentlyExpired}</b> expired
+                </>
+              )}
+              .
             </p>
           </div>
         )}

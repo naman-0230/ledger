@@ -104,6 +104,15 @@ export default function CalendarShell() {
         console.warn("Could not load travel items for calendar.");
       }
 
+      let vaultItems = [];
+      try {
+        const vaultRes = await fetch(`${API_URL}/items?section=vault`, { cache: "no-store" });
+        const vaultData = await vaultRes.json();
+        vaultItems = (vaultData.items ?? []).filter((i) => !i.isArchived);
+      } catch {
+        console.warn("Could not load vault items for calendar.");
+      }
+
      setItems([
         ...(planData.items ?? []),
         ...financeItems,
@@ -113,6 +122,7 @@ export default function CalendarShell() {
         ...peopleItems,
         ...wishlistItems,
         ...travelItems,
+        ...vaultItems,
       ]);
     } catch {
       setToast("Could not load calendar items.");
@@ -166,7 +176,8 @@ const learningAndPeopleItems = useMemo(
             i.section === "hobbies" ||
             i.section === "people" ||
             i.section === "wishlist" ||
-            i.section === "travel"),
+            i.section === "travel" ||
+            i.section === "vault"),
       ),
     [items],
   );

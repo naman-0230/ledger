@@ -179,7 +179,7 @@ export const typeOptions = {
   travel: ["trip", "itinerary", "packing", "document"],
   news: ["headline"],
   people: ["person"],
-  vault: ["document", "warranty", "insurance"],
+  vault: ["document", "warranty", "insurance", "external"],
   homecare: ["chore", "repair", "service"],
   vehicle: ["service", "insurance", "mileage"],
   reflection: ["weekly review"],
@@ -218,6 +218,10 @@ export function modalKey(section, type) {
     "music:playing": "musicPlaying",
     "hobbies:hobby": "hobby",
     "people:person": "person",
+    "vault:document": "vaultDocument",
+    "vault:warranty": "warranty",
+    "vault:insurance": "insurance",
+    "vault:external": "externalVault",
   };
   return map[key] ?? "generic";
 }
