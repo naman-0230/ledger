@@ -35,6 +35,7 @@ import SectionIntro from "../shared/SectionIntro";
 import StatusPill from "../shared/StatusPill";
 import { buildQueue, countDue } from "../../lib/spacedRepetition";
 import ReviewSessionModal from "../grow/ReviewSessionModal";
+import WordOfDayCard from "../grow/WordOfDayCard";
 
 // ─── Configuration ─────────────────────────
 
@@ -296,6 +297,50 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
           />
         }
       />
+
+      {/* ─── Word of the day (only on Vocab tab or All tab) ─── */}
+      {(typeFilter === "all" || typeFilter === "vocabulary") && (
+        <WordOfDayCard
+          language="english"
+          onAddWord={async (wordData) => {
+            try {
+              const res = await fetch(
+                `${import.meta.env.VITE_API_URL}/items`,
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    section: "grow",
+                    type: "vocabulary",
+                    title: wordData.title,
+                    note: wordData.meaning,
+                    status: "learning",
+                    details: {
+                      meaning: wordData.meaning,
+                      pronunciation: wordData.pronunciation,
+                      example: wordData.example,
+                      etymology: wordData.etymology,
+                      wordType: wordData.wordType,
+                      language: wordData.language,
+                      review: {
+                        interval: 0,
+                        ease: 2.5,
+                        reps: 0,
+                        lapses: 0,
+                        nextDueDate: null,
+                        lastReviewedDate: null,
+                      },
+                    },
+                  }),
+                },
+              );
+              if (!res.ok) throw new Error();
+            } catch {
+              alert("Could not add word");
+            }
+          }}
+        />
+      )}
 
       {/* ─── Stats bar ─── */}
       <div className="grow-stats">

@@ -9,10 +9,17 @@ import {
 import {
   buildSkillChatMessages,
   buildKnowledgeChatMessages,
+  buildCookingChatMessages,
+  buildHobbyChatMessages,
+  buildTravelChatMessages,
   buildGenericChatMessages,
   buildRoadmapPrompt,
   buildWordOfDayPrompt,
   buildFlashcardGenerationPrompt,
+  buildRecipeSuggestionPrompt,
+  buildItineraryPrompt,
+  buildPackingListPrompt,
+  buildReviewHintPrompt,
 } from "../utils/daybookAiPrompts.js";
 import { pool } from "../db/connection.js";
 
@@ -20,13 +27,13 @@ const router = express.Router();
 
 // Map item types to their system prompt key + message builder
 const TYPE_CONFIG = {
-  skill:      { promptKey: "skillCoach",      builder: buildSkillChatMessages },
-  knowledge:  { promptKey: "knowledgeTutor",  builder: buildKnowledgeChatMessages },
-  vocabulary: { promptKey: "vocabHelper",     builder: null }, // uses generic
-  cooking:    { promptKey: "cookingAdvisor",   builder: null },
+  skill:      { promptKey: "skillCoach",        builder: buildSkillChatMessages },
+  knowledge:  { promptKey: "knowledgeTutor",    builder: buildKnowledgeChatMessages },
+  cooking:    { promptKey: "cookingAdvisor",     builder: buildCookingChatMessages },
+  hobby:      { promptKey: "hobbyCoach",        builder: buildHobbyChatMessages },
+  trip:       { promptKey: "travelPlanner",     builder: buildTravelChatMessages },
+  vocabulary: { promptKey: "vocabHelper",       builder: null },
   flashcard:  { promptKey: "flashcardGenerator", builder: null },
-  hobby:      { promptKey: "hobbyCoach",      builder: null },
-  trip:       { promptKey: "travelPlanner",   builder: null },
 };
 
 // ─── POST /ai/daybook/chat ──────────────────────────
@@ -212,6 +219,124 @@ router.post("/flashcards", async (req, res) => {
     });
   } catch (err) {
     console.error("Daybook AI flashcards error:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ─── POST /ai/daybook/recipe ──────────────────────────
+router.post("/recipe", async (req, res) => {
+  try {
+    const { cuisines = [], ingredients = [], difficulty } = req.body;
+
+    const messages = buildRecipeSuggestionPrompt(cuisines, ingredients, difficulty);
+    const result = await daybookChat(messages, {
+      temperature: 0.6,
+      maxTokens: 1500,
+      json: true,
+    });
+
+    let parsed;
+    try {
+      parsed = JSON.parse(result.content);
+    } catch {
+      parsed = {};
+    }
+
+    res.json({
+      recipe: parsed,
+      usage: result.usage,
+      model: result.model,
+    });
+  } catch (err) {
+    console.error("Daybook AI recipe error:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ─── POST /ai/daybook/itinerary ──────────────────────────
+router.post("/itinerary", async (req, res) => {
+  try {
+    const { destination, days, purpose, interests = [] } = req.body;
+    if (!destination) return res.status(400).json({ error: "destination required" });
+
+    const messages = buildItineraryPrompt(destination, days || 5, purpose, interests);
+    const result = await daybookChat(messages, {
+      temperature: 0.5,
+      maxTokens: 3000,
+      json: true,
+    });
+
+    let parsed;
+    try {
+      parsed = JSON.parse(result.content);
+    } catch {
+      parsed = { days: [] };
+    }
+
+    res.json({
+      itinerary: parsed,
+      usage: result.usage,
+      model: result.model,
+    });
+  } catch (err) {
+    console.error("Daybook AI itinerary error:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ─── POST /ai/daybook/packing ──────────────────────────
+router.post("/packing", async (req, res) => {
+  try {
+    const { destination, days, season, tripType } = req.body;
+    if (!destination) return res.status(400).json({ error: "destination required" });
+
+    const messages = buildPackingListPrompt(destination, days || 7, season, tripType);
+    const result = await daybookChat(messages, {
+      temperature: 0.4,
+      maxTokens: 1500,
+      json: true,
+    });
+
+    let parsed;
+    try {
+      parsed = JSON.parse(result.content);
+    } catch {
+      parsed = { items: [] };
+    }
+
+    res.json({
+      items: parsed.items ?? [],
+      usage: result.usage,
+      model: result.model,
+    });
+  } catch (err) {
+    console.error("Daybook AI packing error:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ─── POST /ai/daybook/review-hint ──────────────────────────
+// Called when user presses "Again" during spaced repetition
+router.post("/review-hint", async (req, res) => {
+  try {
+    const { word, meaning, previousAttempt } = req.body;
+    if (!word || !meaning) {
+      return res.status(400).json({ error: "word and meaning required" });
+    }
+
+    const messages = buildReviewHintPrompt(word, meaning, previousAttempt);
+    const result = await daybookChat(messages, {
+      temperature: 0.7,
+      maxTokens: 300,
+    });
+
+    res.json({
+      hint: result.content.trim(),
+      usage: result.usage,
+      model: result.model,
+    });
+  } catch (err) {
+    console.error("Daybook AI review-hint error:", err);
     res.status(500).json({ error: err.message });
   }
 });

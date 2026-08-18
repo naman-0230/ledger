@@ -249,3 +249,229 @@ Return JSON: { "cards": [{ "front": "...", "back": "..." }] }`,
     },
   ];
 }
+
+// ─── Cooking-specific message builder ─────────────
+
+export function buildCookingChatMessages(context, conversationHistory, userMessage) {
+  const { item, linkedItems, siblings } = context;
+  const d = item.details ?? {};
+
+  const ingredients = (d.ingredients ?? []).join(", ") || "none listed";
+  const cookHistory = (d._practiceLogSummary ?? d.cookHistory ?? []);
+  const cookHistorySummary = Array.isArray(cookHistory)
+    ? `${cookHistory.length} times cooked`
+    : cookHistory.totalSessions
+      ? `${cookHistory.totalSessions} times cooked, last: ${cookHistory.lastSession?.date ?? "unknown"}`
+      : "no cook history";
+
+  const contextBlock = `
+RECIPE: "${item.title}"
+Status: ${item.status} | Difficulty: ${d.difficulty ?? "not set"} | Rating: ${d.rating ?? 0}/5
+Cuisine: ${d.cuisine ?? "not set"} | Servings: ${d.servings ?? "?"}
+Prep time: ${d.prepTime ?? "?"}min | Cook time: ${d.cookTime ?? "?"}min
+Ingredients: ${ingredients}
+Cook history: ${cookHistorySummary}
+Next action: ${d.nextAction ?? "none"}
+Notes: ${item.note ?? "none"}
+
+OTHER RECIPES: ${siblings.map((s) => `${s.title} (${s.status})`).join("; ") || "none"}
+`.trim();
+
+  const messages = [
+    {
+      role: "system",
+      content: `${DAYBOOK_SYSTEM_PROMPTS.base}\n\n${DAYBOOK_SYSTEM_PROMPTS.cookingAdvisor}\n\n--- USER'S DATA ---\n${contextBlock}`,
+    },
+  ];
+
+  if (conversationHistory.summary) {
+    messages.push({ role: "system", content: `Previous conversation summary: ${conversationHistory.summary}` });
+  }
+
+  for (const msg of (conversationHistory.messages ?? []).slice(-10)) {
+    messages.push({ role: msg.role, content: msg.content });
+  }
+
+  messages.push({ role: "user", content: userMessage });
+  return messages;
+}
+
+// ─── Hobby-specific message builder ─────────────
+
+export function buildHobbyChatMessages(context, conversationHistory, userMessage) {
+  const { item, linkedItems, siblings, goals } = context;
+  const d = item.details ?? {};
+
+  const practiceLog = d._practiceLogSummary;
+  const practiceSummary = practiceLog
+    ? `${practiceLog.totalSessions} sessions, last: ${practiceLog.lastSession?.date ?? "never"}`
+    : "no sessions logged";
+
+  const achievements = (d.achievements ?? [])
+    .map((a) => `${a.text} [${a.done ? "✓" : " "}]`)
+    .join(", ") || "none";
+
+  const contextBlock = `
+HOBBY: "${item.title}"
+Status: ${item.status} | Intensity: ${d.intensity ?? "regular"} | Category: ${d.category ?? "other"}
+Enjoyment: ${d.enjoymentRating ?? 0}/5
+Frequency goal: ${d.frequencyGoal ?? "none"}
+Location: ${d.location ?? "none"}
+Equipment: ${(d.equipment ?? []).join(", ") || "none"}
+Practice: ${practiceSummary}
+Achievements: ${achievements}
+Next action: ${d.nextAction ?? "none"}
+Notes: ${item.note ?? "none"}
+
+OTHER HOBBIES: ${siblings.map((s) => `${s.title} (${s.status})`).join("; ") || "none"}
+GOALS: ${goals.map((g) => `${g.title} (${g.status})`).join("; ") || "none"}
+LINKED: ${linkedItems.map((l) => `${l.title} [${l.linkType}]`).join("; ") || "none"}
+`.trim();
+
+  const messages = [
+    {
+      role: "system",
+      content: `${DAYBOOK_SYSTEM_PROMPTS.base}\n\n${DAYBOOK_SYSTEM_PROMPTS.hobbyCoach}\n\n--- USER'S DATA ---\n${contextBlock}`,
+    },
+  ];
+
+  if (conversationHistory.summary) {
+    messages.push({ role: "system", content: `Previous conversation summary: ${conversationHistory.summary}` });
+  }
+
+  for (const msg of (conversationHistory.messages ?? []).slice(-10)) {
+    messages.push({ role: msg.role, content: msg.content });
+  }
+
+  messages.push({ role: "user", content: userMessage });
+  return messages;
+}
+
+// ─── Travel-specific message builder ─────────────
+
+export function buildTravelChatMessages(context, conversationHistory, userMessage) {
+  const { item, linkedItems, siblings } = context;
+  const d = item.details ?? {};
+
+  const places = (d.placesToVisit ?? [])
+    .map((p) => `${p.name} [${p.visited ? "visited" : "planned"}]${p.category ? ` (${p.category})` : ""}`)
+    .join(", ") || "none";
+
+  const bookings = (d.bookingReferences ?? [])
+    .map((b) => `${b.label}: ${b.ref}`)
+    .join(", ") || "none";
+
+  const contextBlock = `
+TRIP: "${item.title}"
+Status: ${item.status} | Purpose: ${d.purpose ?? "not set"} | Type: ${d.tripType ?? "not set"}
+Country: ${d.country ?? "?"} | City: ${d.city ?? "?"}
+Dates: ${d.startDate ?? "?"} → ${d.endDate ?? "?"}
+Transport: ${d.transport ?? "?"} | Accommodation: ${d.accommodation ?? "?"}
+Budget: ${item.amount ?? "not set"} ${item.currency ?? ""}
+Local currency: ${d.localCurrency ?? "?"} | Language: ${d.language ?? "?"} | Timezone: ${d.timezone ?? "?"}
+Weather: ${d.weatherNotes ?? "not set"}
+Visa: ${d.visaStatus ?? "not set"}
+Places to visit: ${places}
+Bookings: ${bookings}
+Next action: ${d.nextAction ?? "none"}
+Notes: ${item.note ?? "none"}
+
+LINKED: ${linkedItems.map((l) => `${l.title} [${l.linkType}]`).join("; ") || "none"}
+`.trim();
+
+  const messages = [
+    {
+      role: "system",
+      content: `${DAYBOOK_SYSTEM_PROMPTS.base}\n\n${DAYBOOK_SYSTEM_PROMPTS.travelPlanner}\n\n--- USER'S DATA ---\n${contextBlock}`,
+    },
+  ];
+
+  if (conversationHistory.summary) {
+    messages.push({ role: "system", content: `Previous conversation summary: ${conversationHistory.summary}` });
+  }
+
+  for (const msg of (conversationHistory.messages ?? []).slice(-10)) {
+    messages.push({ role: msg.role, content: msg.content });
+  }
+
+  messages.push({ role: "user", content: userMessage });
+  return messages;
+}
+
+// ─── One-shot: Recipe suggestion ─────────────
+
+export function buildRecipeSuggestionPrompt(cuisines, ingredients, difficulty) {
+  return [
+    {
+      role: "system",
+      content: `${DAYBOOK_SYSTEM_PROMPTS.base}\n\n${DAYBOOK_SYSTEM_PROMPTS.cookingAdvisor}\n\nSuggest a recipe as JSON:
+{ "title": "...", "cuisine": "...", "difficulty": "easy|medium|hard", "servings": N, "prepTime": N, "cookTime": N, "ingredients": ["..."], "method": "step-by-step..." }
+Be specific and practical. Match the user's demonstrated skill level and preferences.`,
+    },
+    {
+      role: "user",
+      content: `Suggest a recipe I haven't tried.
+Cuisines I've cooked: ${cuisines.join(", ") || "various"}
+Ingredients I like: ${ingredients.join(", ") || "open to anything"}
+Preferred difficulty: ${difficulty || "any"}`,
+    },
+  ];
+}
+
+// ─── One-shot: Travel itinerary ─────────────
+
+export function buildItineraryPrompt(destination, days, purpose, interests) {
+  return [
+    {
+      role: "system",
+      content: `${DAYBOOK_SYSTEM_PROMPTS.base}\n\n${DAYBOOK_SYSTEM_PROMPTS.travelPlanner}\n\nGenerate a day-by-day itinerary as JSON:
+{ "days": [{ "dayNumber": 1, "items": [{ "time": "09:00", "title": "...", "category": "attraction|food|activity|transport|rest", "location": "...", "cost": N, "note": "..." }] }] }
+Be specific to the destination. Include estimated costs in local currency. Mix activities, food, and rest.`,
+    },
+    {
+      role: "user",
+      content: `Generate a ${days}-day itinerary for ${destination}.
+Trip purpose: ${purpose || "leisure"}
+My interests: ${interests.join(", ") || "food, culture, sightseeing"}`,
+    },
+  ];
+}
+
+// ─── One-shot: Packing list ─────────────
+
+export function buildPackingListPrompt(destination, days, season, tripType) {
+  return [
+    {
+      role: "system",
+      content: `${DAYBOOK_SYSTEM_PROMPTS.base}\n\n${DAYBOOK_SYSTEM_PROMPTS.travelPlanner}\n\nGenerate a packing list as JSON:
+{ "items": [{ "title": "...", "category": "clothing|tech|docs|toiletries|medical|gear|other", "importance": "must|important|nice", "quantity": N }] }
+Be specific to the destination, season, and trip type. Prioritize essentials.`,
+    },
+    {
+      role: "user",
+      content: `Generate a packing list for: ${destination}
+Duration: ${days} days
+Season/weather: ${season || "unknown"}
+Trip type: ${tripType || "leisure"}`,
+    },
+  ];
+}
+
+// ─── One-shot: Vocab review hint ─────────────
+
+export function buildReviewHintPrompt(word, meaning, previousAttempt) {
+  return [
+    {
+      role: "system",
+      content: `${DAYBOOK_SYSTEM_PROMPTS.base}\n\n${DAYBOOK_SYSTEM_PROMPTS.vocabHelper}\n\nThe user just failed to recall this word during spaced repetition review. Explain it differently to help them remember. Use a mnemonic, visual image, etymological trick, or surprising connection. Keep it under 3 sentences. Be memorable, not textbook-ish.`,
+    },
+    {
+      role: "user",
+      content: `I couldn't remember this word:
+Word: "${word}"
+Meaning: "${meaning}"
+${previousAttempt ? `My wrong guess: "${previousAttempt}"` : ""}
+Help me remember it with a different angle.`,
+    },
+  ];
+}

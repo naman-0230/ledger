@@ -1,4 +1,4 @@
-import { CheckCircle2, Eye, Flame, X } from "lucide-react";
+import { CheckCircle2, Eye, Flame, Loader2, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { applyRating, buildQueue, markReviewedToday, reviewStreak } from "../../lib/spacedRepetition";
 import Button from "../shared/Button";
@@ -78,6 +78,8 @@ export default function ReviewSession({ items, filter = {}, onExit, onCardUpdate
 
   const [revealed, setRevealed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [hint, setHint] = useState(null);
+  const [hintLoading, setHintLoading] = useState(false);
 
   // Resolve current card from id (defensive against stale items array)
   const itemsMap = useMemo(() => {
@@ -159,10 +161,37 @@ export default function ReviewSession({ items, filter = {}, onExit, onCardUpdate
         },
       }));
       setRevealed(false);
+      setHint(null);
     } catch {
       // Silent — could show a toast here
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function fetchHint() {
+    if (!currentCard || hintLoading) return;
+    setHintLoading(true);
+    try {
+      const d = currentCard.details ?? {};
+      const word = currentCard.title;
+      const meaning =
+        currentCard.type === "flashcard"
+          ? (d.back ?? currentCard.note)
+          : (d.meaning ?? currentCard.note);
+
+      const res = await fetch(`${API_URL}/ai/daybook/review-hint`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ word, meaning }),
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setHint(data.hint);
+    } catch {
+      setHint("Could not generate hint. Try again.");
+    } finally {
+      setHintLoading(false);
     }
   }
 
@@ -361,11 +390,37 @@ export default function ReviewSession({ items, filter = {}, onExit, onCardUpdate
         </div>
       )}
 
-      <p className="review-hint">
-        {revealed
-          ? "Rate your recall · shortcuts 1 · 2 · 3 · 4"
-          : "Try to recall the answer, then reveal · Space or Enter"}
-      </p>
+      {/* AI hint for failed recall */}
+      {revealed && !hint && !hintLoading && (
+        <div className="review-hint-section">
+          <button className="review-explain-btn" onClick={fetchHint}>
+            <Sparkles size={12} /> Explain differently (AI)
+          </button>
+          <p className="review-hint-text">
+            Rate your recall · shortcuts 1 · 2 · 3 · 4
+          </p>
+        </div>
+      )}
+
+      {hintLoading && (
+        <div className="review-hint-section">
+          <Loader2 size={13} className="spin" />
+          <span className="review-hint-text">Getting a memory trick…</span>
+        </div>
+      )}
+
+      {hint && (
+        <div className="review-ai-hint">
+          <Sparkles size={12} />
+          <p>{hint}</p>
+        </div>
+      )}
+
+      {!revealed && (
+        <p className="review-hint-text">
+          Try to recall the answer, then reveal · Space or Enter
+        </p>
+      )}
     </div>
   );
 }
