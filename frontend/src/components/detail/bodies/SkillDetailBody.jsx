@@ -277,36 +277,7 @@ export default function SkillDetailBody({ item }) {
         </section>
       )}
 
-            {/* ─── AI Coach ─── */}
-      <AiInlinePanel
-        section="grow"
-        contextType="skill"
-        itemId={item.id}
-        title="AI Skill Coach"
-        tone="violet"
-        suggestions={[
-          {
-            label: "Suggest next step",
-            prompt: `Based on my current progress (${progress}%) and roadmap, what should I focus on next for "${item.title}"?`,
-          },
-          {
-            label: "Generate roadmap",
-            prompt: `Generate a detailed learning roadmap for "${item.title}" at my current level (${d.level ?? "beginner"}).`,
-          },
-          {
-            label: "Suggest milestones",
-            prompt: `Based on my progress on "${item.title}", suggest 3-5 specific, achievable milestones I should set.`,
-          },
-          {
-            label: "Resource recommendations",
-            prompt: `Recommend specific courses, books, or videos for learning "${item.title}" at the ${d.level ?? "beginner"} level in ${d.category ?? "general"} category.`,
-          },
-          {
-            label: "Practice debrief",
-            prompt: `I just finished a practice session for "${item.title}". Help me reflect: What should I focus on improving? What patterns do you see in my practice history?`,
-          },
-        ]}
-      />
+      
 
       {/* ─── Linked items ─── */}
       <LinkedItemsList itemId={item.id} title="Linked items" />

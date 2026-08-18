@@ -40,6 +40,7 @@ import VaultDocumentDetailBody from "./bodies/VaultDocumentDetailBody";
 import WarrantyDetailBody from "./bodies/WarrantyDetailBody";
 import InsuranceDetailBody from "./bodies/InsuranceDetailBody";
 import ExternalVaultDetailBody from "./bodies/ExternalVaultDetailBody";
+import AiInlinePanel from "../shared/AiInlinePanel";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -114,6 +115,94 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
       await navigator.clipboard.writeText(url);
     }
   }
+
+    // ─── AI panel config (only shows for supported sections/types) ─────
+  const aiConfig = (() => {
+    const section = item.section;
+    const type = item.type;
+
+    const configs = {
+      "grow:skill": {
+        title: "AI Skill Coach",
+        contextType: "skill",
+        tone: "violet",
+        suggestions: [
+          { label: "Next step", prompt: `Based on my current progress and roadmap, what should I focus on next for "${item.title}"?` },
+          { label: "Generate roadmap", prompt: `Generate a learning roadmap for "${item.title}" at my current level.` },
+          { label: "Suggest milestones", prompt: `Suggest 3-5 specific milestones for "${item.title}".` },
+          { label: "Resources", prompt: `Recommend courses/books/videos for "${item.title}".` },
+          { label: "Practice debrief", prompt: `Help me reflect on my practice for "${item.title}". What patterns do you see?` },
+        ],
+      },
+      "grow:knowledge": {
+        title: "AI Tutor",
+        contextType: "knowledge",
+        tone: "violet",
+        suggestions: [
+          { label: "Expand threads", prompt: `Suggest new threads to explore for "${item.title}".` },
+          { label: "Summarize learning", prompt: `Summarize what I've learned so far about "${item.title}" based on my notes and journal.` },
+          { label: "Quiz me", prompt: `Generate 5 comprehension questions about "${item.title}" based on my notes.` },
+          { label: "Next step", prompt: `What should I study next about "${item.title}"?` },
+          { label: "Resources", prompt: `Recommend books, articles, or videos about "${item.title}".` },
+        ],
+      },
+      "grow:vocabulary": {
+        title: "Vocab Helper",
+        contextType: "vocabulary",
+        tone: "violet",
+        suggestions: [
+          { label: "Example sentences", prompt: `Generate 3 vivid example sentences using the word "${item.title}".` },
+          { label: "Word family", prompt: `What words are related to "${item.title}"? Synonyms, antonyms, word family.` },
+          { label: "Memory trick", prompt: `Give me a mnemonic or memory trick for remembering "${item.title}".` },
+        ],
+      },
+      "grow:cooking": {
+        title: "Culinary Advisor",
+        contextType: "cooking",
+        tone: "amber",
+        suggestions: [
+          { label: "Similar recipes", prompt: `Suggest recipes similar to "${item.title}" I might enjoy.` },
+          { label: "Technique tips", prompt: `What cooking techniques should I practice for "${item.title}"?` },
+          { label: "Variations", prompt: `Suggest interesting variations of "${item.title}".` },
+        ],
+      },
+      "grow:flashcard": {
+        title: "Study Helper",
+        contextType: "flashcard",
+        tone: "violet",
+        suggestions: [
+          { label: "Explain differently", prompt: `Explain the answer to this flashcard in a different way: "${item.title}"` },
+          { label: "Related cards", prompt: `What related flashcards should I create alongside "${item.title}"?` },
+        ],
+      },
+      "hobbies:hobby": {
+        title: "Hobby Coach",
+        contextType: "hobby",
+        tone: "rose",
+        suggestions: [
+          { label: "Practice plan", prompt: `Suggest a focused practice session for "${item.title}".` },
+          { label: "Progress check", prompt: `Analyze my progress on "${item.title}" and suggest what to focus on.` },
+          { label: "Goal suggestion", prompt: `Based on my "${item.title}" history, suggest a realistic next goal.` },
+          { label: "Equipment", prompt: `What equipment or gear would help me improve at "${item.title}"?` },
+        ],
+      },
+      "travel:trip": {
+        title: "Travel Planner",
+        contextType: "trip",
+        tone: "sky",
+        suggestions: [
+          { label: "Generate itinerary", prompt: `Create a day-by-day itinerary for my trip to "${item.title}".` },
+          { label: "Packing list", prompt: `Generate a packing list for "${item.title}".` },
+          { label: "Local tips", prompt: `What should I know about local culture, etiquette, and food for "${item.title}"?` },
+          { label: "Budget estimate", prompt: `Estimate a daily budget for "${item.title}".` },
+          { label: "Places to visit", prompt: `Suggest must-visit places for "${item.title}" based on my interests.` },
+        ],
+      },
+    };
+
+    const key = `${section}:${type}`;
+    return configs[key] ?? null;
+  })();
 
   return (
     <main className="detail-shell">
@@ -340,6 +429,17 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
           )}
 
           <ItemHistoryCard itemId={item.id} />
+            {aiConfig && (
+            <AiInlinePanel
+              section={item.section}
+              contextType={aiConfig.contextType}
+              itemId={item.id}
+              title={aiConfig.title}
+              tone={aiConfig.tone}
+              suggestions={aiConfig.suggestions}
+              sidebar
+            />
+          )}
         </aside>
       </div>
       {deleteForeverOpen && (
