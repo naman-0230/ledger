@@ -21,6 +21,7 @@ import mediaSearchRouter from "./routes/media-search.js";
 import itemLinksRouter from "./routes/item-links.js";
 import authRouter from "./routes/auth.js";
 import aiRouter from "./routes/ai.js";
+import daybookAiRouter from "./routes/daybook-ai.js";
 import pulseAuthRouter from "./routes/pulse-auth.js";
 import pulseEmailsRouter from "./routes/pulse-emails.js";
 import pulseProcessRouter from "./routes/pulse-process.js";
@@ -185,6 +186,8 @@ app.use("/news", readLimiter, newsRouter);
 
 // Pulse routes with appropriate limits
 app.use("/ai", aiLimiter, aiRouter);
+app.use("/ai/daybook", aiLimiter, daybookAiRouter);
+
 app.use("/pulse/auth", authLimiter, pulseAuthRouter);
 app.use("/pulse/emails", readLimiter, pulseEmailsRouter);
 app.use("/pulse/process", aiLimiter, pulseProcessRouter);
