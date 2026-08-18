@@ -2,22 +2,25 @@ import Groq from "groq-sdk";
 import { pool } from "../db/connection.js";
 
 // ─── Separate Groq instance for Daybook AI ─────────────
-// Uses DAYBOOK_AI_KEY to avoid competing with Pulse's quota
 const groq = new Groq({
   apiKey: process.env.DAYBOOK_AI_KEY || process.env.GROQ_API_KEY,
 });
 
 const DEFAULT_MODEL = process.env.DAYBOOK_AI_MODEL || process.env.AI_MODEL || "llama-3.3-70b-versatile";
 const FAST_MODEL = process.env.DAYBOOK_AI_MODEL_FAST || process.env.AI_MODEL_FAST || "llama-3.1-8b-instant";
+const DAILY_LIMIT = parseInt(process.env.DAYBOOK_AI_DAILY_LIMIT || "500000", 10);
 
-// ─── Daily usage tracking (separate from Pulse) ─────────────
+// Thresholds (percentage of daily limit)
+const WARN_THRESHOLD = 0.7;       // 70% — just tracking
+const FALLBACK_THRESHOLD = 0.8;   // 80% — switch to fast model
+const SKIP_THRESHOLD = 0.95;      // 95% — skip optional calls
+const PAUSE_THRESHOLD = 1.0;      // 100% — pause all
 
-async function recordDaybookUsage({ totalTokens = 0, promptTokens = 0, completionTokens = 0, isError = false }) {
+// ─── Usage tracking ─────────────
+
+async function recordDaybookUsage({ totalTokens = 0, promptTokens = 0, completionTokens = 0, isError = false, model = "" }) {
   const today = new Date().toISOString().slice(0, 10);
   try {
-    // Reuse pulse_ai_usage_daily but with a different source marker
-    // OR create a simple counter in memory. For simplicity, log to console + track in a lightweight way.
-    // Since you want separate tracking, let's use a simple approach:
     await pool.query(
       `INSERT INTO daybook_ai_usage (
         usage_date, total_calls, total_tokens, prompt_tokens, completion_tokens, errors
@@ -32,7 +35,6 @@ async function recordDaybookUsage({ totalTokens = 0, promptTokens = 0, completio
       [today, totalTokens, promptTokens, completionTokens, isError ? 1 : 0],
     );
   } catch (err) {
-    // Don't let tracking failures break AI calls
     console.warn("Daybook AI usage tracking failed:", err.message);
   }
 }
@@ -53,15 +55,75 @@ export async function getDaybookUsageToday() {
   }
 }
 
+export async function getDaybookUsageHistory(days = 7) {
+  try {
+    const result = await pool.query(
+      `SELECT usage_date, total_calls, total_tokens, prompt_tokens, completion_tokens, errors
+       FROM daybook_ai_usage
+       ORDER BY usage_date DESC
+       LIMIT $1`,
+      [days],
+    );
+    return result.rows;
+  } catch {
+    return [];
+  }
+}
+
+// ─── Usage state (thresholds) ─────────────
+
+export async function getDaybookUsageState() {
+  const usage = await getDaybookUsageToday();
+  const ratio = DAILY_LIMIT > 0 ? usage.total_tokens / DAILY_LIMIT : 0;
+
+  let level = "normal";
+  if (ratio >= PAUSE_THRESHOLD) level = "paused";
+  else if (ratio >= SKIP_THRESHOLD) level = "skip_optional";
+  else if (ratio >= FALLBACK_THRESHOLD) level = "fallback";
+  else if (ratio >= WARN_THRESHOLD) level = "warn";
+
+  return {
+    usage,
+    limit: DAILY_LIMIT,
+    ratio,
+    level,
+    percentage: Math.round(ratio * 100),
+    thresholds: {
+      warn: WARN_THRESHOLD,
+      fallback: FALLBACK_THRESHOLD,
+      skipOptional: SKIP_THRESHOLD,
+      pause: PAUSE_THRESHOLD,
+    },
+  };
+}
+
+// ─── Smart model picker ─────────────
+
+async function pickDaybookModel({ optional = false } = {}) {
+  const state = await getDaybookUsageState();
+
+  if (state.level === "paused") return null;
+  if (optional && state.level === "skip_optional") return null;
+  if (state.level === "fallback" || state.level === "skip_optional") return FAST_MODEL;
+
+  return DEFAULT_MODEL;
+}
+
 // ─── Chat function ─────────────
 
 export async function daybookChat(messages, options = {}) {
   const {
-    model = DEFAULT_MODEL,
     temperature = 0.4,
     maxTokens = 2048,
     json = false,
+    optional = false,
   } = options;
+
+  // Pick model based on usage state
+  const model = await pickDaybookModel({ optional });
+  if (model === null) {
+    throw new Error("AI paused — daily token limit reached. Try again tomorrow.");
+  }
 
   try {
     const response = await groq.chat.completions.create({
@@ -78,7 +140,7 @@ export async function daybookChat(messages, options = {}) {
       totalTokens: response.usage?.total_tokens || 0,
     };
 
-    await recordDaybookUsage(usage);
+    await recordDaybookUsage({ ...usage, model });
 
     return {
       content: response.choices[0]?.message?.content || "",
@@ -86,9 +148,8 @@ export async function daybookChat(messages, options = {}) {
       model,
     };
   } catch (err) {
-    // Rate limited → fall back to fast model
     if (err.status === 429 && model === DEFAULT_MODEL) {
-      console.warn("⚠️ Daybook AI rate limited on main model, falling back to fast");
+      console.warn("⚠️ Daybook AI rate limited, falling back to fast model");
       return daybookChat(messages, { ...options, model: FAST_MODEL });
     }
     await recordDaybookUsage({ isError: true });

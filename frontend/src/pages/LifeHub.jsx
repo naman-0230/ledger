@@ -921,7 +921,9 @@ export default function LifeHub() {
                             <b>{personal.name}</b>
                             <span>{personal.role}</span>
                         </div>
-                        <Settings2 size={14} />
+                        <Link to="/settings" style={{ color: "inherit", display: "inline-flex" }}>
+                            <Settings2 size={14} />
+                        </Link>
                     </div>
                 </div>
             </aside>
@@ -970,7 +972,7 @@ export default function LifeHub() {
                                 />
                             )}
                         </div>
-                        <button className="top-avatar" aria-label="Profile">
+                        <Link to="/settings" className="top-avatar" aria-label="Settings">
                             {personal.avatar.kind === "image" ? (
                                 <img
                                     src={personal.avatar.value}
@@ -982,7 +984,7 @@ export default function LifeHub() {
                             ) : (
                                 personal.avatar.value.slice(0, 1).toUpperCase()
                             )}
-                        </button>
+                        </Link>
                     </div>
                 </header>
 

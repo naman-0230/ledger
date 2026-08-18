@@ -378,6 +378,40 @@ router.get("/", async (req, res) => {
       }
     }
 
+        // ─── AI usage nudges ───
+    try {
+      const { getDaybookUsageState } = await import("../services/daybookAi.js");
+      const aiState = await getDaybookUsageState();
+
+      if (aiState.level === "paused") {
+        notifications.push({
+          id: "ai-paused",
+          kind: "reminder",
+          title: "🤖 AI paused for today",
+          subtitle: `Daily limit reached (${aiState.percentage}%). Resets at midnight.`,
+          urgency: "urgent",
+        });
+      } else if (aiState.level === "skip_optional") {
+        notifications.push({
+          id: "ai-near-limit",
+          kind: "reminder",
+          title: "🤖 AI near daily limit",
+          subtitle: `${aiState.percentage}% used. Optional AI calls paused.`,
+          urgency: "soon",
+        });
+      } else if (aiState.level === "fallback") {
+        notifications.push({
+          id: "ai-fallback",
+          kind: "reminder",
+          title: "🤖 AI using faster model",
+          subtitle: `${aiState.percentage}% of daily limit used. Switched to lighter model to conserve.`,
+          urgency: "info",
+        });
+      }
+    } catch {
+      // Silent — don't break notifications if AI tracking fails
+    }
+
     // ─── Over-budget alerts ───
     // Check each active budget
     try {

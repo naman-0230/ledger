@@ -11,6 +11,7 @@ import CalendarPage from "./pages/CalendarPage.jsx";
 import CategoriesPage from "./pages/CategoriesPage.jsx";
 import AccountsPage from "./pages/AccountsPage.jsx";
 import HobbyActivityFeedPage from "./pages/HobbyActivityFeedPage.jsx";
+import SettingsPage from "./pages/SettingsPage.jsx";
 
 function App() {
   useEffect(() => {
@@ -27,6 +28,7 @@ function App() {
       <Route path="/item/:id" element={<ItemDetailPage />} />
       <Route path="/tags" element={<TagsPage />} />
       <Route path="/manifesto" element={<ManifestoPage />} />
+      <Route path="/settings" element={<SettingsPage />} />
       <Route
         path="*"
         element={<div style={{ padding: 40 }}>404 — Page not found</div>}

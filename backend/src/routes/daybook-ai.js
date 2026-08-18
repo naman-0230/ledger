@@ -1,5 +1,5 @@
 import express from "express";
-import { daybookChat, getDaybookUsageToday } from "../services/daybookAi.js";
+import { daybookChat, getDaybookUsageToday, getDaybookUsageState, getDaybookUsageHistory } from "../services/daybookAi.js";
 import {
   buildItemContext,
   buildSectionContext,
@@ -399,6 +399,18 @@ router.get("/usage", async (req, res) => {
   try {
     const usage = await getDaybookUsageToday();
     res.json({ usage });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ─── GET /ai/daybook/usage/state ──────────────────────────
+// Full usage state with thresholds + history
+router.get("/usage/state", async (req, res) => {
+  try {
+    const state = await getDaybookUsageState();
+    const history = await getDaybookUsageHistory(7);
+    res.json({ ...state, history });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

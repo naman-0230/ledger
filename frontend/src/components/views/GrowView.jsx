@@ -28,6 +28,7 @@ import {
   practiceStreak,
 } from "../../lib/utils";
 import AddMenuButton from "../shared/AddMenuButton";
+import AiImportPreview from "../shared/AiImportPreview";
 import Dropdown from "../shared/Dropdown";
 import EmptyState from "../shared/EmptyState";
 import ProgressBar from "../shared/ProgressBar";
@@ -111,7 +112,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("recent");
   const [viewMode, setViewMode] = useState("grid");
-    const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewFilter, setReviewFilter] = useState({});
 
   const activeItems = items.filter((i) => !i.isArchived);
@@ -183,10 +184,6 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
   }, [searched, sort]);
 
   // ─── Grouping ─────────────────────────
-  // Rules:
-  // - Flashcards tab active + status=all → group by deck
-  // - Any specific type tab (not "all") + status=all → group by status only (no sub-headers)
-  // - "All" tab + status=all → group by status, then sub-group by type
   const grouped = useMemo(() => {
     if (statusFilter !== "all") return null;
 
@@ -278,7 +275,6 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
   // ─── Callbacks ─────────────────────────
   function jumpToType(type) {
     setTypeFilter(type);
-    // Scroll to top of content so user sees the filter took effect
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -369,7 +365,8 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
           </div>
         ))}
       </div>
-              {/* ─── Review due banner ─── */}
+
+      {/* ─── Review due banner ─── */}
       {(() => {
         const due = countDue(activeItems);
         if (due.total === 0) return null;
@@ -398,6 +395,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
           </div>
         );
       })()}
+
       {/* ─── Practice streaks strip ─── */}
       {topStreaks.length > 0 && (
         <div className="grow-streaks">
@@ -510,6 +508,11 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
       ) : grouped?.mode === "deck" ? (
         // ─── Flashcards tab: deck grouping ───
         <div className="grow-sections">
+          {/* ─── Generate flashcards button (Flashcards tab only) ─── */}
+          {typeFilter === "flashcard" && (
+            <GenerateFlashcardsButton onRefresh={() => window.location.reload()} />
+          )}
+
           {Array.from(grouped.byDeck.entries())
             .sort((a, b) => a[0].localeCompare(b[0]))
             .map(([deck, list]) => {
@@ -615,6 +618,10 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
       ) : (
         // ─── Flat list (status filter applied) ───
         <div className="grow-sections">
+          {/* ─── Generate flashcards button (Flashcards tab only) ─── */}
+          {typeFilter === "flashcard" && (
+            <GenerateFlashcardsButton onRefresh={() => window.location.reload()} />
+          )}
           <StatusSection
             label={`${sorted.length} results`}
             count={sorted.length}
@@ -640,9 +647,6 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
 }
 
 // ─── StatusSection ─────────────────────────
-// Renders a top-level section (a status bucket, deck, or flat result set).
-// If typeFilter === "all", it internally groups items by type and renders sub-headers.
-// Otherwise renders items directly.
 
 function StatusSection({
   label,
@@ -658,7 +662,6 @@ function StatusSection({
 }) {
   const [collapsed, setCollapsed] = useState(false);
 
-  // Group items by type for sub-headers (only in "all" view)
   const byType = useMemo(() => {
     if (typeFilter !== "all") return null;
     const map = new Map();
@@ -725,7 +728,7 @@ function StatusSection({
                 ))}
             </div>
           ) : (
-            // ─── Flat: render items directly (single-type filter or deck view) ───
+            // ─── Flat: render items directly ───
             <div className={`grow-grid ${viewMode === "list" ? "grow-list-mode" : ""}`}>
               {items.map((item) => (
                 <GrowCard
@@ -746,9 +749,6 @@ function StatusSection({
 }
 
 // ─── TypeSubGroup ─────────────────────────
-// A collapsible sub-header under a StatusSection. Handles both:
-// - Normal render (cards) for low-volume types or manually expanded high-volume
-// - Compressed render (chip preview + "Show all") for high-volume types
 
 function TypeSubGroup({
   type,
@@ -761,7 +761,6 @@ function TypeSubGroup({
   compress,
   onJumpToType,
 }) {
-  // Start expanded UNLESS compressed (compressed = compact preview always visible, no collapse)
   const [collapsed, setCollapsed] = useState(false);
   const Icon = meta?.icon;
 
@@ -818,8 +817,6 @@ function TypeSubGroup({
 }
 
 // ─── CompressedPreview ─────────────────────────
-// For high-volume types (vocab, flashcards) inside "All" tab.
-// Shows 8-12 chip previews inline, then a "+N more" chip to jump to full view.
 
 const PREVIEW_LIMIT = 10;
 
@@ -852,9 +849,7 @@ function CompressedPreview({ type, items, navigate, onJumpToType }) {
 }
 
 function getPreviewText(item) {
-  if (item.type === "vocabulary") {
-    return item.title;
-  }
+  if (item.type === "vocabulary") return item.title;
   if (item.type === "flashcard") {
     const front = item.title;
     return front.length > 40 ? front.slice(0, 40) + "…" : front;
@@ -874,22 +869,16 @@ function getPreviewTitle(item) {
   return item.title;
 }
 
-// ─── GrowCard router — picks the right card by type ─────────────────────────
+// ─── GrowCard router ─────────────────────────
 
 function GrowCard(props) {
   switch (props.item.type) {
-    case "skill":
-      return <SkillCard {...props} />;
-    case "cooking":
-      return <RecipeCard {...props} />;
-    case "vocabulary":
-      return <VocabCard {...props} />;
-    case "flashcard":
-      return <FlashcardCard {...props} />;
-    case "knowledge":
-      return <KnowledgeCard {...props} />;
-    default:
-      return <SkillCard {...props} />;
+    case "skill":      return <SkillCard {...props} />;
+    case "cooking":    return <RecipeCard {...props} />;
+    case "vocabulary": return <VocabCard {...props} />;
+    case "flashcard":  return <FlashcardCard {...props} />;
+    case "knowledge":  return <KnowledgeCard {...props} />;
+    default:           return <SkillCard {...props} />;
   }
 }
 
@@ -1376,5 +1365,146 @@ function KnowledgeCard({ item, viewMode, onEdit, navigate }) {
         {journalCount > 0 && <span>{journalCount} journal</span>}
       </div>
     </div>
+  );
+}
+
+// ─── Generate Flashcards via AI ─────────────
+
+function GenerateFlashcardsButton({ onRefresh }) {
+  const [open, setOpen] = useState(false);
+  const [topic, setTopic] = useState("");
+  const [deck, setDeck] = useState("");
+  const [count, setCount] = useState("10");
+  const [loading, setLoading] = useState(false);
+  const [cards, setCards] = useState(null);
+  const [error, setError] = useState(null);
+
+  async function generate() {
+    if (!topic.trim()) return;
+    setLoading(true);
+    setError(null);
+
+    try {
+      const API = import.meta.env.VITE_API_URL;
+      const res = await fetch(`${API}/ai/daybook/flashcards`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: topic.trim(),
+          count: Number(count) || 10,
+          deck: deck.trim() || undefined,
+        }),
+      });
+      if (!res.ok) throw new Error("Generation failed");
+      const data = await res.json();
+      setCards(data.cards ?? []);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function importCards(selectedCards) {
+    const API = import.meta.env.VITE_API_URL;
+    for (const card of selectedCards) {
+      await fetch(`${API}/items`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          section: "grow",
+          type: "flashcard",
+          title: card.data.front,
+          note: card.data.back,
+          status: "learning",
+          details: {
+            back: card.data.back,
+            category: "concept",
+            deck: deck.trim() || undefined,
+            difficulty: "medium",
+            review: {
+              interval: 0,
+              ease: 2.5,
+              reps: 0,
+              lapses: 0,
+              nextDueDate: null,
+              lastReviewedDate: null,
+            },
+          },
+        }),
+      });
+    }
+    onRefresh?.();
+  }
+
+  if (!open) {
+    return (
+      <button className="grow-generate-flashcards-btn" onClick={() => setOpen(true)}>
+        <Sparkles size={13} /> Generate flashcards with AI
+      </button>
+    );
+  }
+
+  return (
+    <>
+      <div className="grow-generate-panel">
+        <div className="grow-generate-panel-head">
+          <Sparkles size={14} />
+          <strong>Generate flashcards</strong>
+          <button onClick={() => setOpen(false)} className="grow-generate-close">
+            <X size={13} />
+          </button>
+        </div>
+
+        <div className="grow-generate-form">
+          <input
+            value={topic}
+            onChange={(e) => setTopic(e.target.value)}
+            placeholder="Topic (e.g. Newton's laws, React hooks, Spanish verbs)"
+            className="grow-generate-input"
+          />
+          <div className="grow-generate-row">
+            <input
+              value={deck}
+              onChange={(e) => setDeck(e.target.value)}
+              placeholder="Deck name (optional)"
+              className="grow-generate-input"
+            />
+            <input
+              type="number"
+              min="1"
+              max="20"
+              value={count}
+              onChange={(e) => setCount(e.target.value)}
+              placeholder="Count"
+              className="grow-generate-count"
+            />
+            <button
+              className="grow-generate-go"
+              onClick={generate}
+              disabled={loading || !topic.trim()}
+            >
+              {loading ? "Generating…" : "Generate"}
+            </button>
+          </div>
+        </div>
+
+        {error && <p className="ai-panel-error">{error}</p>}
+      </div>
+
+      {cards && cards.length > 0 && (
+        <AiImportPreview
+          title={`Import ${cards.length} flashcards`}
+          items={cards.map((c) => ({
+            label: c.front,
+            sublabel: c.back,
+            data: c,
+          }))}
+          onImport={importCards}
+          onClose={() => setCards(null)}
+          tone="violet"
+        />
+      )}
+    </>
   );
 }
