@@ -1,7 +1,7 @@
 import { pool } from "../db/connection.js";
 
 const DEFAULTS = {
-  ai_daily_token_limit: 500000,
+  ai_daily_token_limit: parseInt(process.env.PULSE_AI_DAILY_LIMIT || "500000", 10),
   ai_warn_threshold: 0.7,
   ai_fallback_threshold: 0.8,
   ai_skip_optional_threshold: 0.95,

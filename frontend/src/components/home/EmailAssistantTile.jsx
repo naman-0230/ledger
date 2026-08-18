@@ -5,6 +5,13 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
 const PULSE_URL = import.meta.env.VITE_PULSE_URL || "https://pulse-pied-eight.vercel.app";
 
 export default function EmailAssistantTile() {
+
+    const config = personal.emailAssistant;
+  
+  // Guard: don't render if no URL configured
+  if (!config?.url) return null;
+
+  
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
 

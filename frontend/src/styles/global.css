@@ -28848,3 +28848,418 @@ html { transition: background-color 0.2s, color 0.2s; }
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+
+/* ═══════════════════════════════════════════════════
+   SETTINGS PAGE — Full design
+   ═══════════════════════════════════════════════════ */
+
+.settings-shell {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 32px 24px 60px;
+}
+
+.settings-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 300px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.settings-header {
+  margin-bottom: 32px;
+}
+
+.settings-title-row h1 {
+  margin: 12px 0 0 0;
+  font-size: 28px;
+  color: var(--ink);
+}
+
+.settings-subtitle {
+  margin: 4px 0 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ─── Layout: nav + content ─── */
+.settings-layout {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+@media (max-width: 768px) {
+  .settings-layout {
+    grid-template-columns: 1fr;
+  }
+  .settings-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    position: static !important;
+  }
+}
+
+/* ─── Left nav ─── */
+.settings-nav {
+  position: sticky;
+  top: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: left;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.settings-nav-link:hover {
+  background: var(--soft-line);
+  color: var(--ink);
+}
+
+.settings-nav-link.is-active {
+  background: var(--soft-line);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* ─── Content sections ─── */
+.settings-content {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.settings-section {
+  scroll-margin-top: 80px;
+}
+
+.settings-section-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.settings-section-header > svg {
+  color: var(--muted);
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.settings-section-header h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--ink);
+}
+
+.settings-section-header p {
+  margin: 2px 0 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ─── Cards ─── */
+.settings-card {
+  padding: 20px;
+  background: var(--surface, white);
+  border: 1px solid var(--soft-line);
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+
+.settings-card h3 {
+  margin: 0 0 16px 0;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* ─── Setting rows ─── */
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--soft-line);
+}
+
+.settings-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.settings-row:first-child {
+  padding-top: 0;
+}
+
+.settings-row-label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-row-label strong {
+  font-size: 13px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.settings-row-label small {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.settings-row-control {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+/* ─── Inputs ─── */
+.settings-input {
+  padding: 8px 12px;
+  background: var(--soft-line);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 13px;
+  width: 240px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.settings-input:focus {
+  border-color: var(--ink);
+}
+
+.settings-textarea {
+  padding: 8px 12px;
+  background: var(--soft-line);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 13px;
+  font-family: inherit;
+  width: 300px;
+  resize: vertical;
+  outline: none;
+}
+
+.settings-textarea:focus {
+  border-color: var(--ink);
+}
+
+/* ─── Toggle ─── */
+.settings-toggle {
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--soft-line);
+  border: none;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.2s ease;
+  padding: 0;
+}
+
+.settings-toggle.is-on {
+  background: rgb(34, 197, 94);
+}
+
+.settings-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s ease;
+}
+
+.settings-toggle.is-on .settings-toggle-thumb {
+  transform: translateX(20px);
+}
+
+/* ─── Theme toggle ─── */
+.settings-theme-toggle {
+  display: flex;
+  border: 1px solid var(--soft-line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.settings-theme-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.settings-theme-btn.is-active {
+  background: var(--ink);
+  color: var(--surface, white);
+}
+
+.dark .settings-theme-btn.is-active {
+  background: var(--surface, white);
+  color: var(--ink);
+}
+
+/* ─── Action buttons ─── */
+.settings-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--soft-line);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--ink);
+  font-weight: 500;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.settings-action-btn:hover {
+  border-color: var(--muted);
+}
+
+.settings-danger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  color: rgb(220, 38, 38);
+  font-weight: 500;
+  transition: background 0.15s ease;
+}
+
+.settings-danger-btn:hover {
+  background: rgba(239, 68, 68, 0.14);
+}
+
+/* ─── Sessions ─── */
+.settings-sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-session-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  background: var(--soft-line);
+  border-radius: 8px;
+  gap: 12px;
+}
+
+.settings-session-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.settings-session-info strong {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.settings-session-info small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.settings-revoke-btn {
+  padding: 4px 12px;
+  background: transparent;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 6px;
+  color: rgb(220, 38, 38);
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  flex-shrink: 0;
+}
+
+.settings-revoke-btn:hover {
+  background: rgba(239, 68, 68, 0.10);
+}
+
+/* ─── Version ─── */
+.settings-version {
+  font-size: 13px;
+  color: var(--muted);
+  font-family: monospace;
+}
+
+/* ─── Save indicator ─── */
+.settings-save-indicator {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  background: rgb(34, 197, 94);
+  color: white;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.3);
+  z-index: 1000;
+  animation: settings-saved-in 0.2s ease-out;
+}
+
+@keyframes settings-saved-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

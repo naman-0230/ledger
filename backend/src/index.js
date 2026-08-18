@@ -47,6 +47,7 @@ import pulsePubsubRouter from "./routes/pulse-pubsub.js";
 import pulseSecurityViewRouter from "./routes/pulse-security-view.js";
 import pulseSearchRouter from "./routes/pulse-search.js";
 import pulseBackupRouter from "./routes/pulse-backup.js";
+import daybookSettingsRouter from "./routes/daybook-settings.js";
 
 import helmet from "helmet";
 import {
@@ -187,6 +188,7 @@ app.use("/news", readLimiter, newsRouter);
 // Pulse routes with appropriate limits
 app.use("/ai", aiLimiter, aiRouter);
 app.use("/ai/daybook", aiLimiter, daybookAiRouter);
+app.use("/daybook-settings", readLimiter, daybookSettingsRouter);
 
 app.use("/pulse/auth", authLimiter, pulseAuthRouter);
 app.use("/pulse/emails", readLimiter, pulseEmailsRouter);
