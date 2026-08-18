@@ -1,23 +1,39 @@
 import {
   Activity,
   ArrowLeft,
+  Bell,
+  BookOpen,
   Bot,
+  Briefcase,
+  Calendar,
   Check,
+  Compass,
   Database,
   Download,
+  Dumbbell,
   Eye,
+  Heart,
+  Home,
   Key,
+  KeyRound,
+  LayoutDashboard,
   Loader2,
   Monitor,
   Moon,
+  Music,
   Palette,
   Shield,
   ShieldCheck,
+  ShoppingBag,
   Smartphone,
+  Sparkles,
   Sun,
+  Target,
   Trash2,
   Upload,
   User,
+  UsersRound,
+  WalletCards,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -36,6 +52,9 @@ const SECTIONS = [
   { id: "profile", label: "Profile", icon: User },
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "ai", label: "AI", icon: Bot },
+  { id: "notifications", label: "Notifications", icon: Bell },
+  { id: "home-tiles", label: "Home Page", icon: LayoutDashboard },
+  { id: "section-defaults", label: "Section Defaults", icon: Target },
   { id: "data", label: "Data & Privacy", icon: Database },
   { id: "security", label: "Security", icon: ShieldCheck },
   { id: "app", label: "App", icon: Smartphone },
@@ -463,6 +482,737 @@ export default function SettingsPage() {
               </SettingRow>
             </div>
           </section>
+
+          {/* ═══════════════════════════════════════════
+               NOTIFICATIONS & NUDGES
+             ═══════════════════════════════════════════ */}
+          <section id="settings-notifications" className="settings-section">
+            <div className="settings-section-header">
+              <Bell size={16} />
+              <div>
+                <h2>Notifications & Nudges</h2>
+                <p>Control what appears in the bell, banner, and home page nudges</p>
+              </div>
+            </div>
+
+            {/* ── General ── */}
+            <div className="settings-card">
+              <h3>General</h3>
+
+              <SettingRow label="Notification mode" description="How aggressively notifications surface">
+                <Dropdown
+                  options={[
+                    { value: "all", label: "All notifications" },
+                    { value: "urgent-only", label: "Urgent only" },
+                    { value: "off", label: "Off (silent)" },
+                  ]}
+                  value={getSetting("notif_mode", "all")}
+                  onChange={(v) => saveSetting("notif_mode", v)}
+                  size="sm"
+                />
+              </SettingRow>
+
+              <SettingRow label="Max notifications in bell" description="How many to show in the dropdown">
+                <Dropdown
+                  options={[
+                    { value: 10, label: "10" },
+                    { value: 15, label: "15" },
+                    { value: 25, label: "25 (default)" },
+                    { value: 50, label: "50" },
+                  ]}
+                  value={getSetting("notif_max_bell", 25)}
+                  onChange={(v) => saveSetting("notif_max_bell", v)}
+                  size="sm"
+                />
+              </SettingRow>
+            </div>
+
+            {/* ── Plan ── */}
+            <div className="settings-card">
+              <h3>
+                <Target size={12} style={{ verticalAlign: "middle", marginRight: 6 }} />
+                Plan — Tasks, Habits, Goals
+              </h3>
+
+              <SettingRow label="Task overdue notifications" description="Alert when tasks pass their due date">
+                <SettingsToggle
+                  checked={getSetting("notif_task_overdue", true)}
+                  onChange={(v) => saveSetting("notif_task_overdue", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Goal review reminders" description="Remind when a goal's review date arrives">
+                <SettingsToggle
+                  checked={getSetting("notif_goal_review", true)}
+                  onChange={(v) => saveSetting("notif_goal_review", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Habit reminders" description="Time-based habit nudges (morning/evening)">
+                <SettingsToggle
+                  checked={getSetting("notif_habit_reminders", true)}
+                  onChange={(v) => saveSetting("notif_habit_reminders", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Streak celebration threshold" description="Minimum streak length to trigger confetti">
+                <Dropdown
+                  options={[
+                    { value: 3, label: "3 days" },
+                    { value: 5, label: "5 days" },
+                    { value: 7, label: "7 days" },
+                    { value: 14, label: "14 days" },
+                    { value: 0, label: "Off" },
+                  ]}
+                  value={getSetting("notif_streak_threshold", 3)}
+                  onChange={(v) => saveSetting("notif_streak_threshold", v)}
+                  size="sm"
+                />
+              </SettingRow>
+            </div>
+
+            {/* ── Grow ── */}
+            <div className="settings-card">
+              <h3>
+                <Sparkles size={12} style={{ verticalAlign: "middle", marginRight: 6 }} />
+                Grow — Skills, Vocab, Flashcards, Knowledge
+              </h3>
+
+              <SettingRow label="Review session nudge on Home" description="Show 'N cards due for review' tile">
+                <SettingsToggle
+                  checked={getSetting("notif_review_nudge", true)}
+                  onChange={(v) => saveSetting("notif_review_nudge", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Max cards per review session" description="Limit to prevent burnout">
+                <Dropdown
+                  options={[
+                    { value: 20, label: "20 cards" },
+                    { value: 30, label: "30 cards" },
+                    { value: 50, label: "50 cards (default)" },
+                    { value: 100, label: "100 cards" },
+                    { value: 0, label: "No limit" },
+                  ]}
+                  value={getSetting("review_max_cards", 50)}
+                  onChange={(v) => saveSetting("review_max_cards", v)}
+                  size="sm"
+                />
+              </SettingRow>
+
+              <SettingRow label="Word of the day on Grow page" description="Show the AI word suggestion card">
+                <SettingsToggle
+                  checked={getSetting("notif_wod_enabled", true)}
+                  onChange={(v) => saveSetting("notif_wod_enabled", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Skill staleness threshold" description="Days without practice before a skill is flagged as stale">
+                <Dropdown
+                  options={[
+                    { value: 14, label: "14 days" },
+                    { value: 21, label: "21 days" },
+                    { value: 30, label: "30 days (default)" },
+                    { value: 60, label: "60 days" },
+                    { value: 0, label: "Off" },
+                  ]}
+                  value={getSetting("grow_stale_days", 30)}
+                  onChange={(v) => saveSetting("grow_stale_days", v)}
+                  size="sm"
+                />
+              </SettingRow>
+            </div>
+
+            {/* ── Hobbies ── */}
+            <div className="settings-card">
+              <h3>
+                <Heart size={12} style={{ verticalAlign: "middle", marginRight: 6 }} />
+                Hobbies
+              </h3>
+
+              <SettingRow label="Hobby staleness threshold" description="Days without practice before flagged">
+                <Dropdown
+                  options={[
+                    { value: 14, label: "14 days" },
+                    { value: 21, label: "21 days" },
+                    { value: 30, label: "30 days (default)" },
+                    { value: 60, label: "60 days" },
+                    { value: 0, label: "Off" },
+                  ]}
+                  value={getSetting("hobby_stale_days", 30)}
+                  onChange={(v) => saveSetting("hobby_stale_days", v)}
+                  size="sm"
+                />
+              </SettingRow>
+
+              <SettingRow label="Recurring session reminders" description="Calendar events for recurring hobby sessions">
+                <SettingsToggle
+                  checked={getSetting("notif_hobby_recurring", true)}
+                  onChange={(v) => saveSetting("notif_hobby_recurring", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Consistency indicator" description="Show frequency goal vs actual comparison on hobby cards">
+                <SettingsToggle
+                  checked={getSetting("hobby_consistency_enabled", true)}
+                  onChange={(v) => saveSetting("hobby_consistency_enabled", v)}
+                />
+              </SettingRow>
+            </div>
+
+            {/* ── Media ── */}
+            <div className="settings-card">
+              <h3>
+                <BookOpen size={12} style={{ verticalAlign: "middle", marginRight: 6 }} />
+                Media Log
+              </h3>
+
+              <SettingRow label="Upcoming releases check" description="Auto-fetch new episodes for tracked series">
+                <SettingsToggle
+                  checked={getSetting("notif_media_releases", true)}
+                  onChange={(v) => saveSetting("notif_media_releases", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="New season notification window" description="Days before a release to start showing alerts">
+                <Dropdown
+                  options={[
+                    { value: 3, label: "3 days" },
+                    { value: 7, label: "7 days (default)" },
+                    { value: 14, label: "14 days" },
+                    { value: 30, label: "30 days" },
+                  ]}
+                  value={getSetting("media_release_window_days", 7)}
+                  onChange={(v) => saveSetting("media_release_window_days", v)}
+                  size="sm"
+                />
+              </SettingRow>
+            </div>
+
+            {/* ── People ── */}
+            <div className="settings-card">
+              <h3>
+                <UsersRound size={12} style={{ verticalAlign: "middle", marginRight: 6 }} />
+                People
+              </h3>
+
+              <SettingRow label="Birthday notifications" description="Alert when someone's birthday is approaching">
+                <SettingsToggle
+                  checked={getSetting("notif_birthday", true)}
+                  onChange={(v) => saveSetting("notif_birthday", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Birthday alert window (bell)" description="Days before birthday to show in notification bell">
+                <Dropdown
+                  options={[
+                    { value: 1, label: "1 day" },
+                    { value: 3, label: "3 days (default)" },
+                    { value: 5, label: "5 days" },
+                    { value: 7, label: "7 days" },
+                  ]}
+                  value={getSetting("birthday_bell_days", 3)}
+                  onChange={(v) => saveSetting("birthday_bell_days", v)}
+                  size="sm"
+                />
+              </SettingRow>
+
+              <SettingRow label="Birthday Home tile window" description="Days before birthday to show on Home page">
+                <Dropdown
+                  options={[
+                    { value: 3, label: "3 days" },
+                    { value: 7, label: "7 days (default)" },
+                    { value: 14, label: "14 days" },
+                    { value: 30, label: "30 days" },
+                  ]}
+                  value={getSetting("birthday_home_days", 7)}
+                  onChange={(v) => saveSetting("birthday_home_days", v)}
+                  size="sm"
+                />
+              </SettingRow>
+
+              <SettingRow label="Anniversary notifications" description="Alert for upcoming anniversaries">
+                <SettingsToggle
+                  checked={getSetting("notif_anniversary", true)}
+                  onChange={(v) => saveSetting("notif_anniversary", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Important date notifications" description="Alert for custom important dates (with calendar flag)">
+                <SettingsToggle
+                  checked={getSetting("notif_important_dates", true)}
+                  onChange={(v) => saveSetting("notif_important_dates", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Reach-out nudges" description="Show 'time to reach out' for stale contacts">
+                <SettingsToggle
+                  checked={getSetting("notif_reach_out", true)}
+                  onChange={(v) => saveSetting("notif_reach_out", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Default stale contact threshold" description="Days without contact before nudging (overridden per person if they have a frequency goal)">
+                <Dropdown
+                  options={[
+                    { value: 14, label: "14 days" },
+                    { value: 21, label: "21 days" },
+                    { value: 30, label: "30 days (default)" },
+                    { value: 45, label: "45 days" },
+                    { value: 60, label: "60 days" },
+                  ]}
+                  value={getSetting("people_stale_days", 30)}
+                  onChange={(v) => saveSetting("people_stale_days", v)}
+                  size="sm"
+                />
+              </SettingRow>
+            </div>
+
+            {/* ── Finance ── */}
+            <div className="settings-card">
+              <h3>
+                <WalletCards size={12} style={{ verticalAlign: "middle", marginRight: 6 }} />
+                Finance
+              </h3>
+
+              <SettingRow label="Budget over-threshold alert" description="Notify when spending exceeds this % of budget">
+                <Dropdown
+                  options={[
+                    { value: 80, label: "80%" },
+                    { value: 90, label: "90% (default)" },
+                    { value: 95, label: "95%" },
+                    { value: 100, label: "100% (only on overspend)" },
+                  ]}
+                  value={getSetting("finance_budget_alert_pct", 90)}
+                  onChange={(v) => saveSetting("finance_budget_alert_pct", v)}
+                  size="sm"
+                />
+              </SettingRow>
+
+              <SettingRow label="Subscription renewal window" description="Days before renewal to show notification">
+                <Dropdown
+                  options={[
+                    { value: 3, label: "3 days" },
+                    { value: 5, label: "5 days" },
+                    { value: 7, label: "7 days (default)" },
+                    { value: 14, label: "14 days" },
+                  ]}
+                  value={getSetting("finance_sub_window_days", 7)}
+                  onChange={(v) => saveSetting("finance_sub_window_days", v)}
+                  size="sm"
+                />
+              </SettingRow>
+
+              <SettingRow label="IOU unsettled threshold" description="Days before an IOU gets flagged as overdue">
+                <Dropdown
+                  options={[
+                    { value: 7, label: "7 days" },
+                    { value: 14, label: "14 days (default)" },
+                    { value: 30, label: "30 days" },
+                    { value: 60, label: "60 days" },
+                  ]}
+                  value={getSetting("finance_iou_threshold_days", 14)}
+                  onChange={(v) => saveSetting("finance_iou_threshold_days", v)}
+                  size="sm"
+                />
+              </SettingRow>
+            </div>
+
+            {/* ── Wishlist ── */}
+            <div className="settings-card">
+              <h3>
+                <ShoppingBag size={12} style={{ verticalAlign: "middle", marginRight: 6 }} />
+                Wishlist
+              </h3>
+
+              <SettingRow label="Impulse control threshold" description="Days on wishlist before 'sitting too long' nudge">
+                <Dropdown
+                  options={[
+                    { value: 14, label: "14 days" },
+                    { value: 21, label: "21 days" },
+                    { value: 30, label: "30 days (default)" },
+                    { value: 60, label: "60 days" },
+                    { value: 0, label: "Off" },
+                  ]}
+                  value={getSetting("wishlist_impulse_days", 30)}
+                  onChange={(v) => saveSetting("wishlist_impulse_days", v)}
+                  size="sm"
+                />
+              </SettingRow>
+
+              <SettingRow label="Skincare expiration warning" description="Days before expiration to start warning">
+                <Dropdown
+                  options={[
+                    { value: 14, label: "14 days" },
+                    { value: 30, label: "30 days (default)" },
+                    { value: 60, label: "60 days" },
+                    { value: 90, label: "90 days" },
+                  ]}
+                  value={getSetting("wishlist_expiry_warn_days", 30)}
+                  onChange={(v) => saveSetting("wishlist_expiry_warn_days", v)}
+                  size="sm"
+                />
+              </SettingRow>
+
+              <SettingRow label="Revisit date reminders" description="Notify when a wishlist item's revisit date arrives">
+                <SettingsToggle
+                  checked={getSetting("notif_wishlist_revisit", true)}
+                  onChange={(v) => saveSetting("notif_wishlist_revisit", v)}
+                />
+              </SettingRow>
+            </div>
+
+            {/* ── Travel ── */}
+            <div className="settings-card">
+              <h3>
+                <Compass size={12} style={{ verticalAlign: "middle", marginRight: 6 }} />
+                Travel
+              </h3>
+
+              <SettingRow label="Upcoming trip notification window" description="Days before departure to start alerting">
+                <Dropdown
+                  options={[
+                    { value: 3, label: "3 days" },
+                    { value: 5, label: "5 days" },
+                    { value: 7, label: "7 days (default)" },
+                    { value: 14, label: "14 days" },
+                    { value: 30, label: "30 days" },
+                  ]}
+                  value={getSetting("travel_trip_window_days", 7)}
+                  onChange={(v) => saveSetting("travel_trip_window_days", v)}
+                  size="sm"
+                />
+              </SettingRow>
+
+              <SettingRow label="Document expiration alerts" description="Alert for expiring travel documents (passport, visa)">
+                <SettingsToggle
+                  checked={getSetting("notif_travel_doc_expiry", true)}
+                  onChange={(v) => saveSetting("notif_travel_doc_expiry", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Post-trip reflection nudge" description="Remind to add reflection after trip ends">
+                <SettingsToggle
+                  checked={getSetting("notif_travel_reflect", true)}
+                  onChange={(v) => saveSetting("notif_travel_reflect", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Planning nudge" description="Alert when booked trip is missing packing/docs">
+                <SettingsToggle
+                  checked={getSetting("notif_travel_planning", true)}
+                  onChange={(v) => saveSetting("notif_travel_planning", v)}
+                />
+              </SettingRow>
+            </div>
+
+            {/* ── Vault ── */}
+            <div className="settings-card">
+              <h3>
+                <KeyRound size={12} style={{ verticalAlign: "middle", marginRight: 6 }} />
+                Vault
+              </h3>
+
+              <SettingRow label="Document expiration alerts" description="Notify for expiring vault documents">
+                <SettingsToggle
+                  checked={getSetting("notif_vault_doc_expiry", true)}
+                  onChange={(v) => saveSetting("notif_vault_doc_expiry", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Warranty expiration alerts" description="Notify for expiring warranties">
+                <SettingsToggle
+                  checked={getSetting("notif_vault_warranty", true)}
+                  onChange={(v) => saveSetting("notif_vault_warranty", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Insurance renewal alerts" description="Notify for upcoming insurance renewals">
+                <SettingsToggle
+                  checked={getSetting("notif_vault_insurance", true)}
+                  onChange={(v) => saveSetting("notif_vault_insurance", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Vault expiration Home tile" description="Show expiring documents/warranties on Home page">
+                <SettingsToggle
+                  checked={getSetting("home_vault_expiry_tile", true)}
+                  onChange={(v) => saveSetting("home_vault_expiry_tile", v)}
+                />
+              </SettingRow>
+            </div>
+          </section>
+
+          {/* ═══════════════════════════════════════════
+               HOME PAGE TILES
+             ═══════════════════════════════════════════ */}
+          <section id="settings-home-tiles" className="settings-section">
+            <div className="settings-section-header">
+              <LayoutDashboard size={16} />
+              <div>
+                <h2>Home Page</h2>
+                <p>Show or hide tiles on your home dashboard</p>
+              </div>
+            </div>
+
+            <div className="settings-card">
+              <h3>Top area</h3>
+
+              <SettingRow label="Momentum tile" description="Today's stats (tasks done, habits checked, items created)">
+                <SettingsToggle
+                  checked={getSetting("home_momentum", true)}
+                  onChange={(v) => saveSetting("home_momentum", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Goal review tile" description="Goals due for review">
+                <SettingsToggle
+                  checked={getSetting("home_goal_review", true)}
+                  onChange={(v) => saveSetting("home_goal_review", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Someday review tile" description="Quarterly prompt to revisit someday items">
+                <SettingsToggle
+                  checked={getSetting("home_someday_review", true)}
+                  onChange={(v) => saveSetting("home_someday_review", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Area balance tile" description="This week's activity by life area">
+                <SettingsToggle
+                  checked={getSetting("home_area_balance", true)}
+                  onChange={(v) => saveSetting("home_area_balance", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Habit time block tile" description="Morning/evening habit reminders">
+                <SettingsToggle
+                  checked={getSetting("home_habit_block", true)}
+                  onChange={(v) => saveSetting("home_habit_block", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Reflection prompt tile" description="Saturday weekly reflection nudge">
+                <SettingsToggle
+                  checked={getSetting("home_reflection_prompt", true)}
+                  onChange={(v) => saveSetting("home_reflection_prompt", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Manifesto tile" description="Daily rotating principle from your manifesto">
+                <SettingsToggle
+                  checked={getSetting("home_manifesto", true)}
+                  onChange={(v) => saveSetting("home_manifesto", v)}
+                />
+              </SettingRow>
+            </div>
+
+            <div className="settings-card">
+              <h3>Digests</h3>
+
+              <SettingRow label="Weekly digest" description="Weekly recap tile">
+                <SettingsToggle
+                  checked={getSetting("home_weekly_digest", true)}
+                  onChange={(v) => saveSetting("home_weekly_digest", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Monthly digest" description="Monthly recap (1st-7th of each month)">
+                <SettingsToggle
+                  checked={getSetting("home_monthly_digest", true)}
+                  onChange={(v) => saveSetting("home_monthly_digest", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Yearly digest" description="Year-in-review (January only)">
+                <SettingsToggle
+                  checked={getSetting("home_yearly_digest", true)}
+                  onChange={(v) => saveSetting("home_yearly_digest", v)}
+                />
+              </SettingRow>
+            </div>
+
+            <div className="settings-card">
+              <h3>Nudge tiles</h3>
+
+              <SettingRow label="Upcoming trip tile" description="Shows nearest upcoming trip with countdown">
+                <SettingsToggle
+                  checked={getSetting("home_upcoming_trip", true)}
+                  onChange={(v) => saveSetting("home_upcoming_trip", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Upcoming birthday tile" description="Birthday within 7 days">
+                <SettingsToggle
+                  checked={getSetting("home_birthday_tile", true)}
+                  onChange={(v) => saveSetting("home_birthday_tile", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Daily review tile" description="Vocab/flashcard review session prompt">
+                <SettingsToggle
+                  checked={getSetting("home_review_tile", true)}
+                  onChange={(v) => saveSetting("home_review_tile", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Currently consuming tile" description="Media you're currently watching/reading">
+                <SettingsToggle
+                  checked={getSetting("home_consuming_tile", true)}
+                  onChange={(v) => saveSetting("home_consuming_tile", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Currently learning tile" description="Skills and hobbies you're actively working on">
+                <SettingsToggle
+                  checked={getSetting("home_learning_tile", true)}
+                  onChange={(v) => saveSetting("home_learning_tile", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Reach-out tile" description="People you haven't contacted recently">
+                <SettingsToggle
+                  checked={getSetting("home_reachout_tile", true)}
+                  onChange={(v) => saveSetting("home_reachout_tile", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Wishlist nudges tile" description="Items sitting too long, revisit-due, expiring skincare">
+                <SettingsToggle
+                  checked={getSetting("home_wishlist_nudge", true)}
+                  onChange={(v) => saveSetting("home_wishlist_nudge", v)}
+                />
+              </SettingRow>
+
+              <SettingRow label="Vault expiration tile" description="Expiring documents, warranties, insurance">
+                <SettingsToggle
+                  checked={getSetting("home_vault_tile", true)}
+                  onChange={(v) => saveSetting("home_vault_tile", v)}
+                />
+              </SettingRow>
+            </div>
+          </section>
+
+          {/* ═══════════════════════════════════════════
+               SECTION DEFAULTS
+             ═══════════════════════════════════════════ */}
+          <section id="settings-section-defaults" className="settings-section">
+            <div className="settings-section-header">
+              <Target size={16} />
+              <div>
+                <h2>Section Defaults</h2>
+                <p>Default values used across sections when creating new items</p>
+              </div>
+            </div>
+
+            <div className="settings-card">
+              <h3>Finance</h3>
+
+              <SettingRow label="Default transaction currency" description="Pre-selected currency for new transactions">
+                <Dropdown
+                  options={CURRENCIES.map((c) => ({ value: c, label: c }))}
+                  value={getSetting("default_currency", "INR")}
+                  onChange={(v) => saveSetting("default_currency", v)}
+                  size="sm"
+                />
+              </SettingRow>
+            </div>
+
+            <div className="settings-card">
+              <h3>Grow</h3>
+
+              <SettingRow label="Default vocab language" description="Pre-selected language for new vocabulary words">
+                <Dropdown
+                  options={[
+                    { value: "english", label: "English" },
+                    { value: "spanish", label: "Spanish" },
+                    { value: "french", label: "French" },
+                    { value: "german", label: "German" },
+                    { value: "japanese", label: "Japanese" },
+                    { value: "hindi", label: "Hindi" },
+                    { value: "korean", label: "Korean" },
+                    { value: "other", label: "Other" },
+                  ]}
+                  value={getSetting("default_vocab_language", "english")}
+                  onChange={(v) => saveSetting("default_vocab_language", v)}
+                  size="sm"
+                />
+              </SettingRow>
+
+              <SettingRow label="Default flashcard deck" description="Pre-filled deck name for new flashcards">
+                <input
+                  className="settings-input"
+                  value={getSetting("default_flashcard_deck", "")}
+                  onChange={(e) => saveSetting("default_flashcard_deck", e.target.value)}
+                  placeholder="Leave empty for no default"
+                />
+              </SettingRow>
+            </div>
+
+            <div className="settings-card">
+              <h3>People</h3>
+
+              <SettingRow label="Default contact frequency goal" description="Pre-selected reach-out frequency for new people">
+                <Dropdown
+                  options={[
+                    { value: "", label: "No default" },
+                    { value: "weekly", label: "Weekly" },
+                    { value: "monthly", label: "Monthly" },
+                    { value: "quarterly", label: "Quarterly" },
+                    { value: "yearly", label: "Yearly" },
+                  ]}
+                  value={getSetting("default_people_frequency", "")}
+                  onChange={(v) => saveSetting("default_people_frequency", v)}
+                  size="sm"
+                />
+              </SettingRow>
+
+              <SettingRow label="People view birthday window" description="Days before birthday to show in 'Birthday soon' section">
+                <Dropdown
+                  options={[
+                    { value: 7, label: "7 days" },
+                    { value: 15, label: "15 days (default)" },
+                    { value: 30, label: "30 days" },
+                    { value: 60, label: "60 days" },
+                  ]}
+                  value={getSetting("people_birthday_window", 15)}
+                  onChange={(v) => saveSetting("people_birthday_window", v)}
+                  size="sm"
+                />
+              </SettingRow>
+            </div>
+
+            <div className="settings-card">
+              <h3>Travel</h3>
+
+              <SettingRow label="Post-trip reflection window" description="Days after trip ends before the reflection nudge fires">
+                <Dropdown
+                  options={[
+                    { value: 3, label: "3 days" },
+                    { value: 7, label: "7 days" },
+                    { value: 14, label: "14 days (default)" },
+                    { value: 30, label: "30 days" },
+                  ]}
+                  value={getSetting("travel_reflect_window_days", 14)}
+                  onChange={(v) => saveSetting("travel_reflect_window_days", v)}
+                  size="sm"
+                />
+              </SettingRow>
+            </div>
+
+            <div className="settings-card">
+              <h3>Wishlist</h3>
+
+              <SettingRow label="Received → Finance prompt" description="Prompt to create a finance expense when marking a wishlist item as received">
+                <SettingsToggle
+                  checked={getSetting("wishlist_received_finance_prompt", true)}
+                  onChange={(v) => saveSetting("wishlist_received_finance_prompt", v)}
+                />
+              </SettingRow>
+            </div>
+          </section>
+
 
           {/* ═══════════════════════════════════════════
                DATA & PRIVACY
