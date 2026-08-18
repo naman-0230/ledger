@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { dateDistance, displayDate, formatMoney } from "../../lib/utils";
 import { DEFAULT_CURRENCY } from "../../lib/constants";
 import AddButton from "../shared/AddButton";
@@ -30,6 +31,8 @@ import FinanceGoalsView from "../finance/FinanceGoalsView";
 import SectionIntro from "../shared/SectionIntro";
 
 export default function FinanceView({ items, onAdd, onEdit, onPatch, onTransfer }) {
+
+  const queryClient = useQueryClient();
   const [tab, setTab] = useState(() => {
     if (typeof window === "undefined") return "overview";
     const hash = window.location.hash.replace("#", "");
@@ -148,8 +151,8 @@ export default function FinanceView({ items, onAdd, onEdit, onPatch, onTransfer 
     (i) => i.type === "investment" && !i.isArchived,
   );
 
-  async function refreshPage() {
-    window.location.reload();
+  function refreshPage() {
+    queryClient.invalidateQueries({ queryKey: ["items"] });
   }
 
   return (

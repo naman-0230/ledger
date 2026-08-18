@@ -1,5 +1,7 @@
 import { Archive, CheckSquare, RefreshCw, Square } from "lucide-react";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+
 import { sectionConfigs } from "../../lib/sections";
 import { displayDate, groupBy, titleCase } from "../../lib/utils";
 import Dropdown from "../shared/Dropdown";
@@ -10,6 +12,8 @@ import StatusPill from "../shared/StatusPill";
 const API_URL = import.meta.env.VITE_API_URL;
 
 export default function ArchiveView({ items, onPatch }) {
+
+  const queryClient = useQueryClient();
   const [filter, setFilter] = useState("all");
   const [selected, setSelected] = useState(new Set());
   const [busy, setBusy] = useState(false);
@@ -52,8 +56,8 @@ export default function ArchiveView({ items, onPatch }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ids: Array.from(selected), action: "restore" }),
       });
-      clearSelection();
-      window.location.reload();
+clearSelection();
+queryClient.invalidateQueries({ queryKey: ["items"] });
     } finally {
       setBusy(false);
     }
@@ -68,8 +72,8 @@ export default function ArchiveView({ items, onPatch }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ids: Array.from(selected), action: "delete" }),
       });
-      clearSelection();
-      window.location.reload();
+clearSelection();
+queryClient.invalidateQueries({ queryKey: ["items"] });
     } finally {
       setBusy(false);
     }

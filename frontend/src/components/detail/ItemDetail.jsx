@@ -8,6 +8,7 @@ import {
   Trash2,
   Target,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { getFocusedGoalId, setFocusedGoalId } from "../../lib/personal";
 import { Link, useNavigate } from "react-router-dom";
@@ -463,6 +464,7 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
 
 function FocusToggleButton({ item }) {
   const isFocused = getFocusedGoalId() === item.id;
+  const queryClient = useQueryClient();
 
   function toggle() {
     if (isFocused) {
@@ -470,8 +472,7 @@ function FocusToggleButton({ item }) {
     } else {
       setFocusedGoalId(item.id);
     }
-    // Force a light reload so Home reflects the change immediately
-    window.location.reload();
+    queryClient.invalidateQueries({ queryKey: ["items"] });
   }
 
   return (

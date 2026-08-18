@@ -33,17 +33,42 @@ window.fetch = async function (input, init = {}) {
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App.jsx";
 import AuthGate from "./components/auth/AuthGate";
 import "./styles/global.css";
 import "./styles/auth.css";
 
+// ─── React Query client with sensible defaults ─────────────
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Data stays "fresh" for 2 minutes — no re-fetch on focus/mount during this window
+      staleTime: 2 * 60 * 1000,
+      // Cache persists for 10 minutes even if no component uses it
+      gcTime: 10 * 60 * 1000,
+      // Don't refetch when window regains focus (personal app, single user)
+      refetchOnWindowFocus: false,
+      // Retry once on failure
+      retry: 1,
+      // Don't throw errors — handle in components
+      throwOnError: false,
+    },
+    mutations: {
+      // Retry mutations once
+      retry: 1,
+    },
+  },
+});
+
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>
-      <AuthGate>
-        <App />
-      </AuthGate>
+      <QueryClientProvider client={queryClient}>
+        <AuthGate>
+          <App />
+        </AuthGate>
+      </QueryClientProvider>
     </BrowserRouter>
-  </React.StrictMode>
+  </React.StrictMode>,
 );

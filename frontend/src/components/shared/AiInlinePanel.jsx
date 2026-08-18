@@ -163,11 +163,14 @@ export default function AiInlinePanel({
     loadHistory();
   }, [expanded, historyLoaded, section, contextType, itemId]);
 
-  useEffect(() => {
-    // Scroll the messages container, not the whole page
+    useEffect(() => {
     const container = messagesEndRef.current?.parentElement;
     if (container) {
-      container.scrollTop = container.scrollHeight;
+      // Smooth animated scroll instead of instant jump
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: "smooth",
+      });
     }
   }, [messages, loading]);
 

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   daysSinceLastPractice,
   getLastPracticedDate,
@@ -114,6 +115,9 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
   const [viewMode, setViewMode] = useState("grid");
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewFilter, setReviewFilter] = useState({});
+  
+  
+  const queryClient = useQueryClient();
 
   const activeItems = items.filter((i) => !i.isArchived);
 
@@ -510,7 +514,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
         <div className="grow-sections">
           {/* ─── Generate flashcards button (Flashcards tab only) ─── */}
           {typeFilter === "flashcard" && (
-            <GenerateFlashcardsButton onRefresh={() => window.location.reload()} />
+            <GenerateFlashcardsButton onRefresh={() => queryClient.invalidateQueries({ queryKey: ["items"] })} />
           )}
 
           {Array.from(grouped.byDeck.entries())
@@ -620,7 +624,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
         <div className="grow-sections">
           {/* ─── Generate flashcards button (Flashcards tab only) ─── */}
           {typeFilter === "flashcard" && (
-            <GenerateFlashcardsButton onRefresh={() => window.location.reload()} />
+            <GenerateFlashcardsButton onRefresh={() => queryClient.invalidateQueries({ queryKey: ["items"] })} />
           )}
           <StatusSection
             label={`${sorted.length} results`}

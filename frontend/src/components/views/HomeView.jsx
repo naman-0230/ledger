@@ -8,6 +8,7 @@ import {
   Pin,
   Plus,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import WeeklyDigestTile from "../home/WeeklyDigestTile";
 import MonthlyDigestTile from "../home/MonthlyDigestTile";
@@ -104,6 +105,8 @@ export default function HomeView({
   onOpenReflection,
   onLoadNotifications,
 }) {
+
+  const queryClient = useQueryClient();
   const today = todayISO();
   const hour = new Date().getHours();
 
@@ -406,10 +409,10 @@ export default function HomeView({
       {/* People + Wishlist nudges row — both stand alone */}
       <div className="home-strips-row">
         <ReachOutTile
-          items={items}
-          onView={onView}
-          onRefresh={() => window.location.reload()}
-        />
+  items={items}
+  onView={onView}
+  onRefresh={() => queryClient.invalidateQueries({ queryKey: ["items"] })}
+/>
         <WishlistNudgesTile items={items} onView={onView} />
       </div>
 

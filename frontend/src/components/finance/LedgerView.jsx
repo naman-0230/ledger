@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+
 import { displayDate, formatMoney, todayISO } from "../../lib/utils";
 import CategoryPicker from "../shared/CategoryPicker";
 import AccountPicker from "../shared/AccountPicker";
@@ -59,6 +61,8 @@ function formatGroupDate(day) {
 }
 
 export default function LedgerView({ items, onAdd, onEdit }) {
+
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("date-desc");
@@ -324,8 +328,8 @@ export default function LedgerView({ items, onAdd, onEdit }) {
         }),
       });
       if (!res.ok) throw new Error();
-      clearSelection();
-      window.location.reload();
+clearSelection();
+queryClient.invalidateQueries({ queryKey: ["items"] });
     } catch {
       alert("Bulk operation failed.");
     }

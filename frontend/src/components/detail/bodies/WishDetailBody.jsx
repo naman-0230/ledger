@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import LinkedItemsList from "../../shared/LinkedItemsList";
 import ReceivedFinanceModal from "../../shared/ReceivedFinanceModal";
 import { daysSinceDate, displayDate, formatMoney, todayISO } from "../../../lib/utils";
@@ -35,6 +36,9 @@ const PRIORITY_META = {
 // ─── Component ─────────────────────────
 
 export default function WishDetailBody({ item }) {
+
+  const queryClient = useQueryClient();
+
   const d = item.details ?? {};
   const type = item.type; // wish | clothes | skincare
   const priority = d.priority || "someday";
@@ -86,7 +90,9 @@ export default function WishDetailBody({ item }) {
       });
       setShowReceivedModal(false);
       // Reload page to reflect new state
-      window.location.reload();
+      queryClient.invalidateQueries({ queryKey: ["items"] });
+queryClient.invalidateQueries({ queryKey: ["item", item.id] });
+setShowReceivedModal(false);
     } catch {
       setUpdating(false);
     }
@@ -108,7 +114,8 @@ export default function WishDetailBody({ item }) {
           },
         }),
       });
-      window.location.reload();
+      queryClient.invalidateQueries({ queryKey: ["items"] });
+queryClient.invalidateQueries({ queryKey: ["item", item.id] });
     } catch {
       setUpdating(false);
     }

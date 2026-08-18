@@ -24,7 +24,7 @@ import {
   Users,
   Waves,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import LinkedItemsList from "../../shared/LinkedItemsList";
 import ProgressBar from "../../shared/ProgressBar";
@@ -89,24 +89,24 @@ export default function TripDetailBody({ item, spent, expenses }) {
   // Fetch trip-linked sub-items
   const [subItems, setSubItems] = useState({ packing: [], documents: [], itinerary: [] });
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  useState(() => {
-    async function loadSubItems() {
-      try {
-        const res = await fetch(`${API_URL}/items?section=travel`, { cache: "no-store" });
-        const data = await res.json();
-        const all = (data.items ?? []).filter((i) => !i.isArchived);
-        setSubItems({
-          packing: all.filter((i) => i.type === "packing" && i.details?.tripId === item.id),
-          documents: all.filter((i) => i.type === "document" && i.details?.tripId === item.id),
-          itinerary: all.filter((i) => i.type === "itinerary" && i.details?.tripId === item.id),
-        });
-      } catch {}
-      setLoading(false);
-    }
-    loadSubItems();
-    return () => {};
-  });
+useEffect(() => {
+  async function loadSubItems() {
+    try {
+      const res = await fetch(`${API_URL}/items?section=travel`, { cache: "no-store" });
+      const data = await res.json();
+      const all = (data.items ?? []).filter((i) => !i.isArchived);
+      setSubItems({
+        packing: all.filter((i) => i.type === "packing" && i.details?.tripId === item.id),
+        documents: all.filter((i) => i.type === "document" && i.details?.tripId === item.id),
+        itinerary: all.filter((i) => i.type === "itinerary" && i.details?.tripId === item.id),
+      });
+    } catch {}
+    setLoading(false);
+  }
+  loadSubItems();
+}, [item.id, refreshKey]);
 
   return (
     <div className="trip-detail-v2">
@@ -629,7 +629,7 @@ function PackingTab({ items, loading }) {
               </div>
               <ul className="trip-packing-list">
                 {list.map((i) => (
-                  <PackingLineItem key={i.id} item={i} />
+                  <PackingLineItem key={i.id} item={i} onRefresh={() => setRefreshKey((k) => k + 1)} />
                 ))}
               </ul>
             </div>
@@ -639,7 +639,7 @@ function PackingTab({ items, loading }) {
   );
 }
 
-function PackingLineItem({ item }) {
+function PackingLineItem({ item, onRefresh}) {
   const navigate = useNavigate();
   const d = item.details ?? {};
   const packed = Boolean(d.packed);
@@ -657,7 +657,7 @@ function PackingLineItem({ item }) {
           details: { ...d, packed: !packed },
         }),
       });
-      window.location.reload();
+      onRefresh?.();
     } catch {}
   }
 

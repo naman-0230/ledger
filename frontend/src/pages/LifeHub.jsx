@@ -24,6 +24,19 @@ import { BACKUP_REMINDER_DAYS } from "../lib/constants";
 import { habitStreak, lsGet, lsSet, todayISO } from "../lib/utils";
 import { personal } from "../lib/personal";
 import { ANIM, crossedMilestone, fireConfetti } from "../lib/animations";
+import {
+    useItems,
+    useArchivedItems,
+    useCheckins,
+    useNotifications,
+    usePatchItem,
+    useArchiveItem,
+    useToggleCheckin,
+    useQuickAdd,
+    useBulkAction,
+    useRefreshAll,
+    useQueryClient,
+} from "../hooks/useAppData";
 
 // Views
 import HomeView from "../components/views/HomeView";
@@ -197,9 +210,11 @@ function buildPrefillForModal(open, params) {
 }
 
 export default function LifeHub() {
-    const [items, setItems] = useState([]);
-    const [archivedItems, setArchivedItems] = useState([]);
-    const [checkins, setCheckins] = useState([]);
+    // React Query hooks — cached, instant navigation, background refresh
+    const { data: items = [], isLoading: itemsLoading } = useItems();
+    const { data: archivedItems = [] } = useArchivedItems();
+    const { data: checkins = [] } = useCheckins();
+    const { data: notifications = [] } = useNotifications();
     const [view, setView] = useState("home");
 
     // Restore last view from localStorage on mount
@@ -218,13 +233,13 @@ export default function LifeHub() {
     }, []);
 
     const [modal, setModal] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const loading = itemsLoading;
     const [moreOpen, setMoreOpen] = useState(false);
     const [dark, setDark] = useState(false);
     const [toast, setToast] = useState(null);
     const [importing, setImporting] = useState(null);
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const [notifications, setNotifications] = useState([]);
+
     const [notifOpen, setNotifOpen] = useState(false);
     const [recentlyCreated, setRecentlyCreated] = useState(new Set());
     const [transferOpen, setTransferOpen] = useState(false);
@@ -235,55 +250,28 @@ export default function LifeHub() {
 
     // ─── DATA LOADING ──────────────────────────
 
+    const refreshAll = useRefreshAll();
+    const queryClient = useQueryClient();
+
+    // Backward-compatible refresh function for components that need it
     const refresh = useCallback(async () => {
-        try {
-            const [itemRes, archiveRes, checkinRes] = await Promise.all([
-                fetch(`${API_URL}/items`, { cache: "no-store" }),
-                fetch(`${API_URL}/items?archived=true`, { cache: "no-store" }),
-                fetch(`${API_URL}/checkins`, { cache: "no-store" }),
-            ]);
-            const [itemData, archiveData, checkinData] = await Promise.all([
-                itemRes.json(),
-                archiveRes.json(),
-                checkinRes.json(),
-            ]);
-            setItems(itemData.items ?? []);
-            setArchivedItems(archiveData.items ?? []);
-            setCheckins(checkinData.checkins ?? []);
-        } catch {
-            setToast({ message: "Couldn't reach your local hub. Try refreshing.", kind: "error" });
-        } finally {
-            setLoading(false);
-        }
-    }, []);
+        refreshAll();
+    }, [refreshAll]);
 
-     const loadNotifications = useCallback(async () => {
-    try {
-      const res = await fetch(`${API_URL}/notifications`, { cache: "no-store" });
-      const data = await res.json();
-      // Filter out client-side dismissed birthday/anniversary notifications
-      const { filterActive } = await import("../lib/notificationDismissal");
-      setNotifications(filterActive(data.notifications ?? []));
-    } catch {
-      // silent
-    }
-  }, []);
+    const loadNotifications = useCallback(async () => {
+        queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    }, [queryClient]);
 
+    // Run rollover once on mount (doesn't need to be tied to data fetching)
     useEffect(() => {
-           async function boot() {
-      try {
-        await fetch(`${API_URL}/items/rollover`, { method: "POST" });
-      } catch { }
-      // Clean up old dismissed keys
-      try {
-        const { pruneOldDismissals } = await import("../lib/notificationDismissal");
-        pruneOldDismissals();
-      } catch {}
-      await refresh();
-      await loadNotifications();
-    }
-        boot();
-    }, [refresh, loadNotifications]);
+        fetch(`${API_URL}/items/rollover`, { method: "POST" }).catch(() => {});
+        // Prune old notification dismissals
+        try {
+            import("../lib/notificationDismissal").then(({ pruneOldDismissals }) => {
+                pruneOldDismissals();
+            });
+        } catch {}
+    }, []);
 
     // ─── THEME ──────────────────────────
 
@@ -453,51 +441,40 @@ export default function LifeHub() {
         }
     }
 
+    const patchMutation = usePatchItem();
+
     async function patchItem(id, patch) {
         try {
-            const res = await fetch(`${API_URL}/items/${id}`, {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(patch),
-            });
-            if (!res.ok) throw new Error();
-            await refresh();
-            await loadNotifications();
+            await patchMutation.mutateAsync({ id, patch });
         } catch {
             setToast({ message: "That change didn't save. Please try again.", kind: "error" });
         }
     }
 
+    const archiveMutation = useArchiveItem();
+
     async function archiveItem(id) {
         try {
-            const res = await fetch(`${API_URL}/items/${id}`, { method: "DELETE" });
-            if (!res.ok) throw new Error();
+            await archiveMutation.mutateAsync(id);
             setToast({ message: "Moved safely to your archive.", kind: "success" });
-            await refresh();
-            await loadNotifications();
         } catch {
             setToast({ message: "That entry couldn't be archived.", kind: "error" });
         }
     }
 
+    const checkinMutation = useToggleCheckin();
+
     async function toggleCheckin(habitId, extras = {}) {
         const beforeStreak = habitStreak(habitId, checkins);
         previousStreaks.current.set(habitId, beforeStreak);
         try {
-            const payload = {
+            await checkinMutation.mutateAsync({
                 habitId,
                 date: todayISO(),
                 ...(extras.note ? { note: extras.note } : {}),
                 ...(extras.unitCount !== undefined ? { unitCount: extras.unitCount } : {}),
                 ...(extras.updateOnly ? { updateOnly: true } : {}),
-            };
-            const res = await fetch(`${API_URL}/checkins`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload),
             });
-            if (!res.ok) throw new Error();
-            await refresh();
         } catch {
             setToast({ message: "Your check-in couldn't be saved.", kind: "error" });
         }
@@ -508,7 +485,7 @@ export default function LifeHub() {
             const details = item.details ?? {};
             const mediaType = details.mediaType || "movie";
 
-            const created = await fetch(`${API_URL}/items`, {
+            const createRes = await fetch(`${API_URL}/items`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -526,44 +503,29 @@ export default function LifeHub() {
                 }),
             });
 
-            if (created.ok) {
-                const data = await created.json();
+            if (createRes.ok) {
+                const data = await createRes.json();
                 if (data.item?.id) markAsNew(data.item.id);
             }
 
             await fetch(`${API_URL}/items/${item.id}`, { method: "DELETE" });
             setToast({ message: `${item.title} moved to your media log.`, kind: "success" });
-            await refresh();
+            refreshAll();
         } catch {
             setToast({ message: "Couldn't move that item. Please try again.", kind: "error" });
         }
     }
 
+    const quickAddMutation = useQuickAdd();
+
     async function quickAdd(parsed) {
         try {
-            const res = await fetch(`${API_URL}/items`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    section: parsed.section,
-                    type: parsed.type,
-                    title: parsed.title,
-                    status: "active",
-                    dueDate: parsed.dueDate,
-                    amount: parsed.amount,
-                    isPinned: parsed.isPinned,
-                }),
-            });
-            if (res.ok) {
-                const data = await res.json();
-                if (data.item?.id) markAsNew(data.item.id);
-            }
+            const data = await quickAddMutation.mutateAsync(parsed);
+            if (data.item?.id) markAsNew(data.item.id);
             setToast({
                 message: `Added to ${sectionConfigs[parsed.section].label}.`,
                 kind: "success",
             });
-            await refresh();
-            await loadNotifications();
         } catch {
             setToast({ message: "Couldn't quick-add that.", kind: "error" });
         }
@@ -571,19 +533,13 @@ export default function LifeHub() {
 
     // ─── BULK ACTIONS ──────────────────────────
 
+    const bulkMutation = useBulkAction();
+
     async function bulkArchive() {
         try {
-            const res = await fetch(`${API_URL}/items/bulk`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ids: bulk.ids, action: "archive" }),
-            });
-            if (!res.ok) throw new Error();
-            const data = await res.json();
+            const data = await bulkMutation.mutateAsync({ ids: bulk.ids, action: "archive" });
             setToast({ message: `Archived ${data.affected} items.`, kind: "success" });
             bulk.clear();
-            await refresh();
-            await loadNotifications();
         } catch {
             setToast({ message: "Bulk archive failed.", kind: "error" });
         }
@@ -591,16 +547,9 @@ export default function LifeHub() {
 
     async function bulkPin() {
         try {
-            const res = await fetch(`${API_URL}/items/bulk`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ids: bulk.ids, action: "pin" }),
-            });
-            if (!res.ok) throw new Error();
-            const data = await res.json();
+            const data = await bulkMutation.mutateAsync({ ids: bulk.ids, action: "pin" });
             setToast({ message: `Pinned ${data.affected} items.`, kind: "success" });
             bulk.clear();
-            await refresh();
         } catch {
             setToast({ message: "Bulk pin failed.", kind: "error" });
         }
@@ -608,16 +557,9 @@ export default function LifeHub() {
 
     async function bulkTag(tag) {
         try {
-            const res = await fetch(`${API_URL}/items/bulk`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ids: bulk.ids, action: "tag", tag }),
-            });
-            if (!res.ok) throw new Error();
-            const data = await res.json();
+            const data = await bulkMutation.mutateAsync({ ids: bulk.ids, action: "tag", tag });
             setToast({ message: `Tagged ${data.affected} items with #${tag}.`, kind: "success" });
             bulk.clear();
-            await refresh();
         } catch {
             setToast({ message: "Bulk tag failed.", kind: "error" });
         }
@@ -625,16 +567,9 @@ export default function LifeHub() {
 
     async function bulkRestore() {
         try {
-            const res = await fetch(`${API_URL}/items/bulk`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ids: bulk.ids, action: "restore" }),
-            });
-            if (!res.ok) throw new Error();
-            const data = await res.json();
+            const data = await bulkMutation.mutateAsync({ ids: bulk.ids, action: "restore" });
             setToast({ message: `Restored ${data.affected} items.`, kind: "success" });
             bulk.clear();
-            await refresh();
         } catch {
             setToast({ message: "Bulk restore failed.", kind: "error" });
         }
@@ -643,16 +578,9 @@ export default function LifeHub() {
     async function bulkDelete() {
         if (!confirm("Delete these items forever? This can't be undone.")) return;
         try {
-            const res = await fetch(`${API_URL}/items/bulk`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ids: bulk.ids, action: "delete" }),
-            });
-            if (!res.ok) throw new Error();
-            const data = await res.json();
+            const data = await bulkMutation.mutateAsync({ ids: bulk.ids, action: "delete" });
             setToast({ message: `Permanently deleted ${data.affected} items.`, kind: "success" });
             bulk.clear();
-            await refresh();
         } catch {
             setToast({ message: "Delete failed.", kind: "error" });
         }
@@ -707,7 +635,7 @@ export default function LifeHub() {
             if (!res.ok) throw new Error();
             const data = await res.json();
             setImporting(null);
-            await refresh();
+            refreshAll();
             await loadNotifications();
             const dupeInfo =
                 data.skippedDuplicates > 0 ? ` (${data.skippedDuplicates} duplicates skipped)` : "";
