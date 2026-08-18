@@ -218,19 +218,25 @@ Category: ${category || "general"}`,
   ];
 }
 
-export function buildWordOfDayPrompt(existingWords, language) {
+export function buildWordOfDayPrompt(excludedWords, language) {
   return [
     {
       role: "system",
       content: `${DAYBOOK_SYSTEM_PROMPTS.base}\n\n${DAYBOOK_SYSTEM_PROMPTS.vocabHelper}\n\nReturn JSON:
 { "word": "...", "pronunciation": "...", "meaning": "...", "example": "...", "etymology": "...", "wordType": "noun|verb|adjective|etc" }
-Pick a word that's useful, not too obscure, and NOT already in the user's vocabulary.`,
+Pick a word that's:
+1. Useful and interesting (not obscure academic jargon)
+2. NOT in the excluded list below — pick something COMPLETELY DIFFERENT
+3. Appropriate for an intermediate-to-advanced learner
+4. A real word with practical value
+
+CRITICAL: You MUST pick a different word every time. Never repeat a word from the excluded list.`,
     },
     {
       role: "user",
       content: `Suggest a word of the day.
 Language: ${language || "english"}
-Words I already know: ${existingWords.slice(0, 50).join(", ") || "none yet"}`,
+DO NOT suggest any of these words (I already know them or they were recently suggested): ${excludedWords.slice(0, 100).join(", ") || "none yet"}`,
     },
   ];
 }
@@ -257,12 +263,16 @@ export function buildCookingChatMessages(context, conversationHistory, userMessa
   const d = item.details ?? {};
 
   const ingredients = (d.ingredients ?? []).join(", ") || "none listed";
-  const cookHistory = (d._practiceLogSummary ?? d.cookHistory ?? []);
-  const cookHistorySummary = Array.isArray(cookHistory)
-    ? `${cookHistory.length} times cooked`
-    : cookHistory.totalSessions
-      ? `${cookHistory.totalSessions} times cooked, last: ${cookHistory.lastSession?.date ?? "unknown"}`
-      : "no cook history";
+  const cookSummary = d._cookHistorySummary;
+  const cookHistoryText = cookSummary
+    ? `Cooked ${cookSummary.totalCooks} times. Avg quality: ${cookSummary.avgQuality ?? "N/A"}/5.
+Last cook: ${cookSummary.lastCook?.date ?? "?"} — "${cookSummary.lastCook?.note ?? "no notes"}" (${cookSummary.lastCook?.quality ?? "?"}★)
+Recent cooks: ${cookSummary.recentCooks.map((c) => `[${c.date}] ${c.note} (${c.quality}★)`).join("; ")}`
+    : "no cook history";
+
+  const methodText = d.method
+    ? `Method:\n${d.method.slice(0, 800)}`
+    : "no method recorded";
 
   const contextBlock = `
 RECIPE: "${item.title}"
@@ -270,7 +280,8 @@ Status: ${item.status} | Difficulty: ${d.difficulty ?? "not set"} | Rating: ${d.
 Cuisine: ${d.cuisine ?? "not set"} | Servings: ${d.servings ?? "?"}
 Prep time: ${d.prepTime ?? "?"}min | Cook time: ${d.cookTime ?? "?"}min
 Ingredients: ${ingredients}
-Cook history: ${cookHistorySummary}
+${methodText}
+Cook history: ${cookHistoryText}
 Next action: ${d.nextAction ?? "none"}
 Notes: ${item.note ?? "none"}
 

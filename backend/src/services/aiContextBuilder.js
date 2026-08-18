@@ -231,21 +231,53 @@ export async function saveConversation(section, itemId, contextType, messages, s
 // ─── Helpers ─────────────
 
 function sanitizeDetailsForAi(details) {
-  // Remove large binary data (attachments, base64) from AI context
   const clean = { ...details };
-  delete clean.practiceLog; // Send summary instead of full log
+
+  // Remove large raw arrays — replace with summaries
+  delete clean.practiceLog;
   delete clean.progressLog;
-  delete clean.cookHistory;
   delete clean.interactionLog;
   delete clean.claimHistory;
   delete clean.changeLog;
 
-  // Summarize logs instead
+  // Keep method (recipe steps) — critical for cooking AI
+  // Keep ingredients — critical for cooking AI
+  // Keep threads — critical for knowledge AI
+
+  // Summarize practice log
   if (details.practiceLog?.length) {
     clean._practiceLogSummary = {
       totalSessions: details.practiceLog.length,
       lastSession: details.practiceLog[details.practiceLog.length - 1],
       recentSessions: details.practiceLog.slice(-3),
+    };
+  }
+
+  // Summarize cook history (DON'T delete — send recent entries for context)
+  if (details.cookHistory?.length) {
+    clean._cookHistorySummary = {
+      totalCooks: details.cookHistory.length,
+      lastCook: details.cookHistory[details.cookHistory.length - 1],
+      recentCooks: details.cookHistory.slice(-3),
+      avgQuality:
+        details.cookHistory.filter((c) => c.quality > 0).length > 0
+          ? (
+              details.cookHistory
+                .filter((c) => c.quality > 0)
+                .reduce((s, c) => s + c.quality, 0) /
+              details.cookHistory.filter((c) => c.quality > 0).length
+            ).toFixed(1)
+          : null,
+    };
+    delete clean.cookHistory;
+  }
+
+  // Summarize interaction log (for people)
+  if (details.interactionLog?.length) {
+    clean._interactionLogSummary = {
+      totalInteractions: details.interactionLog.length,
+      lastInteraction: details.interactionLog[details.interactionLog.length - 1],
+      recentInteractions: details.interactionLog.slice(-3),
     };
   }
 

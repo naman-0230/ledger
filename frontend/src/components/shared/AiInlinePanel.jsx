@@ -164,8 +164,12 @@ export default function AiInlinePanel({
   }, [expanded, historyLoaded, section, contextType, itemId]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    // Scroll the messages container, not the whole page
+    const container = messagesEndRef.current?.parentElement;
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
+  }, [messages, loading]);
 
   async function sendMessage(text = null) {
     const messageText = text ?? input.trim();
@@ -316,18 +320,25 @@ export default function AiInlinePanel({
 
           {/* Input */}
           <div className="ai-input-bar">
-            <input
-              type="text"
+            <textarea
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                setInput(e.target.value);
+                // Auto-resize: reset height then set to scrollHeight
+                e.target.style.height = "auto";
+                e.target.style.height = Math.min(e.target.scrollHeight, 120) + "px";
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
                   sendMessage();
+                  // Reset height after send
+                  e.target.style.height = "auto";
                 }
               }}
               placeholder="Ask anything…"
               disabled={loading}
+              rows={1}
             />
             <button
               className="ai-send-btn"

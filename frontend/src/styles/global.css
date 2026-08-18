@@ -27918,17 +27918,33 @@ html { transition: background-color 0.2s, color 0.2s; }
   align-items: center;
 }
 
-.ai-input-bar input {
+.ai-input-bar textarea {
   flex: 1;
   padding: 10px 14px;
   background: var(--soft-line);
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 16px;
   color: var(--ink);
   font-size: 13px;
+  font-family: inherit;
   outline: none;
   transition: border-color 0.15s ease, background 0.15s ease;
+  resize: none;
+  overflow-y: hidden;
+  min-height: 38px;
+  max-height: 120px;
+  line-height: 1.4;
 }
+
+.ai-input-bar textarea:focus {
+  border-color: rgb(139, 92, 246);
+  background: var(--surface, white);
+}
+
+.ai-tone-sky .ai-input-bar textarea:focus { border-color: rgb(14, 165, 233); }
+.ai-tone-rose .ai-input-bar textarea:focus { border-color: rgb(244, 63, 94); }
+
+.ai-input-bar textarea:disabled { opacity: 0.6; }
 
 .ai-input-bar input:focus {
   border-color: rgb(139, 92, 246);

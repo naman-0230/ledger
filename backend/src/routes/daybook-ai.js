@@ -148,18 +148,24 @@ router.post("/roadmap", async (req, res) => {
 // ─── POST /ai/daybook/word-of-day ──────────────────────────
 router.post("/word-of-day", async (req, res) => {
   try {
-    const { language } = req.body;
+    const { language, recentlySuggested = [] } = req.body;
 
     // Fetch existing vocab words to avoid duplicates
     const { rows } = await pool.query(
       `SELECT title FROM hub_items
        WHERE section = 'grow' AND type = 'vocabulary' AND is_archived = FALSE`,
     );
-    const existingWords = rows.map((r) => r.title);
+    const existingWords = rows.map((r) => r.title.toLowerCase());
 
-    const messages = buildWordOfDayPrompt(existingWords, language || "english");
+    // Combine existing words + recently suggested (from client cache) to avoid repeats
+    const allExcluded = [
+      ...existingWords,
+      ...recentlySuggested.map((w) => w.toLowerCase()),
+    ];
+
+    const messages = buildWordOfDayPrompt(allExcluded, language || "english");
     const result = await daybookChat(messages, {
-      temperature: 0.7,
+      temperature: 0.9,  // Higher temperature for variety
       maxTokens: 500,
       json: true,
     });

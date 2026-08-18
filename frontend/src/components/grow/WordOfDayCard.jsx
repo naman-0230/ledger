@@ -1,9 +1,30 @@
 import { BookOpen, Loader2, Plus, RefreshCw, Sparkles } from "lucide-react";
 import { useState } from "react";
+import { lsGet, lsSet } from "../../lib/utils";
 
 const API_URL = import.meta.env.VITE_API_URL;
+const RECENT_WORDS_KEY = "daybook-wod-recent";
+const MAX_RECENT = 20;
 
-export default function WordOfDayCard({ language = "english", onAddWord }) {
+function getRecentWords() {
+  try {
+    const raw = lsGet(RECENT_WORDS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function addRecentWord(word) {
+  const recent = getRecentWords();
+  if (!recent.includes(word)) {
+    recent.unshift(word);
+    if (recent.length > MAX_RECENT) recent.length = MAX_RECENT;
+    lsSet(RECENT_WORDS_KEY, JSON.stringify(recent));
+  }
+}
+
+export default function WordOfDayCard({ language = "english", onAddWord, onRefresh }) {
   const [word, setWord] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -15,13 +36,22 @@ export default function WordOfDayCard({ language = "english", onAddWord }) {
     setAdded(false);
 
     try {
+      const recentWords = getRecentWords();
       const res = await fetch(`${API_URL}/ai/daybook/word-of-day`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ language }),
+        body: JSON.stringify({
+          language,
+          recentlySuggested: recentWords,
+        }),
       });
       if (!res.ok) throw new Error("Failed to fetch");
       const data = await res.json();
+
+      if (data.word) {
+        addRecentWord(data.word);
+      }
+
       setWord(data);
     } catch (err) {
       setError(err.message);
@@ -42,6 +72,7 @@ export default function WordOfDayCard({ language = "english", onAddWord }) {
       language,
     });
     setAdded(true);
+    onRefresh?.();
   }
 
   if (!word && !loading) {
@@ -101,7 +132,7 @@ export default function WordOfDayCard({ language = "english", onAddWord }) {
             <Plus size={12} /> Add to vocabulary
           </button>
         ) : (
-          <span className="wod-added">✓ Added</span>
+          <span className="wod-added">✓ Added to your vocabulary</span>
         )}
         <button className="wod-refresh-btn" onClick={fetchWord}>
           <RefreshCw size={12} /> Different word
