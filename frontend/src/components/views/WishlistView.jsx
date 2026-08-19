@@ -22,6 +22,7 @@ import Dropdown from "../shared/Dropdown";
 import EmptyState from "../shared/EmptyState";
 import SectionIntro from "../shared/SectionIntro";
 import StatusPill from "../shared/StatusPill";
+import { useSetting } from "../../hooks/useSettings";
 import { daysSinceDate, formatMoney, todayISO } from "../../lib/utils";
 import ReceivedFinanceModal from "../shared/ReceivedFinanceModal";
 
@@ -72,6 +73,7 @@ const ADD_OPTIONS = [
   { value: "skincare", label: "Skincare / cosmetics" },
 ];
 
+// Default fallback if setting is unavailable
 const IMPULSE_THRESHOLD_DAYS = 30;
 
 // ─── Helpers ─────────────────────────
@@ -87,12 +89,12 @@ function isRevisitDue(item) {
   return rd <= todayISO();
 }
 
-function isSittingLong(item) {
+function isSittingLong(item, threshold = IMPULSE_THRESHOLD_DAYS) {
   if (item.status !== "want to") return false;
   const created = item.createdAt?.slice(0, 10);
   if (!created) return false;
   const days = daysSinceDate(created);
-  return days !== null && days >= IMPULSE_THRESHOLD_DAYS;
+  return days !== null && days >= threshold;
 }
 
 function getPrimaryImage(item) {
@@ -113,6 +115,7 @@ function getStatusSet(type) {
 
 export default function WishlistView({ items, onAdd, onEdit, onPatch, onArchive }) {
   const navigate = useNavigate();
+  const impulseThresholdDays = useSetting("wishlist_impulse_days", 30);
   const [typeFilter, setTypeFilter] = useState("all");
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -191,8 +194,8 @@ export default function WishlistView({ items, onAdd, onEdit, onPatch, onArchive 
 
   // Impulse-control + revisit-due (always computed from full active set, ignores filters)
   const sittingLong = useMemo(
-    () => activeItems.filter((i) => isSittingLong(i)),
-    [activeItems],
+    () => activeItems.filter((i) => isSittingLong(i, impulseThresholdDays)),
+    [activeItems, impulseThresholdDays],
   );
   const revisitDue = useMemo(
     () =>
@@ -356,7 +359,7 @@ export default function WishlistView({ items, onAdd, onEdit, onPatch, onArchive 
         {stats.sittingLong > 0 && (
           <div className="wish-stat wish-stat-warn">
             <b>{stats.sittingLong}</b>
-            <small>sitting 30d+</small>
+            <small>sitting {impulseThresholdDays}d+</small>
           </div>
         )}
         {stats.revisitDue > 0 && (
@@ -461,12 +464,13 @@ export default function WishlistView({ items, onAdd, onEdit, onPatch, onArchive 
           onReceive={setReceiveFor}
           navigate={navigate}
           tone="info"
+          impulseThresholdDays={impulseThresholdDays}
         />
       )}
 
       {sittingLong.length > 0 && typeFilter === "all" && priorityFilter === "all" && statusFilter === "all" && !search && (
         <WishSection
-          label="🕰️ Sitting on wishlist 30+ days"
+          label={`🕰️ Sitting on wishlist ${impulseThresholdDays}+ days`}
           count={sittingLong.length}
           items={sittingLong}
           viewMode={viewMode}
@@ -475,6 +479,7 @@ export default function WishlistView({ items, onAdd, onEdit, onPatch, onArchive 
           onReceive={setReceiveFor}
           navigate={navigate}
           tone="warn"
+          impulseThresholdDays={impulseThresholdDays}
         />
       )}
 
@@ -506,6 +511,7 @@ export default function WishlistView({ items, onAdd, onEdit, onPatch, onArchive 
                 onPatch={onPatch}
                 onReceive={setReceiveFor}
                 navigate={navigate}
+                impulseThresholdDays={impulseThresholdDays}
               />
             );
           })}
@@ -519,6 +525,7 @@ export default function WishlistView({ items, onAdd, onEdit, onPatch, onArchive 
               onPatch={onPatch}
               onReceive={setReceiveFor}
               navigate={navigate}
+              impulseThresholdDays={impulseThresholdDays}
             />
           )}
         </div>
@@ -543,6 +550,7 @@ export default function WishlistView({ items, onAdd, onEdit, onPatch, onArchive 
                 onPatch={onPatch}
                 onReceive={setReceiveFor}
                 navigate={navigate}
+                impulseThresholdDays={impulseThresholdDays}
               />
             );
           })}
@@ -569,6 +577,7 @@ export default function WishlistView({ items, onAdd, onEdit, onPatch, onArchive 
                 onPatch={onPatch}
                 onReceive={setReceiveFor}
                 navigate={navigate}
+                impulseThresholdDays={impulseThresholdDays}
               />
             );
           })}
@@ -582,6 +591,7 @@ export default function WishlistView({ items, onAdd, onEdit, onPatch, onArchive 
               onPatch={onPatch}
               onReceive={setReceiveFor}
               navigate={navigate}
+              impulseThresholdDays={impulseThresholdDays}
             />
           )}
         </div>
@@ -596,6 +606,7 @@ export default function WishlistView({ items, onAdd, onEdit, onPatch, onArchive 
             onPatch={onPatch}
             onReceive={setReceiveFor}
             navigate={navigate}
+            impulseThresholdDays={impulseThresholdDays}
           />
         </div>
       )}
@@ -634,7 +645,7 @@ export default function WishlistView({ items, onAdd, onEdit, onPatch, onArchive 
 
 // ─── WishSection ─────────────────────────
 
-function WishSection({ label, count, items, viewMode, onEdit, onPatch, onReceive, navigate, tone }) {
+function WishSection({ label, count, items, viewMode, onEdit, onPatch, onReceive, navigate, tone, impulseThresholdDays }) {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
@@ -659,6 +670,7 @@ function WishSection({ label, count, items, viewMode, onEdit, onPatch, onReceive
               onPatch={onPatch}
               onReceive={onReceive}
               navigate={navigate}
+              impulseThresholdDays={impulseThresholdDays}
             />
           ))}
         </div>
@@ -669,7 +681,7 @@ function WishSection({ label, count, items, viewMode, onEdit, onPatch, onReceive
 
 // ─── WishCard ─────────────────────────
 
-function WishCard({ item, viewMode, onEdit, onPatch, onReceive, navigate }) {
+function WishCard({ item, viewMode, onEdit, onPatch, onReceive, navigate, impulseThresholdDays }) {
   const d = item.details ?? {};
   const priority = getPriority(item);
   const priorityMeta = PRIORITY_META[priority];
@@ -683,6 +695,7 @@ function WishCard({ item, viewMode, onEdit, onPatch, onReceive, navigate }) {
   const revisitReady = isRevisitDue(item);
   const isReceived =
     item.status === "received" || item.status === "in progress" || item.status === "finished";
+  const threshold = impulseThresholdDays ?? IMPULSE_THRESHOLD_DAYS;
 
   function handleToggleReceived(e) {
     e.stopPropagation();
@@ -748,7 +761,7 @@ function WishCard({ item, viewMode, onEdit, onPatch, onReceive, navigate }) {
             {revisitReady && (
               <span className="wish-list-revisit">🔔 Revisit ready</span>
             )}
-            {daysSinceAdded !== null && daysSinceAdded >= 30 && item.status === "want to" && (
+            {daysSinceAdded !== null && daysSinceAdded >= threshold && item.status === "want to" && (
               <span className="wish-list-stale">
                 <Clock size={9} /> {daysSinceAdded}d saved
               </span>
@@ -848,7 +861,7 @@ function WishCard({ item, viewMode, onEdit, onPatch, onReceive, navigate }) {
         </div>
       )}
 
-      {daysSinceAdded !== null && daysSinceAdded >= 30 && item.status === "want to" && !revisitReady && (
+      {daysSinceAdded !== null && daysSinceAdded >= threshold && item.status === "want to" && !revisitReady && (
         <div className="wish-card-sitting">
           <Clock size={10} /> Saved {daysSinceAdded} days ago
         </div>

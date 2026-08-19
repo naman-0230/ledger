@@ -37,6 +37,7 @@ import {
   practiceStreak,
   todayISO,
 } from "../../lib/utils";
+import { useSetting } from "../../hooks/useSettings";
 import AddButton from "../shared/AddButton";
 import Button from "../shared/Button";
 import Dropdown from "../shared/Dropdown";
@@ -95,6 +96,7 @@ const SORT_OPTIONS = [
   { value: "title", label: "Title A → Z" },
 ];
 
+// Default fallback if setting is unavailable
 const STALE_THRESHOLD_DAYS = 30;
 
 // ─── Migration helpers ─────────────────────
@@ -117,6 +119,7 @@ function getCategory(item) {
 
 export default function HobbiesView({ items, onAdd, onEdit, onPatch, onArchive }) {
   const navigate = useNavigate();
+  const staleThresholdDays = useSetting("hobby_stale_days", 30);
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -183,8 +186,8 @@ export default function HobbiesView({ items, onAdd, onEdit, onPatch, onArchive }
         break;
       case "stale":
         copy.sort((a, b) => {
-          const as = getStaleness(a, STALE_THRESHOLD_DAYS).daysSince ?? -1;
-          const bs = getStaleness(b, STALE_THRESHOLD_DAYS).daysSince ?? -1;
+          const as = getStaleness(a, staleThresholdDays).daysSince ?? -1;
+          const bs = getStaleness(b, staleThresholdDays).daysSince ?? -1;
           return bs - as;
         });
         break;
@@ -196,7 +199,7 @@ export default function HobbiesView({ items, onAdd, onEdit, onPatch, onArchive }
         copy.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     }
     return copy;
-  }, [searched, sort]);
+  }, [searched, sort, staleThresholdDays]);
 
   // ─── Grouping by status (only when no status filter) ─────────────────────
   const grouped = useMemo(() => {
@@ -209,7 +212,7 @@ export default function HobbiesView({ items, onAdd, onEdit, onPatch, onArchive }
 
     for (const item of sorted) {
       const s = getStatus(item);
-      const staleness = getStaleness(item, STALE_THRESHOLD_DAYS);
+      const staleness = getStaleness(item, staleThresholdDays);
       const isStale =
         s === "active" && staleness.stale;
 
@@ -224,7 +227,7 @@ export default function HobbiesView({ items, onAdd, onEdit, onPatch, onArchive }
     }
 
     return { map, stale, other };
-  }, [sorted, statusFilter]);
+  }, [sorted, statusFilter, staleThresholdDays]);
 
   // ─── Stats ─────────────────────
   const stats = useMemo(() => {
@@ -243,7 +246,7 @@ export default function HobbiesView({ items, onAdd, onEdit, onPatch, onArchive }
     const staleCount = activeItems.filter(
       (i) =>
         getStatus(i) === "active" &&
-        getStaleness(i, STALE_THRESHOLD_DAYS).stale,
+        getStaleness(i, staleThresholdDays).stale,
     ).length;
 
     const totalHours = totalMinutes > 0 ? (totalMinutes / 60).toFixed(0) : 0;
@@ -257,7 +260,7 @@ export default function HobbiesView({ items, onAdd, onEdit, onPatch, onArchive }
       staleCount,
       categoryCounts,
     };
-  }, [activeItems]);
+  }, [activeItems, staleThresholdDays]);
 
   // ─── Practice streaks (top 3) ─────────────────────
   const topStreaks = useMemo(() => {
@@ -316,7 +319,7 @@ export default function HobbiesView({ items, onAdd, onEdit, onPatch, onArchive }
         {stats.staleCount > 0 && (
           <div className="hobby-stat hobby-stat-warn">
             <b>{stats.staleCount}</b>
-            <small>stale (30d+)</small>
+            <small>stale ({staleThresholdDays}d+)</small>
           </div>
         )}
       </div>
@@ -437,7 +440,7 @@ export default function HobbiesView({ items, onAdd, onEdit, onPatch, onArchive }
           {/* Stale section first (attention) */}
           {grouped.stale.length > 0 && (
             <HobbySection
-              label="⏰ Currently doing but not touched in 30+ days"
+              label={`⏰ Currently doing but not touched in ${staleThresholdDays}+ days`}
               count={grouped.stale.length}
               items={grouped.stale}
               viewMode={viewMode}
@@ -446,6 +449,7 @@ export default function HobbiesView({ items, onAdd, onEdit, onPatch, onArchive }
               onLog={setLogFor}
               navigate={navigate}
               tone="warn"
+              staleThresholdDays={staleThresholdDays}
             />
           )}
 
@@ -463,6 +467,7 @@ export default function HobbiesView({ items, onAdd, onEdit, onPatch, onArchive }
                 onPatch={onPatch}
                 onLog={setLogFor}
                 navigate={navigate}
+                staleThresholdDays={staleThresholdDays}
               />
             );
           })}
@@ -477,6 +482,7 @@ export default function HobbiesView({ items, onAdd, onEdit, onPatch, onArchive }
               onPatch={onPatch}
               onLog={setLogFor}
               navigate={navigate}
+              staleThresholdDays={staleThresholdDays}
             />
           )}
         </div>
@@ -491,6 +497,7 @@ export default function HobbiesView({ items, onAdd, onEdit, onPatch, onArchive }
             onPatch={onPatch}
             onLog={setLogFor}
             navigate={navigate}
+            staleThresholdDays={staleThresholdDays}
           />
         </div>
       )}
@@ -527,6 +534,7 @@ function HobbySection({
   onLog,
   navigate,
   tone,
+  staleThresholdDays,
 }) {
   const [collapsed, setCollapsed] = useState(false);
 
@@ -552,6 +560,7 @@ function HobbySection({
               onPatch={onPatch}
               onLog={onLog}
               navigate={navigate}
+              staleThresholdDays={staleThresholdDays}
             />
           ))}
         </div>
@@ -596,7 +605,7 @@ function HobbyCardPhoto({ photo, title, tone, Icon, enjoyment }) {
 
 // ─── HobbyCard ─────────────────────────
 
-function HobbyCard({ item, viewMode, onEdit, onLog, navigate }) {
+function HobbyCard({ item, viewMode, onEdit, onLog, navigate, staleThresholdDays }) {
   const d = item.details ?? {};
   const category = getCategory(item);
   const meta = CATEGORY_META[category] ?? CATEGORY_META.other;
@@ -608,7 +617,7 @@ function HobbyCard({ item, viewMode, onEdit, onLog, navigate }) {
   const totalMinutes = getTotalPracticeMinutes(item);
   const totalHours = totalMinutes > 0 ? (totalMinutes / 60).toFixed(1) : null;
   const daysSince = daysSinceLastPractice(item);
-  const isStale = getStaleness(item, STALE_THRESHOLD_DAYS).stale;
+  const isStale = getStaleness(item, staleThresholdDays ?? STALE_THRESHOLD_DAYS).stale;
   const photo = d.photos?.[0];
   const status = getStatus(item);
 

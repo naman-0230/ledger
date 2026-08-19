@@ -36,6 +36,7 @@ import ReachOutTile from "../home/ReachOutTile";
 import WishlistNudgesTile from "../home/WishlistNudgesTile";
 import UpcomingTripTile from "../home/UpcomingTripTile";
 import VaultExpirationTile from "../home/VaultExpirationTile";
+import { useSetting } from "../../hooks/useSettings";
 
 import {
   personal,
@@ -107,6 +108,27 @@ export default function HomeView({
 }) {
 
   const queryClient = useQueryClient();
+
+  // ─── Settings-driven tile visibility ─────
+  const showMomentum = useSetting("home_momentum", true);
+  const showGoalReview = useSetting("home_goal_review", true);
+  const showSomedayReview = useSetting("home_someday_review", true);
+  const showAreaBalance = useSetting("home_area_balance", true);
+  const showHabitBlock = useSetting("home_habit_block", true);
+  const showReflectionPrompt = useSetting("home_reflection_prompt", true);
+  const showManifesto = useSetting("home_manifesto", true);
+  const showWeeklyDigest = useSetting("home_weekly_digest", true);
+  const showMonthlyDigest = useSetting("home_monthly_digest", true);
+  const showYearlyDigest = useSetting("home_yearly_digest", true);
+  const showUpcomingTrip = useSetting("home_upcoming_trip", true);
+  const showBirthdayTile = useSetting("home_birthday_tile", true);
+  const showReviewTile = useSetting("home_review_tile", true);
+  const showConsumingTile = useSetting("home_consuming_tile", true);
+  const showLearningTile = useSetting("home_learning_tile", true);
+  const showReachoutTile = useSetting("home_reachout_tile", true);
+  const showWishlistNudge = useSetting("home_wishlist_nudge", true);
+  const showVaultTile = useSetting("home_vault_tile", true);
+
   const today = todayISO();
   const hour = new Date().getHours();
 
@@ -208,39 +230,41 @@ export default function HomeView({
       />
 
       {/* Momentum */}
-      <MomentumTile items={items} checkins={checkins} />
+      {showMomentum && <MomentumTile items={items} checkins={checkins} />}
 
-      <GoalReviewTile />
-      <SomedayReviewTile />
-      <AreaBalanceHomeTile />
+      {showGoalReview && <GoalReviewTile />}
+      {showSomedayReview && <SomedayReviewTile />}
+      {showAreaBalance && <AreaBalanceHomeTile />}
 
       {/* Time-based habit tile (morning / evening only) */}
-      <HabitTimeBlockTile
-        habits={habits}
-        checkins={checkins}
-        onCheckin={onCheckin}
-        onAdd={onAdd}
-      />
-
-
+      {showHabitBlock && (
+        <HabitTimeBlockTile
+          habits={habits}
+          checkins={checkins}
+          onCheckin={onCheckin}
+          onAdd={onAdd}
+        />
+      )}
 
       {/* Saturday nudge */}
-      <ReflectionPromptTile items={items} onOpenReflection={onOpenReflection} />
+      {showReflectionPrompt && (
+        <ReflectionPromptTile items={items} onOpenReflection={onOpenReflection} />
+      )}
 
       {/* Digests — hidden most of the year */}
-      <YearlyDigestTile items={items} checkins={checkins} />
-      <MonthlyDigestTile items={items} checkins={checkins} />
+      {showYearlyDigest && <YearlyDigestTile items={items} checkins={checkins} />}
+      {showMonthlyDigest && <MonthlyDigestTile items={items} checkins={checkins} />}
 
-{/* Upcoming trip nudge — appears above birthday tile when trip within 60 days */}
-      <UpcomingTripTile items={items} onView={onView} />
+      {/* Upcoming trip nudge — appears above birthday tile when trip within 60 days */}
+      {showUpcomingTrip && <UpcomingTripTile items={items} onView={onView} />}
 
       {/* Upcoming birthday nudge — appears above weekly digest when within 7 days */}
-      <UpcomingBirthdaysTile items={items} onView={onView} />
+      {showBirthdayTile && <UpcomingBirthdaysTile items={items} onView={onView} />}
 
-      <WeeklyDigestTile items={items} checkins={checkins} />
+      {showWeeklyDigest && <WeeklyDigestTile items={items} checkins={checkins} />}
 
       {/* Manifesto principle */}
-      <ManifestoTile />
+      {showManifesto && <ManifestoTile />}
 
       {/* Email assistant link */}
       <EmailAssistantTile />
@@ -406,36 +430,48 @@ export default function HomeView({
         )}
 
       </div>
+
       {/* People + Wishlist nudges row — both stand alone */}
-      <div className="home-strips-row">
-        <ReachOutTile
-  items={items}
-  onView={onView}
-  onRefresh={() => queryClient.invalidateQueries({ queryKey: ["items"] })}
-/>
-        <WishlistNudgesTile items={items} onView={onView} />
-      </div>
+      {(showReachoutTile || showWishlistNudge) && (
+        <div className="home-strips-row">
+          {showReachoutTile && (
+            <ReachOutTile
+              items={items}
+              onView={onView}
+              onRefresh={() => queryClient.invalidateQueries({ queryKey: ["items"] })}
+            />
+          )}
+          {showWishlistNudge && <WishlistNudgesTile items={items} onView={onView} />}
+        </div>
+      )}
 
       {/* Vault expiration nudges */}
-      <div className="home-strips-full">
-        <VaultExpirationTile items={items} onView={onView} />
-      </div>
+      {showVaultTile && (
+        <div className="home-strips-full">
+          <VaultExpirationTile items={items} onView={onView} />
+        </div>
+      )}
 
       {/* Context row 1 — Currently consuming + Currently learning */}
-      <div className="home-strips-row">
-        <CurrentlyConsumingTile items={items} onView={onView} />
-        <CurrentlyLearningTile items={items} onView={onView} />
-      </div>
+      {(showConsumingTile || showLearningTile) && (
+        <div className="home-strips-row">
+          {showConsumingTile && <CurrentlyConsumingTile items={items} onView={onView} />}
+          {showLearningTile && <CurrentlyLearningTile items={items} onView={onView} />}
+        </div>
+      )}
 
       {/* Context row 2 — Daily review (full-width, prominent when active) */}
-      <div className="home-strips-full">
-        <ReviewDueTile items={items} />
-      </div>
+      {showReviewTile && (
+        <div className="home-strips-full">
+          <ReviewDueTile items={items} />
+        </div>
+      )}
 
       {/* Recent activity — full width below */}
       <div className="home-strips-full">
         <RecentActivityTile items={items} />
       </div>
+
       {/* Pinned notes — full-width reference row */}
       {pinned.length > 0 && (
         <div className="home-strips-full">

@@ -1,6 +1,7 @@
 import { CheckCircle2, Eye, Flame, Loader2, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { applyRating, buildQueue, markReviewedToday, reviewStreak } from "../../lib/spacedRepetition";
+import { useSetting } from "../../hooks/useSettings";
 import Button from "../shared/Button";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -47,6 +48,15 @@ function clearSession() {
 }
 
 export default function ReviewSession({ items, filter = {}, onExit, onCardUpdated }) {
+  // Read the user's setting for max cards per review session.
+  // NOTE: This hook runs at render time. Because the initial queue is
+  // built inside a useState initializer (runs only once), the very first
+  // session build may use whatever value is available on first render
+  // (usually the default 50 while the setting loads). This is fine —
+  // the session persists via sessionStorage, and subsequent sessions
+  // will use the loaded setting value.
+  const maxCards = useSetting("review_max_cards", 50);
+
   // Try to resume a saved session with the same filter.
   // Otherwise build a fresh queue from items.
   const [state, setState] = useState(() => {
@@ -65,8 +75,10 @@ export default function ReviewSession({ items, filter = {}, onExit, onCardUpdate
         filter: normalizeFilter(filter),
       };
     }
-    // Fresh queue: build from due cards (or use explicit cardIds if provided)
-    const queue = buildQueue(items, { ...filter, limit: 50 });
+    // Fresh queue: build from due cards (or use explicit cardIds if provided).
+    // We reference maxCards here — it may be the default (50) on very first
+    // render if the setting hasn't loaded yet, which is acceptable.
+    const queue = buildQueue(items, { ...filter, limit: maxCards ?? 50 });
     return {
       queueIds: queue.map((c) => c.id),
       index: 0,

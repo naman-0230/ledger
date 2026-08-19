@@ -28,6 +28,7 @@ import {
   getTotalPracticeMinutes,
   practiceStreak,
 } from "../../lib/utils";
+import { useSetting } from "../../hooks/useSettings";
 import AddMenuButton from "../shared/AddMenuButton";
 import AiImportPreview from "../shared/AiImportPreview";
 import Dropdown from "../shared/Dropdown";
@@ -102,12 +103,16 @@ const ADD_OPTIONS = [
   { value: "knowledge", label: "Knowledge topic" },
 ];
 
+// Default fallback if setting is unavailable
 const STALE_THRESHOLD_DAYS = 30;
 
 // ─── Component ─────────────────────────
 
 export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
   const navigate = useNavigate();
+  const staleThresholdDays = useSetting("grow_stale_days", 30);
+  const showWordOfDay = useSetting("notif_wod_enabled", true);
+  const wodLanguage = useSetting("ai_wod_language", "english");
   const [typeFilter, setTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -164,8 +169,8 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
         break;
       case "stale":
         copy.sort((a, b) => {
-          const as = getStaleness(a, STALE_THRESHOLD_DAYS).daysSince ?? -1;
-          const bs = getStaleness(b, STALE_THRESHOLD_DAYS).daysSince ?? -1;
+          const as = getStaleness(a, staleThresholdDays).daysSince ?? -1;
+          const bs = getStaleness(b, staleThresholdDays).daysSince ?? -1;
           return bs - as;
         });
         break;
@@ -185,7 +190,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
         copy.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     }
     return copy;
-  }, [searched, sort]);
+  }, [searched, sort, staleThresholdDays]);
 
   // ─── Grouping ─────────────────────────
   const grouped = useMemo(() => {
@@ -216,7 +221,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
     const other = [];
 
     for (const item of sorted) {
-      const staleness = getStaleness(item, STALE_THRESHOLD_DAYS);
+      const staleness = getStaleness(item, staleThresholdDays);
       const isStale =
         staleness.stale &&
         item.status !== "know it" &&
@@ -234,7 +239,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
     }
 
     return { mode: "status", map: statusMap, stale, other };
-  }, [sorted, statusFilter, typeFilter]);
+  }, [sorted, statusFilter, typeFilter, staleThresholdDays]);
 
   // ─── Stats ─────────────────────────
   const stats = useMemo(() => {
@@ -248,7 +253,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
     ).length;
     const staleCount = activeItems.filter(
       (i) =>
-        getStaleness(i, STALE_THRESHOLD_DAYS).stale &&
+        getStaleness(i, staleThresholdDays).stale &&
         i.status !== "know it" &&
         i.status !== "mastered" &&
         i.status !== "dropped",
@@ -261,7 +266,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
       mastered,
       stale: staleCount,
     };
-  }, [activeItems]);
+  }, [activeItems, staleThresholdDays]);
 
   // ─── Practice streaks (top 3) ─────────────────────────
   const topStreaks = useMemo(() => {
@@ -299,9 +304,9 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
       />
 
       {/* ─── Word of the day (only on Vocab tab or All tab) ─── */}
-      {(typeFilter === "all" || typeFilter === "vocabulary") && (
+      {showWordOfDay && (typeFilter === "all" || typeFilter === "vocabulary") && (
         <WordOfDayCard
-          language="english"
+          language={wodLanguage}
           onAddWord={async (wordData) => {
             try {
               const res = await fetch(
@@ -359,7 +364,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
         {stats.stale > 0 && (
           <div className="grow-stat grow-stat-warn">
             <b>{stats.stale}</b>
-            <small>stale (30d+)</small>
+            <small>stale ({staleThresholdDays}d+)</small>
           </div>
         )}
         {Array.from(stats.typeCounts.entries()).map(([type, count]) => (
@@ -544,6 +549,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
                     navigate={navigate}
                     typeFilter={typeFilter}
                     onJumpToType={jumpToType}
+                    staleThresholdDays={staleThresholdDays}
                   />
                 </div>
               );
@@ -559,6 +565,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
               navigate={navigate}
               typeFilter={typeFilter}
               onJumpToType={jumpToType}
+              staleThresholdDays={staleThresholdDays}
             />
           )}
         </div>
@@ -567,7 +574,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
         <div className="grow-sections">
           {grouped.stale.length > 0 && (
             <StatusSection
-              label="⏰ Not touched in 30+ days"
+              label={`⏰ Not touched in ${staleThresholdDays}+ days`}
               count={grouped.stale.length}
               items={grouped.stale}
               viewMode={viewMode}
@@ -577,6 +584,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
               typeFilter={typeFilter}
               onJumpToType={jumpToType}
               tone="warn"
+              staleThresholdDays={staleThresholdDays}
             />
           )}
 
@@ -601,6 +609,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
                 navigate={navigate}
                 typeFilter={typeFilter}
                 onJumpToType={jumpToType}
+                staleThresholdDays={staleThresholdDays}
               />
             );
           })}
@@ -616,6 +625,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
               navigate={navigate}
               typeFilter={typeFilter}
               onJumpToType={jumpToType}
+              staleThresholdDays={staleThresholdDays}
             />
           )}
         </div>
@@ -636,6 +646,7 @@ export default function GrowView({ items, onAdd, onEdit, onPatch, onArchive }) {
             navigate={navigate}
             typeFilter={typeFilter}
             onJumpToType={jumpToType}
+            staleThresholdDays={staleThresholdDays}
           />
         </div>
       )}
@@ -663,6 +674,7 @@ function StatusSection({
   typeFilter,
   onJumpToType,
   tone,
+  staleThresholdDays,
 }) {
   const [collapsed, setCollapsed] = useState(false);
 
@@ -710,6 +722,7 @@ function StatusSection({
                     navigate={navigate}
                     compress={shouldCompress}
                     onJumpToType={onJumpToType}
+                    staleThresholdDays={staleThresholdDays}
                   />
                 );
               })}
@@ -728,6 +741,7 @@ function StatusSection({
                     navigate={navigate}
                     compress={false}
                     onJumpToType={onJumpToType}
+                    staleThresholdDays={staleThresholdDays}
                   />
                 ))}
             </div>
@@ -742,6 +756,7 @@ function StatusSection({
                   onEdit={onEdit}
                   onPatch={onPatch}
                   navigate={navigate}
+                  staleThresholdDays={staleThresholdDays}
                 />
               ))}
             </div>
@@ -764,6 +779,7 @@ function TypeSubGroup({
   navigate,
   compress,
   onJumpToType,
+  staleThresholdDays,
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const Icon = meta?.icon;
@@ -810,6 +826,7 @@ function TypeSubGroup({
                   onEdit={onEdit}
                   onPatch={onPatch}
                   navigate={navigate}
+                  staleThresholdDays={staleThresholdDays}
                 />
               ))}
             </div>
@@ -904,7 +921,7 @@ function CardEditButton({ item, onEdit }) {
 
 // ─── Skill card ─────────────────────────
 
-function SkillCard({ item, viewMode, onEdit, navigate }) {
+function SkillCard({ item, viewMode, onEdit, navigate, staleThresholdDays }) {
   const d = item.details ?? {};
   const progress = Number(d.progress ?? 0);
   const confidence = Number(d.confidence ?? 0);
@@ -914,7 +931,7 @@ function SkillCard({ item, viewMode, onEdit, navigate }) {
   const daysSince = daysSinceLastPractice(item);
   const totalMinutes = getTotalPracticeMinutes(item);
   const totalHours = totalMinutes > 0 ? (totalMinutes / 60).toFixed(1) : null;
-  const isStale = getStaleness(item, STALE_THRESHOLD_DAYS).stale;
+  const isStale = getStaleness(item, staleThresholdDays ?? STALE_THRESHOLD_DAYS).stale;
 
   if (viewMode === "list") {
     return (

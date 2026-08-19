@@ -1,9 +1,12 @@
 import { AlertCircle, ChevronRight, Clock, ShoppingBag, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useSetting } from "../../hooks/useSettings";
 import { daysSinceDate, lsGet, lsSet, todayISO } from "../../lib/utils";
 
 const DISMISS_KEY = "daybook-wishlist-nudge-dismissed";
+
+// Default fallbacks if settings are unavailable
 const SITTING_THRESHOLD = 30;
 const EXPIRATION_WARN_DAYS = 30;
 
@@ -22,6 +25,8 @@ function saveDismissed(set) {
 
 export default function WishlistNudgesTile({ items, onView }) {
   const navigate = useNavigate();
+  const sittingThreshold = useSetting("wishlist_impulse_days", 30);
+  const expirationWarnDays = useSetting("wishlist_expiry_warn_days", 30);
   const [dismissed, setDismissed] = useState(() => loadDismissed());
 
   const today = todayISO();
@@ -50,7 +55,7 @@ export default function WishlistNudgesTile({ items, onView }) {
     // Skincare expiring soon
     if (item.type === "skincare" && d.expirationDate) {
       const days = daysSinceDate(d.expirationDate);
-      if (days !== null && days > -EXPIRATION_WARN_DAYS && days <= 0) {
+      if (days !== null && days > -expirationWarnDays && days <= 0) {
         nudges.push({
           item,
           type: "expiring",
@@ -74,10 +79,10 @@ export default function WishlistNudgesTile({ items, onView }) {
       }
     }
 
-    // Sitting long (want-to items older than 30 days, no revisitDate set)
+    // Sitting long (want-to items older than threshold, no revisitDate set)
     if (item.status === "want to" && !d.revisitDate) {
       const days = daysSinceDate(item.createdAt?.slice(0, 10));
-      if (days !== null && days >= SITTING_THRESHOLD) {
+      if (days !== null && days >= sittingThreshold) {
         nudges.push({
           item,
           type: "sitting",

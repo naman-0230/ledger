@@ -26,6 +26,7 @@ import EmptyState from "../shared/EmptyState";
 import InteractionLog from "../shared/InteractionLog";
 import PersonAvatar from "../shared/PersonAvatar";
 import SectionIntro from "../shared/SectionIntro";
+import { useSetting } from "../../hooks/useSettings";
 import { todayISO } from "../../lib/utils";
 
 // ─── Config ─────────────────────────
@@ -60,7 +61,8 @@ const SORT_OPTIONS = [
   { value: "added", label: "Recently added" },
 ];
 
-const STALE_THRESHOLD_DAYS = 30; // default; refined per person's frequencyGoal
+// Default fallback if setting is unavailable
+const STALE_THRESHOLD_DAYS = 30;
 
 // ─── Helpers ─────────────────────────
 
@@ -90,8 +92,9 @@ function daysSinceContact(iso) {
   return Math.floor((now.valueOf() - then.valueOf()) / 86_400_000);
 }
 
-// Different stale thresholds based on frequency goal
-function getStaleThreshold(item) {
+// Different stale thresholds based on frequency goal.
+// `defaultThreshold` is the user's setting (fallback when no frequencyGoal set)
+function getStaleThreshold(item, defaultThreshold = STALE_THRESHOLD_DAYS) {
   const goal = item.details?.frequencyGoal;
   const map = {
     weekly: 14,
@@ -99,16 +102,16 @@ function getStaleThreshold(item) {
     quarterly: 120,
     yearly: 400,
   };
-  return map[goal] ?? STALE_THRESHOLD_DAYS;
+  return map[goal] ?? defaultThreshold;
 }
 
-function isStale(item) {
+function isStale(item, defaultThreshold = STALE_THRESHOLD_DAYS) {
   const goal = item.details?.frequencyGoal;
   if (!goal) return false; // no goal = no staleness concept
   const lc = item.details?.lastContact;
   if (!lc) return true; // has goal but never logged = stale
   const days = daysSinceContact(lc);
-  return days !== null && days >= getStaleThreshold(item);
+  return days !== null && days >= getStaleThreshold(item, defaultThreshold);
 }
 
 function getInteractionCount(item) {
@@ -119,6 +122,8 @@ function getInteractionCount(item) {
 
 export default function PeopleView({ items, onAdd, onEdit, onPatch, onArchive }) {
   const navigate = useNavigate();
+  const defaultStaleThreshold = useSetting("people_stale_days", 30);
+  const birthdayWindow = useSetting("people_birthday_window", 15);
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("recent");
@@ -195,13 +200,13 @@ export default function PeopleView({ items, onAdd, onEdit, onPatch, onArchive })
 
     for (const item of sorted) {
       const bDays = daysToNextBirthday(item.details?.birthday);
-      const inBdayWindow = bDays !== null && bDays >= 0 && bDays <= 14;
+      const inBdayWindow = bDays !== null && bDays >= 0 && bDays <= birthdayWindow;
 
       if (inBdayWindow) {
         birthdayThisMonth.push(item);
       }
 
-      if (isStale(item) && !inBdayWindow) {
+      if (isStale(item, defaultStaleThreshold) && !inBdayWindow) {
         staleList.push(item);
         continue;
       }
@@ -220,7 +225,7 @@ export default function PeopleView({ items, onAdd, onEdit, onPatch, onArchive })
     }
 
     return { birthdayThisMonth, staleList, byCategory };
-  }, [sorted, categoryFilter]);
+  }, [sorted, categoryFilter, birthdayWindow, defaultStaleThreshold]);
 
   // ─── Stats ─────────────────────
   const stats = useMemo(() => {
@@ -232,8 +237,8 @@ export default function PeopleView({ items, onAdd, onEdit, onPatch, onArchive })
       const cat = getCategory(item);
       categoryCounts.set(cat, (categoryCounts.get(cat) ?? 0) + 1);
       const bDays = daysToNextBirthday(item.details?.birthday);
-      if (bDays !== null && bDays >= 0 && bDays <= 14) birthdayThisMonthCount++;
-      if (isStale(item)) staleCount++;
+      if (bDays !== null && bDays >= 0 && bDays <= birthdayWindow) birthdayThisMonthCount++;
+      if (isStale(item, defaultStaleThreshold)) staleCount++;
     }
 
     return {
@@ -242,29 +247,29 @@ export default function PeopleView({ items, onAdd, onEdit, onPatch, onArchive })
       stale: staleCount,
       categoryCounts,
     };
-  }, [activeItems]);
+  }, [activeItems, birthdayWindow, defaultStaleThreshold]);
 
-  // ─── Upcoming birthdays strip (top 6, next 60 days) ─────────────────────
+  // ─── Upcoming birthdays strip (top 6, next 2× window days) ─────────────────────
   const upcomingBirthdays = useMemo(() => {
     return activeItems
       .filter((i) => i.details?.birthday)
       .map((i) => ({ item: i, days: daysToNextBirthday(i.details.birthday) }))
-      .filter((x) => x.days !== null && x.days >= 0 && x.days <= 28)
+      .filter((x) => x.days !== null && x.days >= 0 && x.days <= birthdayWindow * 2)
       .sort((a, b) => a.days - b.days)
       .slice(0, 6);
-  }, [activeItems]);
+  }, [activeItems, birthdayWindow]);
 
   // ─── Reach-out nudges (top 3 stalest) ─────────────────────
   const reachOutList = useMemo(() => {
     return activeItems
-      .filter((i) => isStale(i))
+      .filter((i) => isStale(i, defaultStaleThreshold))
       .map((i) => ({
         item: i,
         daysSince: daysSinceContact(i.details?.lastContact),
       }))
       .sort((a, b) => (b.daysSince ?? 9999) - (a.daysSince ?? 9999))
       .slice(0, 3);
-  }, [activeItems]);
+  }, [activeItems, defaultStaleThreshold]);
 
   return (
     <>
@@ -285,7 +290,7 @@ export default function PeopleView({ items, onAdd, onEdit, onPatch, onArchive })
         {stats.birthdayThisMonth > 0 && (
           <div className="people-stat people-stat-birthday">
             <b>{stats.birthdayThisMonth}</b>
-            <small>birthday{stats.birthdayThisMonth === 1 ? "" : "s"} in 14 days</small>
+            <small>birthday{stats.birthdayThisMonth === 1 ? "" : "s"} in {birthdayWindow} days</small>
           </div>
         )}
         {stats.stale > 0 && (
@@ -472,6 +477,7 @@ export default function PeopleView({ items, onAdd, onEdit, onPatch, onArchive })
               onLog={setLogFor}
               navigate={navigate}
               tone="birthday"
+              defaultStaleThreshold={defaultStaleThreshold}
             />
           )}
 
@@ -486,6 +492,7 @@ export default function PeopleView({ items, onAdd, onEdit, onPatch, onArchive })
               onLog={setLogFor}
               navigate={navigate}
               tone="warn"
+              defaultStaleThreshold={defaultStaleThreshold}
             />
           )}
 
@@ -512,6 +519,7 @@ export default function PeopleView({ items, onAdd, onEdit, onPatch, onArchive })
                   onEdit={onEdit}
                   onLog={setLogFor}
                   navigate={navigate}
+                  defaultStaleThreshold={defaultStaleThreshold}
                 />
               );
             })}
@@ -526,6 +534,7 @@ export default function PeopleView({ items, onAdd, onEdit, onPatch, onArchive })
             onEdit={onEdit}
             onLog={setLogFor}
             navigate={navigate}
+            defaultStaleThreshold={defaultStaleThreshold}
           />
         </div>
       )}
@@ -556,7 +565,7 @@ export default function PeopleView({ items, onAdd, onEdit, onPatch, onArchive })
 
 // ─── PeopleSection ─────────────────────────
 
-function PeopleSection({ label, count, items, viewMode, onEdit, onLog, navigate, tone }) {
+function PeopleSection({ label, count, items, viewMode, onEdit, onLog, navigate, tone, defaultStaleThreshold }) {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
@@ -582,6 +591,7 @@ function PeopleSection({ label, count, items, viewMode, onEdit, onLog, navigate,
               onEdit={onEdit}
               onLog={onLog}
               navigate={navigate}
+              defaultStaleThreshold={defaultStaleThreshold}
             />
           ))}
         </div>
@@ -592,13 +602,13 @@ function PeopleSection({ label, count, items, viewMode, onEdit, onLog, navigate,
 
 // ─── PersonCard ─────────────────────────
 
-function PersonCard({ item, viewMode, onEdit, onLog, navigate }) {
+function PersonCard({ item, viewMode, onEdit, onLog, navigate, defaultStaleThreshold }) {
   const d = item.details ?? {};
   const category = getCategory(item);
   const meta = CATEGORY_META[category] ?? CATEGORY_META.uncategorized;
   const bDays = daysToNextBirthday(d.birthday);
   const lcDays = daysSinceContact(d.lastContact);
-  const stale = isStale(item);
+  const stale = isStale(item, defaultStaleThreshold ?? STALE_THRESHOLD_DAYS);
   const interactions = getInteractionCount(item);
   const favFood = d.favorites?.food;
   const favDrink = d.favorites?.drink;

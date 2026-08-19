@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import PersonAvatar from "../shared/PersonAvatar";
 import { lsGet, lsSet } from "../../lib/utils";
+import { useSetting } from "../../hooks/useSettings";
 
 const DISMISSED_KEY = "daybook-birthday-tile-dismissed";
 
@@ -53,6 +54,7 @@ function markDismissed(itemId) {
 export default function UpcomingBirthdaysTile({ items, onView }) {
   const navigate = useNavigate();
   const [dismissed, setDismissed] = useState(false);
+    const birthdayHomeDays = useSetting("birthday_home_days", 7);
 
   // Find the single nearest upcoming birthday within 7 days
   const nearest = items
@@ -69,7 +71,7 @@ export default function UpcomingBirthdaysTile({ items, onView }) {
         typeof g === "object" ? !g.given : true,
       ),
     }))
-    .filter((x) => x.days !== null && x.days >= 0 && x.days <= 7)
+    .filter((x) => x.days !== null && x.days >= 0 && x.days <= birthdayHomeDays)
     .filter((x) => !isDismissed(x.item.id))
     .sort((a, b) => a.days - b.days)[0];
 
