@@ -1,15 +1,17 @@
-import { ChevronRight, Target } from "lucide-react";
+import { ChevronRight, Target, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { dateDistance } from "../../lib/utils";
+import { dateDistance, lsGet, lsSet, todayISO } from "../../lib/utils";
 
 const API_URL = import.meta.env.VITE_API_URL;
+const DISMISS_KEY = "daybook-goal-review-dismissed";
 
 // Shows goals whose nextReviewDate is today or overdue.
 // One-click to open the goal.
 export default function GoalReviewTile() {
   const [dueForReview, setDueForReview] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [dismissed, setDismissed] = useState(() => lsGet(DISMISS_KEY) === todayISO());
 
   useEffect(() => {
     fetch(`${API_URL}/items?section=plan`, { cache: "no-store" })
@@ -34,7 +36,13 @@ export default function GoalReviewTile() {
       .catch(() => setLoading(false));
   }, []);
 
+  function dismissForToday() {
+    lsSet(DISMISS_KEY, todayISO());
+    setDismissed(true);
+  }
+
   if (loading) return null;
+  if (dismissed) return null;
   if (dueForReview.length === 0) return null;
 
   return (
@@ -51,6 +59,14 @@ export default function GoalReviewTile() {
               : `${dueForReview.length} goals ready for review`}
           </h3>
         </div>
+        <button
+          className="goal-review-dismiss"
+          onClick={dismissForToday}
+          title="Dismiss for today"
+          aria-label="Dismiss for today"
+        >
+          <X size={13} />
+        </button>
       </div>
 
       <div className="goal-review-list">

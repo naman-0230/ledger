@@ -43,6 +43,7 @@ import { useSettings, useUpdateSetting } from "../hooks/useSettings";
 import { personal } from "../lib/personal";
 import { CURRENCIES } from "../lib/constants";
 import { lsGet, lsSet } from "../lib/utils";
+import ConfirmDialog from "../components/shared/ConfirmDialog";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -63,6 +64,8 @@ const SECTIONS = [
 // ─── Component ─────────────
 
 export default function SettingsPage() {
+
+  const [confirmDialog, setConfirmDialog] = useState(null);
   const { data: settings = {}, isLoading } = useSettings();
   const updateSetting = useUpdateSetting();
   const [activeSection, setActiveSection] = useState("profile");
@@ -77,7 +80,7 @@ export default function SettingsPage() {
   const [securityLog, setSecurityLog] = useState([]);
   const [secLoading, setSecLoading] = useState(true);
 
-    // ─── Scroll-based nav tracking ─────
+  // ─── Scroll-based nav tracking ─────
   useEffect(() => {
     const sectionEls = SECTIONS.map((s) =>
       document.getElementById(`settings-${s.id}`),
@@ -155,28 +158,47 @@ export default function SettingsPage() {
     }
   }
 
-  async function revokeSession(sessionId) {
-    try {
-      await fetch(`${API_URL}/auth/sessions/${sessionId}`, {
-        method: "DELETE",
-      });
-      setSessions((prev) => prev.filter((s) => s.id !== sessionId));
-    } catch {}
+  function revokeSession(sessionId) {
+    setConfirmDialog({
+      title: "Revoke this session?",
+      message: "This device will be logged out immediately. You'll need to log in again from that device.",
+      confirmLabel: "Revoke session",
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await fetch(`${API_URL}/auth/sessions/${sessionId}`, {
+            method: "DELETE",
+          });
+          setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+          setConfirmDialog(null);
+        } catch {
+          setConfirmDialog(null);
+        }
+      },
+    });
   }
 
-  async function clearAiHistory() {
-    if (!confirm("Clear ALL AI conversation history? This cannot be undone.")) return;
-    try {
-      // Delete all daybook_ai_conversations
-      await fetch(`${API_URL}/ai/daybook/conversation`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ section: "all", contextType: "all" }),
-      });
-      alert("AI conversation history cleared.");
-    } catch {
-      alert("Failed to clear.");
-    }
+  function clearAiHistory() {
+    setConfirmDialog({
+      title: "Clear all AI conversation history?",
+      message: "Every AI conversation across all sections will be permanently deleted. This cannot be undone.",
+      confirmLabel: "Clear all history",
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await fetch(`${API_URL}/ai/daybook/conversation`, {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ section: "all", contextType: "all" }),
+          });
+          setConfirmDialog(null);
+          setSavedRecently(true);
+          setTimeout(() => setSavedRecently(false), 1500);
+        } catch {
+          setConfirmDialog(null);
+        }
+      },
+    });
   }
 
   if (isLoading) {
@@ -1311,7 +1333,12 @@ export default function SettingsPage() {
                       URL.revokeObjectURL(url);
                       lsSet("daybook-last-export", new Date().toISOString());
                     } catch {
-                      alert("Backup failed");
+                      setConfirmDialog({
+                        title: "Backup failed",
+                        message: "Could not download your backup. Please try again.",
+                        confirmLabel: "OK",
+                        onConfirm: () => setConfirmDialog(null),
+                      });
                     }
                   }}
                 >
@@ -1403,11 +1430,19 @@ export default function SettingsPage() {
                   className="settings-action-btn"
                   onClick={() => {
                     if (window.matchMedia("(display-mode: standalone)").matches) {
-                      alert("Already installed as an app!");
+                      setConfirmDialog({
+                        title: "Already installed",
+                        message: "Daybook is already running as an installed app on this device.",
+                        confirmLabel: "OK",
+                        onConfirm: () => setConfirmDialog(null),
+                      });
                     } else {
-                      alert(
-                        "Use your browser menu → 'Install Daybook' or 'Add to Home Screen'",
-                      );
+                      setConfirmDialog({
+                        title: "Install Daybook",
+                        message: "Use your browser menu → 'Install Daybook' or 'Add to Home Screen' to install as an app.",
+                        confirmLabel: "Got it",
+                        onConfirm: () => setConfirmDialog(null),
+                      });
                     }
                   }}
                 >
@@ -1431,6 +1466,18 @@ export default function SettingsPage() {
         <div className="settings-save-indicator">
           <Check size={12} /> Saved
         </div>
+      )}
+
+      {/* Confirm dialog */}
+      {confirmDialog && (
+        <ConfirmDialog
+          title={confirmDialog.title}
+          message={confirmDialog.message}
+          confirmLabel={confirmDialog.confirmLabel}
+          danger={confirmDialog.danger}
+          onConfirm={confirmDialog.onConfirm}
+          onCancel={() => setConfirmDialog(null)}
+        />
       )}
     </main>
   );

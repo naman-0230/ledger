@@ -323,6 +323,42 @@ img { max-width: 100%; height: auto; display: block; }
 .profile-card span { color: var(--muted); font-size: 10px; }
 .profile-card > svg { color: var(--muted); margin-left: auto; }
 
+.profile-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.top-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.top-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .workspace {
   min-width: 0;
   width: calc(100% - 236px);
@@ -29262,4 +29298,83 @@ html { transition: background-color 0.2s, color 0.2s; }
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+/* ═══════════════════════════════════════════════════
+   CONFIRM DIALOG
+   ═══════════════════════════════════════════════════ */
+
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.confirm-dialog {
+  background: var(--surface, white);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 420px;
+  padding: 24px;
+  box-shadow: 0 20px 60px -20px rgba(0, 0, 0, 0.4);
+}
+
+.dark .confirm-dialog {
+  background: #1a1a1a;
+}
+
+.confirm-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.confirm-header h3 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--ink);
+  flex: 1;
+}
+
+.confirm-warn-icon {
+  color: rgb(220, 38, 38);
+  flex-shrink: 0;
+}
+
+.confirm-close {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  transition: background 0.15s ease;
+}
+
+.confirm-close:hover {
+  background: var(--soft-line);
+}
+
+.confirm-message {
+  margin: 0 0 20px 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.confirm-danger .confirm-header h3 {
+  color: rgb(220, 38, 38);
 }

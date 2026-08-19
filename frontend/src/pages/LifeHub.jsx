@@ -837,25 +837,37 @@ export default function LifeHub() {
                         </span>
                         <span>{dark ? "Light mode" : "Dark mode"}</span>
                     </button>
-                    <div className="profile-card">
+                                        <div className="profile-card">
                         <div className="profile-avatar">
-                            {profileAvatarUrl ? (
-                                <img
-                                    src={profileAvatarUrl}
-                                    alt={profileName}
-                                    className="profile-avatar-img"
-                                />
-                            ) : personal.avatar.kind === "image" ? (
-                                <img
-                                    src={personal.avatar.value}
-                                    alt={profileName}
-                                    className="profile-avatar-img"
-                                />
-                            ) : personal.avatar.kind === "emoji" ? (
-                                personal.avatar.value
-                            ) : (
-                                profileName.slice(0, 1).toUpperCase()
-                            )}
+                            {(() => {
+                                // Priority: settings avatar URL > personal.js avatar > letter fallback
+                                if (profileAvatarUrl) {
+                                    return (
+                                        <img
+                                            src={profileAvatarUrl}
+                                            alt={profileName}
+                                            className="profile-avatar-img"
+                                            onError={(e) => {
+                                                // If image fails to load, hide it and show letter
+                                                e.target.style.display = "none";
+                                            }}
+                                        />
+                                    );
+                                }
+                                if (personal.avatar.kind === "image") {
+                                    return (
+                                        <img
+                                            src={personal.avatar.value}
+                                            alt={profileName}
+                                            className="profile-avatar-img"
+                                        />
+                                    );
+                                }
+                                if (personal.avatar.kind === "emoji") {
+                                    return personal.avatar.value;
+                                }
+                                return profileName.slice(0, 1).toUpperCase();
+                            })()}
                         </div>
                         <div>
                             <b>{profileName}</b>
@@ -913,23 +925,34 @@ export default function LifeHub() {
                             )}
                         </div>
                         <Link to="/settings" className="top-avatar" aria-label="Settings">
-                            {profileAvatarUrl ? (
-                                <img
-                                    src={profileAvatarUrl}
-                                    alt={profileName}
-                                    className="top-avatar-img"
-                                />
-                            ) : personal.avatar.kind === "image" ? (
-                                <img
-                                    src={personal.avatar.value}
-                                    alt={profileName}
-                                    className="top-avatar-img"
-                                />
-                            ) : personal.avatar.kind === "emoji" ? (
-                                personal.avatar.value
-                            ) : (
-                                profileName.slice(0, 1).toUpperCase()
-                            )}
+                            {(() => {
+                                if (profileAvatarUrl) {
+                                    return (
+                                        <img
+                                            src={profileAvatarUrl}
+                                            alt={profileName}
+                                            className="top-avatar-img"
+                                            onError={(e) => {
+                                                e.target.style.display = "none";
+                                                e.target.nextSibling && (e.target.nextSibling.style.display = "flex");
+                                            }}
+                                        />
+                                    );
+                                }
+                                if (personal.avatar.kind === "image") {
+                                    return (
+                                        <img
+                                            src={personal.avatar.value}
+                                            alt={profileName}
+                                            className="top-avatar-img"
+                                        />
+                                    );
+                                }
+                                if (personal.avatar.kind === "emoji") {
+                                    return personal.avatar.value;
+                                }
+                                return profileName.slice(0, 1).toUpperCase();
+                            })()}
                         </Link>
                     </div>
                 </header>
