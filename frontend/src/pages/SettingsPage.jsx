@@ -35,7 +35,7 @@ import {
   UsersRound,
   WalletCards,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Button from "../components/shared/Button";
 import Dropdown from "../components/shared/Dropdown";
@@ -76,6 +76,45 @@ export default function SettingsPage() {
   const [sessions, setSessions] = useState([]);
   const [securityLog, setSecurityLog] = useState([]);
   const [secLoading, setSecLoading] = useState(true);
+
+    // ─── Scroll-based nav tracking ─────
+  useEffect(() => {
+    const sectionEls = SECTIONS.map((s) =>
+      document.getElementById(`settings-${s.id}`),
+    ).filter(Boolean);
+
+    if (sectionEls.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        // Find the most visible section
+        let bestEntry = null;
+        let bestRatio = 0;
+
+        for (const entry of entries) {
+          if (entry.isIntersecting && entry.intersectionRatio > bestRatio) {
+            bestRatio = entry.intersectionRatio;
+            bestEntry = entry;
+          }
+        }
+
+        if (bestEntry) {
+          const id = bestEntry.target.id.replace("settings-", "");
+          setActiveSection(id);
+        }
+      },
+      {
+        rootMargin: "-100px 0px -60% 0px",
+        threshold: [0, 0.25, 0.5],
+      },
+    );
+
+    for (const el of sectionEls) {
+      observer.observe(el);
+    }
+
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     // Load AI usage
@@ -199,39 +238,37 @@ export default function SettingsPage() {
                 label="Name"
                 description="Shown in greetings and the sidebar"
               >
-                <input
-                  className="settings-input"
-                  value={getSetting("profile_name", personal.name)}
-                  onChange={(e) => saveSetting("profile_name", e.target.value)}
-                  placeholder="Your name"
-                />
+                <DebouncedInput
+                className="settings-input"
+                value={getSetting("profile_name", personal.name)}
+                onChange={(v) => saveSetting("profile_name", v)}
+                placeholder="Your name"
+              />
               </SettingRow>
 
               <SettingRow
                 label="Role / subtitle"
                 description="Shown below your name in the sidebar"
               >
-                <input
-                  className="settings-input"
-                  value={getSetting("profile_role", personal.role)}
-                  onChange={(e) => saveSetting("profile_role", e.target.value)}
-                  placeholder="e.g. Personal space"
-                />
+              <DebouncedInput
+                className="settings-input"
+                value={getSetting("profile_role", personal.role)}
+                onChange={(v) => saveSetting("profile_role", v)}
+                placeholder="e.g. Personal space"
+              />
               </SettingRow>
 
               <SettingRow
                 label="Avatar URL"
                 description="Photo URL for your profile picture"
               >
-                <input
-                  className="settings-input"
-                  type="url"
-                  value={getSetting("profile_avatar_url", "") || ""}
-                  onChange={(e) =>
-                    saveSetting("profile_avatar_url", e.target.value || null)
-                  }
-                  placeholder="https://... (leave empty for letter avatar)"
-                />
+                <DebouncedInput
+                className="settings-input"
+                type="url"
+                value={getSetting("profile_avatar_url", "") || ""}
+                onChange={(v) => saveSetting("profile_avatar_url", v || null)}
+                placeholder="https://... (leave empty for letter avatar)"
+              />
               </SettingRow>
             </div>
           </section>
@@ -281,18 +318,13 @@ export default function SettingsPage() {
                 label="Home headline"
                 description="The welcome text on your home page. Use \n for line breaks, *asterisks* for italics."
               >
-                <textarea
-                  className="settings-textarea"
-                  rows={2}
-                  value={getSetting(
-                    "home_headline",
-                    personal.homeHeadline,
-                  )}
-                  onChange={(e) =>
-                    saveSetting("home_headline", e.target.value)
-                  }
-                  placeholder="A quieter place for\n*your whole life.*"
-                />
+              <DebouncedTextarea
+                className="settings-textarea"
+                rows={2}
+                value={getSetting("home_headline", personal.homeHeadline)}
+                onChange={(v) => saveSetting("home_headline", v)}
+                placeholder="A quieter place for\n*your whole life.*"
+              />
               </SettingRow>
             </div>
           </section>
@@ -1141,12 +1173,12 @@ export default function SettingsPage() {
               </SettingRow>
 
               <SettingRow label="Default flashcard deck" description="Pre-filled deck name for new flashcards">
-                <input
-                  className="settings-input"
-                  value={getSetting("default_flashcard_deck", "")}
-                  onChange={(e) => saveSetting("default_flashcard_deck", e.target.value)}
-                  placeholder="Leave empty for no default"
-                />
+              <DebouncedInput
+                className="settings-input"
+                value={getSetting("default_flashcard_deck", "")}
+                onChange={(v) => saveSetting("default_flashcard_deck", v)}
+                placeholder="Leave empty for no default"
+              />
               </SettingRow>
             </div>
 
@@ -1402,6 +1434,68 @@ export default function SettingsPage() {
       )}
     </main>
   );
+}
+
+
+// ─── Debounced text input — saves 500ms after last keystroke ─────────────
+
+function DebouncedInput({ value: initialValue, onChange, ...props }) {
+  const [localValue, setLocalValue] = useState(initialValue ?? "");
+  const timeoutRef = useRef(null);
+
+  // Sync with external value when it changes (e.g., after initial load)
+  useEffect(() => {
+    setLocalValue(initialValue ?? "");
+  }, [initialValue]);
+
+  function handleChange(e) {
+    const newValue = e.target.value;
+    setLocalValue(newValue);
+
+    // Clear previous timeout
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+
+    // Save after 500ms of no typing
+    timeoutRef.current = setTimeout(() => {
+      onChange(newValue);
+    }, 500);
+  }
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
+
+  return <input {...props} value={localValue} onChange={handleChange} />;
+}
+
+function DebouncedTextarea({ value: initialValue, onChange, ...props }) {
+  const [localValue, setLocalValue] = useState(initialValue ?? "");
+  const timeoutRef = useRef(null);
+
+  useEffect(() => {
+    setLocalValue(initialValue ?? "");
+  }, [initialValue]);
+
+  function handleChange(e) {
+    const newValue = e.target.value;
+    setLocalValue(newValue);
+
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    timeoutRef.current = setTimeout(() => {
+      onChange(newValue);
+    }, 500);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
+
+  return <textarea {...props} value={localValue} onChange={handleChange} />;
 }
 
 // ─── Reusable setting row ─────────────

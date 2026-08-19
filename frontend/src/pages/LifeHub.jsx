@@ -37,6 +37,7 @@ import {
     useRefreshAll,
     useQueryClient,
 } from "../hooks/useAppData";
+import { useSetting } from "../hooks/useSettings";
 
 // Views
 import HomeView from "../components/views/HomeView";
@@ -216,6 +217,10 @@ export default function LifeHub() {
     const { data: checkins = [] } = useCheckins();
     const { data: notifications = [] } = useNotifications();
     const [view, setView] = useState("home");
+      // ─── Profile overrides from settings ─────
+  const profileName = useSetting("profile_name", personal.name);
+  const profileRole = useSetting("profile_role", personal.role);
+  const profileAvatarUrl = useSetting("profile_avatar_url", null);
 
     // Restore last view from localStorage on mount
     useEffect(() => {
@@ -374,7 +379,8 @@ export default function LifeHub() {
         for (const [habitId, beforeStreak] of previousStreaks.current.entries()) {
             const newStreak = habitStreak(habitId, checkins);
             const milestone = crossedMilestone(beforeStreak, newStreak);
-            if (milestone) {
+              const streakThreshold = useSetting("notif_streak_threshold", 3);
+      if (milestone && streakThreshold > 0) {
                 const habit = items.find((i) => i.id === habitId);
                 const habitName = habit?.title ?? "your habit";
                 fireConfetti(null);
@@ -833,21 +839,27 @@ export default function LifeHub() {
                     </button>
                     <div className="profile-card">
                         <div className="profile-avatar">
-                            {personal.avatar.kind === "image" ? (
+                            {profileAvatarUrl ? (
+                                <img
+                                    src={profileAvatarUrl}
+                                    alt={profileName}
+                                    className="profile-avatar-img"
+                                />
+                            ) : personal.avatar.kind === "image" ? (
                                 <img
                                     src={personal.avatar.value}
-                                    alt={personal.name}
+                                    alt={profileName}
                                     className="profile-avatar-img"
                                 />
                             ) : personal.avatar.kind === "emoji" ? (
                                 personal.avatar.value
                             ) : (
-                                personal.avatar.value.slice(0, 1).toUpperCase()
+                                profileName.slice(0, 1).toUpperCase()
                             )}
                         </div>
                         <div>
-                            <b>{personal.name}</b>
-                            <span>{personal.role}</span>
+                            <b>{profileName}</b>
+                            <span>{profileRole}</span>
                         </div>
                         <Link to="/settings" style={{ color: "inherit", display: "inline-flex" }}>
                             <Settings2 size={14} />
@@ -901,16 +913,22 @@ export default function LifeHub() {
                             )}
                         </div>
                         <Link to="/settings" className="top-avatar" aria-label="Settings">
-                            {personal.avatar.kind === "image" ? (
+                            {profileAvatarUrl ? (
+                                <img
+                                    src={profileAvatarUrl}
+                                    alt={profileName}
+                                    className="top-avatar-img"
+                                />
+                            ) : personal.avatar.kind === "image" ? (
                                 <img
                                     src={personal.avatar.value}
-                                    alt={personal.name}
+                                    alt={profileName}
                                     className="top-avatar-img"
                                 />
                             ) : personal.avatar.kind === "emoji" ? (
                                 personal.avatar.value
                             ) : (
-                                personal.avatar.value.slice(0, 1).toUpperCase()
+                                profileName.slice(0, 1).toUpperCase()
                             )}
                         </Link>
                     </div>

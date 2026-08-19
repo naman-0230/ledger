@@ -106,6 +106,18 @@ async function pickDaybookModel({ optional = false } = {}) {
   if (optional && state.level === "skip_optional") return null;
   if (state.level === "fallback" || state.level === "skip_optional") return FAST_MODEL;
 
+  // Check user's model preference from settings
+  try {
+    const result = await pool.query(
+      "SELECT value FROM daybook_settings WHERE key = 'ai_default_model'",
+    );
+    if (result.rows.length > 0 && result.rows[0].value === "fast") {
+      return FAST_MODEL;
+    }
+  } catch {
+    // Silent — use default
+  }
+
   return DEFAULT_MODEL;
 }
 

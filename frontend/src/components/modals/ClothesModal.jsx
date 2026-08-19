@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { CLOTHES_CATEGORIES, CURRENCIES } from "../../lib/constants";
+import { useDefaultCurrency } from "../../hooks/useSettings";
 import AreaPicker from "../shared/AreaPicker";
 import Button from "../shared/Button";
 import Dropdown from "../shared/Dropdown";
@@ -51,6 +52,7 @@ const SEASON_OPTIONS = [
 
 export default function ClothesModal({ open, onClose, onSaved, existing }) {
   const details = existing?.details ?? {};
+  const defaultCurrency = useDefaultCurrency();
 
   // Core
   const [title, setTitle] = useState(existing?.title ?? "");
@@ -58,7 +60,7 @@ export default function ClothesModal({ open, onClose, onSaved, existing }) {
   const [priority, setPriority] = useState(details.priority ?? "someday");
   const [status, setStatus] = useState(existing?.status ?? "want to");
   const [amount, setAmount] = useState(existing?.amount ?? "");
-  const [currency, setCurrency] = useState(existing?.currency ?? "INR");
+  const [currency, setCurrency] = useState(existing?.currency ?? defaultCurrency);
   const [originalPrice, setOriginalPrice] = useState(details.originalPrice ?? "");
   const [link, setLink] = useState(details.link ?? "");
   const [note, setNote] = useState(existing?.note ?? "");

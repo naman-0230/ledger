@@ -374,6 +374,13 @@ router.get("/conversation", async (req, res) => {
 router.delete("/conversation", async (req, res) => {
   try {
     const { section, itemId, contextType } = req.body;
+
+    // Special case: clear ALL conversations
+    if (section === "all" || contextType === "all") {
+      const result = await pool.query("DELETE FROM daybook_ai_conversations");
+      return res.json({ ok: true, deleted: result.rowCount });
+    }
+
     if (!section || !contextType) {
       return res.status(400).json({ error: "section and contextType required" });
     }
@@ -388,12 +395,12 @@ router.delete("/conversation", async (req, res) => {
       conditions.push("item_id IS NULL");
     }
 
-    await pool.query(
+    const result = await pool.query(
       `DELETE FROM daybook_ai_conversations WHERE ${conditions.join(" AND ")}`,
       params,
     );
 
-    res.json({ ok: true });
+    res.json({ ok: true, deleted: result.rowCount });
   } catch (err) {
     console.error("Clear conversation error:", err);
     res.status(500).json({ error: err.message });

@@ -2,10 +2,13 @@ import { Calendar, ExternalLink, Loader2, Tv } from "lucide-react";
 import { Link } from "react-router-dom";
 import { dateDistance, displayDate } from "../../lib/utils";
 import { useMediaReleases } from "../../hooks/useMediaReleases";
+import { useSetting } from "../../hooks/useSettings";
 
 export default function UpcomingReleases({ items }) {
+  const releasesEnabled = useSetting("notif_media_releases", true);
   const { releases, loading } = useMediaReleases(items);
 
+  if (!releasesEnabled) return null;
   if (releases.length === 0 && !loading) return null;
 
   return (

@@ -14,6 +14,7 @@ import {
 } from "../../lib/calendar";
 import { lsGet, lsSet } from "../../lib/utils";
 import { useMediaReleases } from "../../hooks/useMediaReleases";
+import { useSetting } from "../../hooks/useSettings";
 import { getGrowCalendarEvents } from "../../lib/growCalendar";
 import ReviewSessionModal from "../grow/ReviewSessionModal";
 
@@ -30,6 +31,8 @@ export default function CalendarShell() {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewFilter, setReviewFilter] = useState({});
   const [hobbyLogTarget, setHobbyLogTarget] = useState(null);
+
+  const hobbyRecurringEnabled = useSetting("notif_hobby_recurring", true);
 
   useEffect(() => lsSet(LS_MODE_KEY, mode), [mode]);
 
@@ -185,12 +188,18 @@ const learningAndPeopleItems = useMemo(
     () => getGrowCalendarEvents(learningAndPeopleItems),
     [learningAndPeopleItems],
   );
-  
+
+  // Filter out hobby recurring events if the setting is disabled
+  const filteredGrowEvents = useMemo(() => {
+    if (hobbyRecurringEnabled) return growEvents;
+    return growEvents.filter((e) => e.type !== "hobby-recurring");
+  }, [growEvents, hobbyRecurringEnabled]);
+
   // Combine with media releases into one unified "releases" array
   // (existing render code uses mediaReleases; we merge here for compat)
   const allReleases = useMemo(
-    () => [...mediaReleases, ...growEvents],
-    [mediaReleases, growEvents],
+    () => [...mediaReleases, ...filteredGrowEvents],
+    [mediaReleases, filteredGrowEvents],
   );
 
   function goToday() {

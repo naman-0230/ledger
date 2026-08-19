@@ -1,6 +1,7 @@
 import { Plus, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { CURRENCIES } from "../../lib/constants";
+import { useDefaultCurrency } from "../../hooks/useSettings";
 import AreaPicker from "../shared/AreaPicker";
 import Button from "../shared/Button";
 import Dropdown from "../shared/Dropdown";
@@ -23,6 +24,7 @@ const PRIORITY_OPTIONS = [
 
 export default function WishModal({ open, onClose, onSaved, existing }) {
   const details = existing?.details ?? {};
+  const defaultCurrency = useDefaultCurrency();
 
   // Core
   const [title, setTitle] = useState(existing?.title ?? "");
@@ -30,7 +32,7 @@ export default function WishModal({ open, onClose, onSaved, existing }) {
   const [priority, setPriority] = useState(details.priority ?? "someday");
   const [category, setCategory] = useState(details.category ?? "");
   const [amount, setAmount] = useState(existing?.amount ?? "");
-  const [currency, setCurrency] = useState(existing?.currency ?? "INR");
+  const [currency, setCurrency] = useState(existing?.currency ?? defaultCurrency);
   const [originalPrice, setOriginalPrice] = useState(details.originalPrice ?? "");
   const [purpose, setPurpose] = useState(details.purpose ?? "");
   const [seenAt, setSeenAt] = useState(details.seenAt ?? "");

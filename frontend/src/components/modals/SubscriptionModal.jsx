@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CURRENCIES, DEFAULT_CURRENCY } from "../../lib/constants";
+import { useDefaultCurrency } from "../../hooks/useSettings";
 import Button from "../shared/Button";
 import Dropdown from "../shared/Dropdown";
 import CategoryPicker from "../shared/CategoryPicker";
@@ -31,13 +32,14 @@ function todayISO() {
 
 export default function SubscriptionModal({ open, onClose, onSaved, existing }) {
   const details = existing?.details ?? {};
+  const defaultCurrency = useDefaultCurrency();
 
   const [title, setTitle] = useState(existing?.title ?? "");
   const [subType, setSubType] = useState(
     details.subType ?? (existing?.type === "subscription" ? "subscription" : "subscription"),
   );
   const [amount, setAmount] = useState(existing?.amount ?? "");
-  const [currency, setCurrency] = useState(existing?.currency ?? DEFAULT_CURRENCY);
+  const [currency, setCurrency] = useState(existing?.currency ?? defaultCurrency);
   const [billingCycle, setBillingCycle] = useState(details.billingCycle ?? "monthly");
   const [renewalDate, setRenewalDate] = useState(existing?.dueDate ?? "");
   const [cancelUrl, setCancelUrl] = useState(details.cancelUrl ?? "");

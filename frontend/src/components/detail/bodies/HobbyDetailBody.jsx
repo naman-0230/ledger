@@ -20,6 +20,7 @@ import {
     Calendar,
 } from "lucide-react";
 import { useState } from "react";
+import { useSetting } from "../../../hooks/useSettings";
 import ActivityHeatmap from "../../shared/ActivityHeatmap";
 import LinkedItemsList from "../../shared/LinkedItemsList";
 import TimeInvestedChart from "../../shared/TimeInvestedChart";
@@ -65,6 +66,9 @@ export default function HobbyDetailBody({ item }) {
     const category = d.category ?? "other";
     const meta = CATEGORY_META[category] ?? CATEGORY_META.other;
     const Icon = meta.icon;
+
+    // Settings
+    const showConsistency = useSetting("hobby_consistency_enabled", true);
 
     // Support legacy log key too
     const practiceLog = getPracticeLog(item).length > 0
@@ -202,7 +206,7 @@ export default function HobbyDetailBody({ item }) {
                 </section>
             )}
             {/* ─── Consistency indicator (Round 5) ─── */}
-            {(() => {
+            {showConsistency && (() => {
                 const consistency = getHobbyConsistency(item);
                 if (consistency.status === "no-goal") return null;
 

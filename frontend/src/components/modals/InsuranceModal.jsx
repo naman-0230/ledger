@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { CURRENCIES } from "../../lib/constants";
+import { useDefaultCurrency } from "../../hooks/useSettings";
 import AreaPicker from "../shared/AreaPicker";
 import Button from "../shared/Button";
 import Dropdown from "../shared/Dropdown";
@@ -57,6 +58,7 @@ const CLAIM_STATUS_OPTIONS = [
 
 export default function InsuranceModal({ open, onClose, onSaved, existing }) {
   const details = existing?.details ?? {};
+  const defaultCurrency = useDefaultCurrency();
 
   // Core
   const [title, setTitle] = useState(existing?.title ?? "");
@@ -74,7 +76,7 @@ export default function InsuranceModal({ open, onClose, onSaved, existing }) {
   const [premium, setPremium] = useState(existing?.amount?.toString() ?? "");
   const [premiumFrequency, setPremiumFrequency] = useState(details.premiumFrequency ?? "annually");
   const [deductible, setDeductible] = useState(details.deductible?.toString() ?? "");
-  const [currency, setCurrency] = useState(existing?.currency ?? "INR");
+  const [currency, setCurrency] = useState(existing?.currency ?? defaultCurrency);
 
   // Dates
   const [startDate, setStartDate] = useState(details.startDate ?? "");

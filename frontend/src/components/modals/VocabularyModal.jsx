@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSetting } from "../../hooks/useSettings";
 import Button from "../shared/Button";
 import Dropdown from "../shared/Dropdown";
 import ItemLinksPicker from "../shared/ItemLinksPicker";
@@ -35,12 +36,13 @@ const LANGUAGE_OPTIONS = [
 
 export default function VocabularyModal({ open, onClose, onSaved, existing }) {
   const details = existing?.details ?? {};
+  const defaultLanguage = useSetting("default_vocab_language", "english");
 
   const [word, setWord] = useState(existing?.title ?? "");
   const [meaning, setMeaning] = useState(details.meaning ?? "");
   const [example, setExample] = useState(details.example ?? "");
   const [pronunciation, setPronunciation] = useState(details.pronunciation ?? "");
-  const [language, setLanguage] = useState(details.language ?? "english");
+  const [language, setLanguage] = useState(details.language ?? defaultLanguage);
   const [wordType, setWordType] = useState(details.wordType ?? "");
   const [etymology, setEtymology] = useState(details.etymology ?? "");
   const [source, setSource] = useState(details.source ?? "");

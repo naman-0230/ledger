@@ -9,6 +9,7 @@ import {
   Plus,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useSetting } from "../../hooks/useSettings";
 
 import WeeklyDigestTile from "../home/WeeklyDigestTile";
 import MonthlyDigestTile from "../home/MonthlyDigestTile";
@@ -36,7 +37,6 @@ import ReachOutTile from "../home/ReachOutTile";
 import WishlistNudgesTile from "../home/WishlistNudgesTile";
 import UpcomingTripTile from "../home/UpcomingTripTile";
 import VaultExpirationTile from "../home/VaultExpirationTile";
-import { useSetting } from "../../hooks/useSettings";
 
 import {
   personal,
@@ -129,6 +129,9 @@ export default function HomeView({
   const showWishlistNudge = useSetting("home_wishlist_nudge", true);
   const showVaultTile = useSetting("home_vault_tile", true);
 
+  const homeHeadline = useSetting("home_headline", personal.homeHeadline);
+  const backupReminderDays = useSetting("backup_reminder_days", 14);
+
   const today = todayISO();
   const hour = new Date().getHours();
 
@@ -204,8 +207,12 @@ export default function HomeView({
 
   // ─── Misc ──────────────────────────
 
+  // If backupReminderDays is 0 (user set "Never remind"), the banner never shows.
+  // Otherwise, respect the user's chosen threshold.
   const backupWarn =
-    daysSinceExport !== null && daysSinceExport >= BACKUP_REMINDER_DAYS;
+    backupReminderDays > 0 &&
+    daysSinceExport !== null &&
+    daysSinceExport >= backupReminderDays;
 
   const subtitle = dynamicSubtitle({
     tasksTotal: todayCount,
@@ -274,7 +281,7 @@ export default function HomeView({
         <div>
           <span className="eyebrow">{dynamicGreeting()}</span>
           <h1>
-            {parseHeadline(personal.homeHeadline).map((part, i) => {
+            {parseHeadline(homeHeadline).map((part, i) => {
               if (part.newline) return <br key={i} />;
               if (part.italic) return <i key={i}>{part.text}</i>;
               return <span key={i}>{part.text}</span>;

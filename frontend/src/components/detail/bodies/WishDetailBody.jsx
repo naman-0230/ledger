@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useSetting } from "../../../hooks/useSettings";
 import LinkedItemsList from "../../shared/LinkedItemsList";
 import ReceivedFinanceModal from "../../shared/ReceivedFinanceModal";
 import { daysSinceDate, displayDate, formatMoney, todayISO } from "../../../lib/utils";
@@ -38,6 +39,7 @@ const PRIORITY_META = {
 export default function WishDetailBody({ item }) {
 
   const queryClient = useQueryClient();
+  const showFinancePrompt = useSetting("wishlist_received_finance_prompt", true);
 
   const d = item.details ?? {};
   const type = item.type; // wish | clothes | skincare
@@ -70,7 +72,12 @@ export default function WishDetailBody({ item }) {
   const [updating, setUpdating] = useState(false);
 
   async function markReceived() {
-    setShowReceivedModal(true);
+    if (showFinancePrompt) {
+      setShowReceivedModal(true);
+    } else {
+      // Skip finance prompt — just mark received directly
+      skipFinanceAndMarkReceived();
+    }
   }
 
   async function skipFinanceAndMarkReceived() {
@@ -88,11 +95,9 @@ export default function WishDetailBody({ item }) {
           },
         }),
       });
-      setShowReceivedModal(false);
-      // Reload page to reflect new state
       queryClient.invalidateQueries({ queryKey: ["items"] });
-queryClient.invalidateQueries({ queryKey: ["item", item.id] });
-setShowReceivedModal(false);
+      queryClient.invalidateQueries({ queryKey: ["item", item.id] });
+      setShowReceivedModal(false);
     } catch {
       setUpdating(false);
     }
@@ -115,7 +120,7 @@ setShowReceivedModal(false);
         }),
       });
       queryClient.invalidateQueries({ queryKey: ["items"] });
-queryClient.invalidateQueries({ queryKey: ["item", item.id] });
+      queryClient.invalidateQueries({ queryKey: ["item", item.id] });
     } catch {
       setUpdating(false);
     }

@@ -154,6 +154,27 @@ export async function buildSectionContext(section, type = null) {
  * Fetch persistent conversation history for an item or section.
  */
 export async function getConversationHistory(section, itemId, contextType) {
+
+    // Auto-cleanup: check retention setting and delete old conversations
+  try {
+    const retentionResult = await pool.query(
+      "SELECT value FROM daybook_settings WHERE key = 'ai_conversation_retention_days'",
+    );
+    const retentionDays = retentionResult.rows.length > 0
+      ? Number(retentionResult.rows[0].value)
+      : 0;
+
+    if (retentionDays > 0) {
+      await pool.query(
+        `DELETE FROM daybook_ai_conversations
+         WHERE last_active < NOW() - INTERVAL '1 day' * $1`,
+        [retentionDays],
+      );
+    }
+  } catch {
+    // Silent — don't break conversation loading
+  }
+  
   const conditions = ["section = $1", "context_type = $2"];
   const params = [section, contextType];
   let idx = 3;

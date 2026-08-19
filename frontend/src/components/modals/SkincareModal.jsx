@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { CURRENCIES, SKINCARE_CATEGORIES } from "../../lib/constants";
+import { useDefaultCurrency } from "../../hooks/useSettings";
 import { daysSinceDate } from "../../lib/utils";
 import AreaPicker from "../shared/AreaPicker";
 import Button from "../shared/Button";
@@ -64,6 +65,7 @@ const SKIN_CONCERNS = [
 
 export default function SkincareModal({ open, onClose, onSaved, existing }) {
   const details = existing?.details ?? {};
+  const defaultCurrency = useDefaultCurrency();
 
   // Core
   const [title, setTitle] = useState(existing?.title ?? "");
@@ -72,7 +74,7 @@ export default function SkincareModal({ open, onClose, onSaved, existing }) {
   const [status, setStatus] = useState(existing?.status ?? "want to");
   const [priority, setPriority] = useState(details.priority ?? "someday");
   const [amount, setAmount] = useState(existing?.amount ?? "");
-  const [currency, setCurrency] = useState(existing?.currency ?? "INR");
+  const [currency, setCurrency] = useState(existing?.currency ?? defaultCurrency);
   const [originalPrice, setOriginalPrice] = useState(details.originalPrice ?? "");
   const [note, setNote] = useState(existing?.note ?? "");
   const [areaId, setAreaId] = useState(existing?.areaId ?? null);

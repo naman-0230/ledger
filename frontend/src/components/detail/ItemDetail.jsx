@@ -15,6 +15,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { sectionConfigs } from "../../lib/sections";
 import { displayDate, formatMoney, titleCase, tripSpent } from "../../lib/utils";
+
+import { useSetting } from "../../hooks/useSettings";
 import AttachmentZone from "../shared/AttachmentZone";
 import Button from "../shared/Button";
 import StatusPill from "../shared/StatusPill";
@@ -52,6 +54,7 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
   const Icon = config?.icon;
   const [busy, setBusy] = useState(false);
   const [deleteForeverOpen, setDeleteForeverOpen] = useState(false);
+    const aiEnabled = useSetting("ai_enabled", true);
 
   async function refreshItem() {
     const res = await fetch(`${API_URL}/items/${item.id}`, { cache: "no-store" });
@@ -430,7 +433,7 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
           )}
 
           <ItemHistoryCard itemId={item.id} />
-            {aiConfig && (
+          {aiConfig && aiEnabled && (
             <AiInlinePanel
               section={item.section}
               contextType={aiConfig.contextType}

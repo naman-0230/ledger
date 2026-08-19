@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useSetting } from "../../hooks/useSettings";
 import AddButton from "../shared/AddButton";
 import Button from "../shared/Button";
 import Dropdown from "../shared/Dropdown";
@@ -143,6 +144,7 @@ export default function TravelView({
   onArchive,
 }) {
   const navigate = useNavigate();
+  const planningNudgeEnabled = useSetting("notif_travel_planning", true);
   const [statusFilter, setStatusFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("upcoming");
@@ -345,7 +347,7 @@ export default function TravelView({
       </div>
 
       {/* ─── Planning nudges ─── */}
-      {planningNudges.length > 0 && (
+      {planningNudgeEnabled && planningNudges.length > 0 && (
         <div className="travel-nudges">
           <div className="travel-nudges-head">
             <Info size={13} />

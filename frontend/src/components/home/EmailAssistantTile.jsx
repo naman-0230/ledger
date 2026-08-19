@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, Mail, Sparkles, ExternalLink } from "lucide-react";
+import { personal } from "../../lib/personal";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
 const PULSE_URL = import.meta.env.VITE_PULSE_URL || "https://pulse-pied-eight.vercel.app";

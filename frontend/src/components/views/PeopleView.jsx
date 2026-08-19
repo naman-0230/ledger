@@ -124,6 +124,7 @@ export default function PeopleView({ items, onAdd, onEdit, onPatch, onArchive })
   const navigate = useNavigate();
   const defaultStaleThreshold = useSetting("people_stale_days", 30);
   const birthdayWindow = useSetting("people_birthday_window", 15);
+  const reachOutEnabled = useSetting("notif_reach_out", true);
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("recent");
@@ -350,7 +351,7 @@ export default function PeopleView({ items, onAdd, onEdit, onPatch, onArchive })
       )}
 
       {/* ─── Reach-out nudges ─── */}
-      {reachOutList.length > 0 && (
+      {reachOutEnabled && reachOutList.length > 0 && (
         <div className="people-reachout-strip">
           <div className="people-reachout-head">
             <MessageCircle size={14} />

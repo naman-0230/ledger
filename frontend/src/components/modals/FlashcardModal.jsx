@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSetting } from "../../hooks/useSettings";
 import Button from "../shared/Button";
 import Dropdown from "../shared/Dropdown";
 import ItemLinksPicker from "../shared/ItemLinksPicker";
@@ -22,11 +23,12 @@ const DIFFICULTY_OPTIONS = [
 
 export default function FlashcardModal({ open, onClose, onSaved, existing }) {
   const details = existing?.details ?? {};
+  const defaultDeck = useSetting("default_flashcard_deck", "");
 
   const [front, setFront] = useState(existing?.title ?? "");
   const [back, setBack] = useState(details.back ?? existing?.note ?? "");
   const [category, setCategory] = useState(details.category ?? "fact");
-  const [deck, setDeck] = useState(details.deck ?? "");
+  const [deck, setDeck] = useState(details.deck ?? defaultDeck);
   const [difficulty, setDifficulty] = useState(details.difficulty ?? "medium");
   const [source, setSource] = useState(details.source ?? "");
   const [tags, setTags] = useState((existing?.tags ?? []).join(", "));

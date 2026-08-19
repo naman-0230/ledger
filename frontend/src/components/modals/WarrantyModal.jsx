@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { CURRENCIES } from "../../lib/constants";
+import { useDefaultCurrency } from "../../hooks/useSettings";
 import AreaPicker from "../shared/AreaPicker";
 import Button from "../shared/Button";
 import Dropdown from "../shared/Dropdown";
@@ -44,6 +45,7 @@ function computeWarrantyEnd(purchaseDate, months) {
 
 export default function WarrantyModal({ open, onClose, onSaved, existing }) {
   const details = existing?.details ?? {};
+  const defaultCurrency = useDefaultCurrency();
 
   // Core
   const [title, setTitle] = useState(existing?.title ?? "");
@@ -72,7 +74,7 @@ export default function WarrantyModal({ open, onClose, onSaved, existing }) {
 
   // Cost
   const [cost, setCost] = useState(existing?.amount?.toString() ?? "");
-  const [currency, setCurrency] = useState(existing?.currency ?? "INR");
+  const [currency, setCurrency] = useState(existing?.currency ?? defaultCurrency);
 
   // Claim contact
   const claimContact = details.claimContact ?? {};

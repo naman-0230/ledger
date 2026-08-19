@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CURRENCIES, DEFAULT_CURRENCY } from "../../lib/constants";
+import { useDefaultCurrency } from "../../hooks/useSettings";
 import Button from "../shared/Button";
 import Dropdown from "../shared/Dropdown";
 import AccountPicker from "../shared/AccountPicker";
@@ -28,6 +29,7 @@ function todayISO() {
 
 export default function IOUModal({ open, onClose, onSaved, existing }) {
   const details = existing?.details ?? {};
+  const defaultCurrency = useDefaultCurrency();
 
   const [person, setPerson] = useState(existing?.title ?? "");
   const [linkedPersonId, setLinkedPersonId] = useState(
@@ -35,7 +37,7 @@ export default function IOUModal({ open, onClose, onSaved, existing }) {
   );
   const [direction, setDirection] = useState(details.direction ?? "they-owe");
   const [amount, setAmount] = useState(existing?.amount ?? "");
-  const [currency, setCurrency] = useState(existing?.currency ?? DEFAULT_CURRENCY);
+  const [currency, setCurrency] = useState(existing?.currency ?? defaultCurrency);
   const [note, setNote] = useState(existing?.note ?? "");
   const [dueDate, setDueDate] = useState(existing?.dueDate ?? "");
   const [accountId, setAccountId] = useState(existing?.accountId ?? null);

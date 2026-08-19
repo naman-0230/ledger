@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CURRENCIES, DEFAULT_CURRENCY } from "../../lib/constants";
+import { useDefaultCurrency } from "../../hooks/useSettings";
 import Button from "../shared/Button";
 import Dropdown from "../shared/Dropdown";
 import AccountPicker from "../shared/AccountPicker";
@@ -35,6 +36,7 @@ function todayISO() {
 
 export default function InvestmentModal({ open, onClose, onSaved, existing }) {
   const details = existing?.details ?? {};
+  const defaultCurrency = useDefaultCurrency();
 
   const [title, setTitle] = useState(existing?.title ?? "");
   const [assetType, setAssetType] = useState(details.assetType ?? "stock");
@@ -52,7 +54,7 @@ export default function InvestmentModal({ open, onClose, onSaved, existing }) {
       ? (Number(details.currentValue) / Number(details.units)).toFixed(2)
       : details.currentValue?.toString() ?? ""),
   );
-  const [currency, setCurrency] = useState(existing?.currency ?? DEFAULT_CURRENCY);
+  const [currency, setCurrency] = useState(existing?.currency ?? defaultCurrency);
 
   // Extra fields
   const [accountId, setAccountId] = useState(existing?.accountId ?? null);

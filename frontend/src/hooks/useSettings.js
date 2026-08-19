@@ -72,3 +72,10 @@ export function useUpdateSetting() {
     },
   });
 }
+
+/**
+ * Get the user's default currency. Used across all financial modals.
+ */
+export function useDefaultCurrency() {
+  return useSetting("default_currency", "INR");
+}

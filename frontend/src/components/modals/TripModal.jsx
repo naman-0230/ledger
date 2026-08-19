@@ -1,6 +1,7 @@
 import { Plus, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { CURRENCIES } from "../../lib/constants";
+import { useDefaultCurrency } from "../../hooks/useSettings";
 import AreaPicker from "../shared/AreaPicker";
 import Button from "../shared/Button";
 import Dropdown from "../shared/Dropdown";
@@ -72,6 +73,7 @@ function newId() {
 
 export default function TripModal({ open, onClose, onSaved, existing }) {
   const details = existing?.details ?? {};
+  const defaultCurrency = useDefaultCurrency();
 
   // Core
   const [title, setTitle] = useState(existing?.title ?? "");
@@ -81,7 +83,7 @@ export default function TripModal({ open, onClose, onSaved, existing }) {
   const [startDate, setStartDate] = useState(details.startDate ?? existing?.dueDate ?? "");
   const [endDate, setEndDate] = useState(details.endDate ?? "");
   const [amount, setAmount] = useState(existing?.amount ?? "");
-  const [currency, setCurrency] = useState(existing?.currency ?? "INR");
+  const [currency, setCurrency] = useState(existing?.currency ?? defaultCurrency);
   const [localCurrency, setLocalCurrency] = useState(details.localCurrency ?? "");
   const [timezone, setTimezone] = useState(details.timezone ?? "");
   const [language, setLanguage] = useState(details.language ?? "");

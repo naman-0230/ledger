@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CURRENCIES } from "../../lib/constants";
+import { useDefaultCurrency } from "../../hooks/useSettings";
 import Button from "../shared/Button";
 import Dropdown from "../shared/Dropdown";
 import ModalShell from "./ModalShell";
@@ -24,13 +25,14 @@ export default function TripExpenseModal({
   presetTripId,
 }) {
   const details = existing?.details ?? {};
+  const defaultCurrency = useDefaultCurrency();
   const [title, setTitle] = useState(existing?.title ?? "");
   const [tripId, setTripId] = useState(
     String(details.tripId ?? presetTripId ?? trips[0]?.id ?? ""),
   );
   const [category, setCategory] = useState(details.category ?? "food");
   const [amount, setAmount] = useState(existing?.amount ?? "");
-  const [currency, setCurrency] = useState(existing?.currency ?? "INR");
+  const [currency, setCurrency] = useState(existing?.currency ?? defaultCurrency);
   const [date, setDate] = useState(
     existing?.dueDate ?? new Date().toISOString().slice(0, 10),
   );

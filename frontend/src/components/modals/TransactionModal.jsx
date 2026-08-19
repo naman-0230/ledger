@@ -7,6 +7,7 @@ import AccountPicker from "../shared/AccountPicker";
 import PersonPicker from "../shared/PersonPicker";
 import DeleteForeverPopover from "../shared/DeleteForeverPopover";
 import { CURRENCIES, DEFAULT_CURRENCY } from "../../lib/constants";
+import { useDefaultCurrency } from "../../hooks/useSettings";
 import ModalShell from "./ModalShell";
 import { useSaveItem } from "./useSaveItem";
 
@@ -31,10 +32,11 @@ function newSplitId() {
 }
 
 export default function TransactionModal({ open, onClose, onSaved, existing, presetType }) {
+  const defaultCurrency = useDefaultCurrency();
   const [type, setType] = useState(existing?.type ?? presetType ?? "expense");
   const [title, setTitle] = useState(existing?.title ?? "");
   const [amount, setAmount] = useState(existing?.amount ?? "");
-  const [currency, setCurrency] = useState(existing?.currency ?? DEFAULT_CURRENCY);
+  const [currency, setCurrency] = useState(existing?.currency ?? defaultCurrency);
   const [categoryId, setCategoryId] = useState(existing?.categoryId ?? null);
   const [accountId, setAccountId] = useState(existing?.accountId ?? null);
   const [date, setDate] = useState(existing?.dueDate ?? todayISO());

@@ -1,6 +1,7 @@
 import { ChevronRight, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useSetting } from "../../hooks/useSettings";
 import PersonAvatar from "../shared/PersonAvatar";
 import Button from "../shared/Button";
 import { lsGet, lsSet, todayISO, isoAddDays } from "../../lib/utils";
@@ -62,9 +63,12 @@ function isStale(item) {
 
 export default function ReachOutTile({ items, onView, onRefresh }) {
   const navigate = useNavigate();
+  const reachOutEnabled = useSetting("notif_reach_out", true);
   const [logFor, setLogFor] = useState(null);
   // Bump this to trigger local re-computation of reachOut list (for snooze)
   const [snoozeBump, setSnoozeBump] = useState(0);
+
+  if (!reachOutEnabled) return null;
 
   const reachOut = items
     .filter(

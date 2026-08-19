@@ -27,6 +27,7 @@ export default function WishlistNudgesTile({ items, onView }) {
   const navigate = useNavigate();
   const sittingThreshold = useSetting("wishlist_impulse_days", 30);
   const expirationWarnDays = useSetting("wishlist_expiry_warn_days", 30);
+  const revisitEnabled = useSetting("notif_wishlist_revisit", true);
   const [dismissed, setDismissed] = useState(() => loadDismissed());
 
   const today = todayISO();
@@ -39,8 +40,13 @@ export default function WishlistNudgesTile({ items, onView }) {
     if (dismissed.has(String(item.id))) continue;
     const d = item.details ?? {};
 
-    // Revisit ready
-    if (item.status === "want to" && d.revisitDate && d.revisitDate <= today) {
+    // Revisit ready — only if setting enabled
+    if (
+      item.status === "want to" &&
+      d.revisitDate &&
+      d.revisitDate <= today &&
+      revisitEnabled
+    ) {
       nudges.push({
         item,
         type: "revisit",

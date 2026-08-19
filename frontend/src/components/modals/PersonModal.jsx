@@ -1,5 +1,6 @@
 import { Plus, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
+import { useSetting } from "../../hooks/useSettings";
 import AreaPicker from "../shared/AreaPicker";
 import Button from "../shared/Button";
 import Dropdown from "../shared/Dropdown";
@@ -45,6 +46,7 @@ function newId() {
 
 export default function PersonModal({ open, onClose, onSaved, existing }) {
   const details = existing?.details ?? {};
+  const defaultFrequency = useSetting("default_people_frequency", "");
 
   // ─── Core ─────────────
   const [name, setName] = useState(existing?.title ?? "");
@@ -114,7 +116,7 @@ export default function PersonModal({ open, onClose, onSaved, existing }) {
 
   // ─── Communication ─────────────
   const [communicationPref, setCommunicationPref] = useState(details.communicationPref ?? "");
-  const [frequencyGoal, setFrequencyGoal] = useState(details.frequencyGoal ?? "");
+  const [frequencyGoal, setFrequencyGoal] = useState(details.frequencyGoal ?? defaultFrequency);
   const [lastContact, setLastContact] = useState(details.lastContact ?? "");
   const [nextAction, setNextAction] = useState(details.nextAction ?? "");
 
