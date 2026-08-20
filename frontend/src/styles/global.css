@@ -31226,3 +31226,67 @@ html { transition: background-color 0.2s, color 0.2s; }
 .dark .trip-snapshot-v2 b {
   color: #e8e9e4;
 }
+
+/* ============================================================
+   WORD OF THE DAY — LIGHT MODE fix (readable text on light bg)
+   ============================================================ */
+
+.wod-card,
+.wod-card-empty,
+.wod-card-loading {
+  background: #fff;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 12px;
+}
+
+.wod-card-icon {
+  background: rgba(110, 90, 158, 0.12);
+  color: #6e5a9e;
+}
+
+.wod-card-empty strong,
+.wod-word {
+  color: var(--ink);
+}
+
+.wod-card-empty small,
+.wod-pronunciation,
+.wod-meaning,
+.wod-etymology,
+.wod-type {
+  color: var(--muted);
+}
+
+.wod-type {
+  background: #f0f0ec;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-style: normal;
+  font-size: 10px;
+}
+
+.wod-example {
+  border-left: 3px solid #6e5a9e;
+  color: #4a4a52;
+  padding-left: 12px;
+  font-style: italic;
+}
+
+.wod-fetch-btn,
+.wod-add-btn {
+  background: #6e5a9e;
+  color: #fff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.wod-refresh-btn {
+  background: #f0f0ec;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  border-radius: 8px;
+}
