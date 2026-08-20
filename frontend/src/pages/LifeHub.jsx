@@ -221,6 +221,7 @@ export default function LifeHub() {
   const profileName = useSetting("profile_name", personal.name);
   const profileRole = useSetting("profile_role", personal.role);
   const profileAvatarUrl = useSetting("profile_avatar_url", null);
+  const streakThreshold = useSetting("notif_streak_threshold", 3);
 
     // Restore last view from localStorage on mount
     useEffect(() => {
@@ -240,7 +241,7 @@ export default function LifeHub() {
     const [modal, setModal] = useState(null);
     const loading = itemsLoading;
     const [moreOpen, setMoreOpen] = useState(false);
-    const [dark, setDark] = useState(false);
+const [dark, setDark] = useState(() => lsGet(LS_THEME_KEY) === "dark");
     const [toast, setToast] = useState(null);
     const [importing, setImporting] = useState(null);
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -279,14 +280,9 @@ export default function LifeHub() {
     }, []);
 
     // ─── THEME ──────────────────────────
-
-    useEffect(() => {
-        const saved = lsGet(LS_THEME_KEY);
-        setDark(saved === "dark");
-    }, []);
-
     useEffect(() => {
         document.documentElement.classList.toggle("dark", dark);
+        document.body.classList.toggle("dark", dark);
         lsSet(LS_THEME_KEY, dark ? "dark" : "light");
     }, [dark]);
 
@@ -379,7 +375,6 @@ export default function LifeHub() {
         for (const [habitId, beforeStreak] of previousStreaks.current.entries()) {
             const newStreak = habitStreak(habitId, checkins);
             const milestone = crossedMilestone(beforeStreak, newStreak);
-              const streakThreshold = useSetting("notif_streak_threshold", 3);
       if (milestone && streakThreshold > 0) {
                 const habit = items.find((i) => i.id === habitId);
                 const habitName = habit?.title ?? "your habit";
@@ -391,7 +386,7 @@ export default function LifeHub() {
             }
             previousStreaks.current.delete(habitId);
         }
-    }, [checkins, items]);
+    }, [checkins, items, streakThreshold]);
 
     // ─── NEW ENTRY HIGHLIGHT ──────────────────────────
 

@@ -281,16 +281,71 @@ export default function SettingsPage() {
               </SettingRow>
 
               <SettingRow
-                label="Avatar URL"
-                description="Photo URL for your profile picture"
+                label="Avatar"
+                description="Upload a photo or paste a direct image URL"
               >
-                <DebouncedInput
-                className="settings-input"
-                type="url"
-                value={getSetting("profile_avatar_url", "") || ""}
-                onChange={(v) => saveSetting("profile_avatar_url", v || null)}
-                placeholder="https://... (leave empty for letter avatar)"
-              />
+                <div className="settings-avatar-upload">
+                  {/* Preview */}
+                  <div className="settings-avatar-preview">
+                    {getSetting("profile_avatar_url", null) ? (
+                      <img
+                        src={getSetting("profile_avatar_url", "")}
+                        alt="Avatar"
+                        onError={(e) => {
+                          e.target.style.display = "none";
+                        }}
+                      />
+                    ) : (
+                      <span>{getSetting("profile_name", personal.name).slice(0, 1).toUpperCase()}</span>
+                    )}
+                  </div>
+
+                  <div className="settings-avatar-controls">
+                    {/* File upload */}
+                    <label className="settings-upload-btn">
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        hidden
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          if (file.size > 500 * 1024) {
+                            alert("Image must be under 500KB");
+                            return;
+                          }
+
+                          // Convert to base64
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            saveSetting("profile_avatar_url", reader.result);
+                          };
+                          reader.readAsDataURL(file);
+                        }}
+                      />
+                      Upload photo
+                    </label>
+
+                    {/* URL input (alternative) */}
+                    <DebouncedInput
+                      className="settings-input"
+                      type="url"
+                      value={getSetting("profile_avatar_url", "") || ""}
+                      onChange={(v) => saveSetting("profile_avatar_url", v || null)}
+                      placeholder="Or paste a direct image URL"
+                    />
+
+                    {/* Clear button */}
+                    {getSetting("profile_avatar_url", null) && (
+                      <button
+                        className="settings-avatar-clear"
+                        onClick={() => saveSetting("profile_avatar_url", null)}
+                      >
+                        Remove avatar
+                      </button>
+                    )}
+                  </div>
+                </div>
               </SettingRow>
             </div>
           </section>

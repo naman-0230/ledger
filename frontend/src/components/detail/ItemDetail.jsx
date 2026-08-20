@@ -211,6 +211,12 @@ export default function ItemDetail({ item: initialItem, relatedItems }) {
   return (
     <main className="detail-shell">
       <div className={`detail-hero tone-${config?.tone ?? "ink"}-soft`}>
+          {/* atmospheric watermark */}
+      {Icon && (
+      <div className="detail-hero-watermark" aria-hidden="true">
+        <Icon size={120} strokeWidth={1} />
+      </div>
+      )}
         <div className="detail-hero-inner">
           <button
             type="button"

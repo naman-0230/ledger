@@ -29378,3 +29378,1851 @@ html { transition: background-color 0.2s, color 0.2s; }
 .confirm-danger .confirm-header h3 {
   color: rgb(220, 38, 38);
 }
+
+/* ─── Avatar upload in settings ─── */
+.settings-avatar-upload {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.settings-avatar-preview {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--soft-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.settings-avatar-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.settings-avatar-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.settings-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  background: var(--ink);
+  color: var(--surface, white);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: opacity 0.15s ease;
+  width: fit-content;
+}
+
+.settings-upload-btn:hover {
+  opacity: 0.85;
+}
+
+.settings-avatar-clear {
+  background: none;
+  border: none;
+  color: rgb(220, 38, 38);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.settings-avatar-clear:hover {
+  color: rgb(185, 28, 28);
+}
+
+
+/* ============================================================
+   HOME HOLE FIXES (2026-08)
+   ============================================================ */
+
+/* Habit: "not started" reads quieter than a broken streak */
+.habit-line em.streak-fresh,
+.habit-line .streak-fresh {
+  color: var(--muted);
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* Area balance empty state (uncategorized-only week) */
+.home-area-empty {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  background: var(--soft);
+}
+.home-area-empty .text-link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.dark .home-area-empty {
+  background: #242a25;
+  border-color: #3a403b;
+}
+
+/* Learning tile: stop next-action line from colliding / overflowing */
+.learning-card {
+  overflow: hidden;
+  min-width: 0;
+}
+.learning-card-body {
+  min-width: 0;
+  overflow: hidden;
+}
+.learning-card-next {
+  display: block;
+  margin-top: 4px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--muted);
+  font-style: italic;
+}
+.learning-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Consuming + learning row: equal height, no bleed between columns */
+.home-strips-row {
+  align-items: stretch;
+}
+.home-strips-row > .consuming-shelf,
+.home-strips-row > .learning-shelf {
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Recent activity batch marker */
+.activity-batch {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* Due-soon: keep the right column from creating a huge empty middle void.
+   Cap height and scroll internally when the list is long. */
+.upcoming-card {
+  max-height: 560px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.upcoming-card .upcoming-groups {
+  overflow-y: auto;
+  min-height: 0;
+  padding-right: 2px;
+}
+.upcoming-card .panel-head {
+  flex-shrink: 0;
+}
+
+/* Progress ring caption already says "due today" via JSX.
+   Keep ring from looking empty when only overdue exists. */
+.welcome-orb-inner small {
+  letter-spacing: 0.04em;
+}
+
+/* Weekly digest sits below the grid now — give it breathing room */
+.home-grid + .weekly-digest,
+.home-grid + [class*="digest"] {
+  margin-top: 18px;
+}
+
+/* ============================================================
+   HOME SPACING / GAP FIXES
+   ============================================================ */
+
+/* Don't stretch short right-column cards to the full today-panel height.
+   That stretch is what reads as a giant empty hole under Due soon. */
+.home-grid {
+  align-items: start;
+}
+
+/* Today panel can still be tall; right stack stays natural height */
+.today-panel {
+  min-height: 0;
+}
+
+/* Due soon: natural height, no forced 560px void */
+.upcoming-card {
+  max-height: none;
+}
+.upcoming-card .upcoming-groups {
+  overflow: visible;
+}
+
+/* Tighten vertical rhythm between major home blocks */
+.home-view > * + * {
+  margin-top: 0;
+}
+
+.home-quickadd-wrap { margin-bottom: 16px; }
+.home-welcome { margin-bottom: 16px; min-height: 0; padding-top: 0; }
+.home-grid { margin-bottom: 16px; }
+
+.home-strips-row,
+.home-strips-full {
+  margin-top: 16px;
+  margin-bottom: 0;
+}
+
+/* If a strips row renders with zero visible children, don't keep its gap */
+.home-strips-row:empty,
+.home-strips-full:empty {
+  display: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Weekly digest (when above welcome) — compact separation, not a canyon */
+.weekly-digest,
+.home-weekly-digest,
+[class*="WeeklyDigest"],
+.digest-card {
+  margin-bottom: 16px;
+}
+
+/* Remove the rule we added earlier that pushed digest away from the grid */
+.home-grid + .weekly-digest,
+.home-grid + [class*="digest"] {
+  margin-top: 0;
+}
+
+.home-strips-row:not(:has(*)),
+.home-strips-full:not(:has(*)) {
+  display: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  border: 0 !important;
+}
+
+/* Slightly demote digest title so welcome stays the hero */
+.weekly-digest h2,
+.home-digest h2 {
+  font-size: clamp(22px, 2.2vw, 28px);
+  letter-spacing: -0.04em;
+}
+
+/* ============================================================
+   HOME GRID & SPACING CLEANUP (2026-08)
+   ============================================================ */
+
+/* 1. Grid overhaul: 2 columns, clean stack on right */
+.home-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.today-panel {
+  min-height: 0;
+  grid-row: auto !important; /* override old span 5 */
+}
+
+.home-right-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.home-right-stack > * {
+  grid-column: auto !important;
+}
+
+/* 2. Digest card margins when placed at top */
+.digest-tile {
+  margin-bottom: 20px;
+}
+
+/* 3. Strip rows cleanup */
+.home-strips-row,
+.home-strips-full {
+  margin-top: 16px;
+  margin-bottom: 0;
+}
+
+.home-strips-row:not(:has(*)),
+.home-strips-full:not(:has(*)) {
+  display: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* 4. Recent activity interactive batch styling */
+.activity-row-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.activity-row-wrap .activity-row {
+  flex: 1;
+}
+
+.activity-batch-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  margin-right: 8px;
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.activity-batch-toggle:hover {
+  background: var(--line);
+  color: var(--ink);
+}
+
+.activity-batch-toggle .batch-chev {
+  transition: transform 0.2s ease;
+}
+
+.activity-batch-toggle.is-expanded .batch-chev {
+  transform: rotate(180deg);
+}
+
+.activity-sublist {
+  padding-left: 28px;
+  border-left: 2px solid var(--line);
+  margin: 4px 0 8px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.activity-subrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--ink);
+  transition: background 0.12s ease;
+}
+
+.activity-subrow:hover {
+  background: var(--soft);
+}
+
+.dark .activity-batch-toggle {
+  background: #282e29;
+  border-color: #384039;
+}
+
+/* ============================================================
+   DARK MODE UI POLISH (Buttons, Dropdowns, Pills, Inputs)
+   ============================================================ */
+
+/* 1. Dropdowns (Fixes the glaring white "All areas" / "Most recent" menus) */
+.dark .dd-trigger {
+  background: #1c201d;
+  border-color: #353a36;
+  color: #d1d6d2;
+}
+.dark .dd-trigger:hover {
+  background: #242925;
+  border-color: #4a524c;
+}
+.dark .dd-open .dd-trigger {
+  border-color: #5d6660;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05);
+}
+.dark .dd-menu {
+  background: #1c201d;
+  border-color: #353a36;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
+}
+.dark .dd-option {
+  color: #a0a6a2;
+}
+.dark .dd-option:hover,
+.dark .dd-focused {
+  background: #2a2f2b;
+  color: #fff;
+}
+.dark .dd-selected {
+  background: #353a36;
+  color: #fff;
+}
+
+/* 2. Status Pills (Fixes the white "Active" / "Paused" goal tags) */
+.dark .status-pill {
+  background: #242925;
+  color: #a0a6a2;
+  border: 1px solid #353a36;
+}
+.dark .status-success { background: #1a3322; color: #6db582; border-color: #244730; }
+.dark .status-warm { background: #3d2b14; color: #cca262; border-color: #52391a; }
+.dark .status-danger { background: #3d1b18; color: #cc6d62; border-color: #522420; }
+.dark .status-dark { background: #353a36; color: #fff; border-color: #4a524c; }
+
+/* 3. Primary & Add Buttons (Fixes the blinding white `+` and `+ Add` buttons) */
+.dark .btn-primary,
+.dark .add-btn-ink,
+.dark .round-add {
+  background: #2a302c;
+  color: #d1d6d2;
+  border: 1px solid #3d453f;
+}
+.dark .btn-primary:hover,
+.dark .add-btn-ink:hover,
+.dark .round-add:hover {
+  background: #353c38;
+  color: #fff;
+  border-color: #4a524c;
+}
+
+/* 4. Soft & Outline Buttons */
+.dark .btn-soft {
+  background: #202521;
+  color: #a0a6a2;
+}
+.dark .btn-soft:hover {
+  background: #2a2f2b;
+  color: #d1d6d2;
+}
+.dark .btn-outline {
+  border-color: #353a36;
+  color: #a0a6a2;
+}
+.dark .btn-outline:hover {
+  background: #202521;
+  color: #d1d6d2;
+}
+
+/* 5. Checkboxes (Fixes the pure white circles next to tasks) */
+.dark input[type="checkbox"],
+.dark input[type="radio"] {
+  /* Forces the browser to render dark-themed inputs natively */
+  color-scheme: dark;
+  accent-color: var(--acid);
+}
+.dark .check-circle {
+  background: transparent;
+  border-color: #4a524c;
+}
+.dark .check-circle:hover {
+  border-color: var(--acid);
+  background: rgba(214, 255, 52, 0.1);
+}
+
+/* 6. QuickAdd Submit Button (Fixes the gray `->` arrow block) */
+.dark .quickadd-submit {
+  background: #2a302c;
+  color: #a0a6a2;
+}
+.dark .quickadd-submit:hover:not(:disabled) {
+  background: #353c38;
+  color: #fff;
+}
+.dark .quickadd-preview {
+  background: #2a302c;
+  color: #d1d6d2;
+}
+
+/* 7. Home view small text buttons ("Add habit +", "See all") */
+.dark .habit-compact > div button,
+.dark .consuming-see-all,
+.dark .learning-see-all {
+  color: #7b807d;
+}
+.dark .habit-compact > div button:hover,
+.dark .consuming-see-all:hover,
+.dark .learning-see-all:hover {
+  color: #d1d6d2;
+  background: #202521;
+  border-radius: 6px;
+}
+
+/* 8. Progress Tracks (Softens the completely black lines in Goal cards) */
+.dark .progress-track,
+.dark .completion-line div {
+  background: #242925;
+}
+
+/* ============================================================
+   DARK MODE UI POLISH - EXACT FIXES
+   ============================================================ */
+
+/* 1. Detail Pages (Fixes the giant colored headers) */
+.dark .detail-hero {
+  background: #1c201d !important;
+  border-bottom: 1px solid #2a302c !important;
+  color: #e8e9e4;
+}
+.dark .detail-title {
+  color: #ffffff;
+}
+.dark .detail-hero .btn-outline,
+.dark .detail-hero .detail-back {
+  color: #a0a6a2;
+  border-color: #353a36;
+}
+.dark .detail-hero .btn-outline:hover,
+.dark .detail-hero .detail-back:hover {
+  background: #2a302c;
+  color: #fff;
+  border-color: #4a524c;
+}
+
+/* 2. Grow View: Cards (Vocab, Flashcards, Skills, Recipes, Knowledge) */
+.dark .grow-card,
+.dark .grow-list-row {
+  background: #1c201d;
+  border: 1px solid #353a36;
+  color: #d1d6d2;
+}
+.dark .grow-card:hover,
+.dark .grow-list-row:hover {
+  background: #242925;
+  border-color: #4a524c;
+}
+.dark .grow-card h4,
+.dark .grow-card-word,
+.dark .grow-list-title-row strong {
+  color: #ffffff;
+}
+.dark .grow-card-meaning,
+.dark .grow-card-knowledge-note {
+  color: #a0a6a2;
+}
+
+/* 3. Grow View: Flashcards specific inner boxes */
+.dark .grow-card-flash-front,
+.dark .grow-card-flash-back {
+  background: #242925;
+  border: 1px solid #353a36;
+}
+.dark .grow-card-flash-label {
+  color: #7b807d;
+}
+
+/* 4. Grow View: Stats & Type Tabs (Fixes the white filter pills) */
+.dark .grow-stat {
+  background: #1c201d;
+  border: 1px solid #353a36;
+}
+.dark .grow-stat b {
+  color: #ffffff;
+}
+.dark .grow-type-tab.is-active,
+.dark .grow-view-toggle button.is-active {
+  background: #2a302c;
+  color: #ffffff;
+  border-color: #4a524c;
+}
+.dark .grow-type-tab:hover:not(.is-active) {
+  background: #242925;
+}
+
+/* 5. Plan View: Goal Cards */
+.dark .goal-card {
+  background: #1c201d;
+  border: 1px solid #353a36;
+}
+.dark .goal-card:hover {
+  background: #242925;
+  border-color: #4a524c;
+}
+.dark .goal-card h4 {
+  color: #ffffff;
+}
+.dark .goal-why,
+.dark .goal-next-label {
+  color: #a0a6a2;
+}
+
+/* 6. Plan View: Top Action Buttons (Calendar, Templates, New Task) */
+.dark .btn-outline {
+  background: transparent;
+  border: 1px solid #353a36;
+  color: #d1d6d2;
+}
+.dark .btn-outline:hover {
+  background: #2a302c;
+  color: #ffffff;
+  border-color: #4a524c;
+}
+
+/* 7. Sidebar "More" Menu & Hover States */
+.dark .more-popover {
+  background: #1c201d;
+  border: 1px solid #353a36;
+}
+.dark .more-grid button {
+  color: #a0a6a2;
+}
+.dark .more-grid button:hover, 
+.dark .more-grid button.selected {
+  background: #2a302c;
+  color: #ffffff;
+}
+
+/* 8. Global Status Pills (Fixes white "Active", "Paused", "Medium" tags) */
+.dark .status-pill {
+  background: #2a302c;
+  color: #d1d6d2;
+  border: 1px solid #3d453f;
+}
+.dark .grow-chip {
+  background: #2a302c;
+  color: #a0a6a2;
+  border: 1px solid #3d453f;
+}
+
+/* 9. Vocab "Mastered" Button */
+.dark .vocab-master-btn {
+  background: #2a302c;
+  color: #d1d6d2;
+  border: 1px solid #353a36;
+}
+.dark .vocab-master-btn:hover {
+  background: #353c38;
+  color: #fff;
+}
+.dark .vocab-master-btn.mastered {
+  background: #1a3322;
+  color: #6db582;
+  border-color: #244730;
+}
+
+
+
+
+/* ============================================================
+   DARK MODE — FINAL POLISH (Cards, Tabs, Finance)
+   ============================================================ */
+
+/* ─── 1. FIX WHITE ACTIVE TABS (Plan, Calendar, Filters) ─── */
+.dark button.active,
+.dark button.is-active,
+.dark .filter-pill.active,
+.dark .tab.active,
+.dark [class*="filter"][class*="active"],
+.dark [class*="tab"][class*="active"] {
+  background: #2a302c !important; /* Soft dark charcoal */
+  color: #ffffff !important;
+  border-color: #3d453f !important;
+}
+
+/* ─── 2. FIX BLOCKY/HARSH LINES IN VAULT, PEOPLE, WISH, TRAVEL ─── */
+/* This targets all child elements inside these cards and softens their internal borders */
+.dark .vault-card *, 
+.dark .person-card *,
+.dark .people-card *,
+.dark .wish-card *,
+.dark .travel-card *,
+.dark .vault-list-row *,
+.dark .people-list-row * {
+  border-color: #2a302c !important; /* Changes harsh white lines to subtle dark lines */
+}
+
+/* Smooth out the card backgrounds so they don't look disjointed */
+.dark .vault-card,
+.dark .person-card,
+.dark .people-card,
+.dark .vault-list-row,
+.dark .people-list-row {
+  background: #1c201d !important;
+  border: 1px solid #353a36 !important;
+  color: #d1d6d2 !important;
+  box-shadow: none !important;
+}
+
+/* Make internal text readable */
+.dark .vault-card h4,
+.dark .person-card h4,
+.dark .people-card h4,
+.dark .vault-list-title-row strong,
+.dark .people-list-title-row strong {
+  color: #ffffff !important;
+}
+
+/* ─── 3. FIX PASTEL FINANCE STAT CARDS ─── */
+/* Overrides the light green / light pink backgrounds */
+.dark .money-overview > div,
+.dark .money-overview section,
+.dark [class*="overview-stat"] {
+  background: #1c201d !important;
+  border: 1px solid #2a302c !important;
+  color: #d1d6d2 !important;
+}
+
+/* We still want to know which is Income vs Spent, so we add a subtle colored bottom border instead of a full colored background */
+.dark .money-overview > div:nth-child(1), 
+.dark .money-overview section:nth-child(1) { 
+  border-bottom: 3px solid #4a8a5e !important; /* Subtle Green for Income */
+}
+.dark .money-overview > div:nth-child(2), 
+.dark .money-overview section:nth-child(2) { 
+  border-bottom: 3px solid #b25a52 !important; /* Subtle Red for Spent */
+}
+.dark .money-overview > div:nth-child(3), 
+.dark .money-overview section:nth-child(3) { 
+  border-bottom: 3px solid #b25a52 !important; /* Subtle Red for Net */
+}
+.dark .money-overview > div:nth-child(4), 
+.dark .money-overview section:nth-child(4) { 
+  border-bottom: 3px solid #4a524c !important; /* Slate for Savings */
+}
+
+/* Ensure amounts in Finance are crisp white */
+.dark .money-overview > div strong,
+.dark .money-overview > div b,
+.dark .money-overview section strong,
+.dark .money-overview section b {
+  color: #ffffff !important;
+}
+
+/* ============================================================
+   DARK MODE — LOGO + FINANCE STAT CARDS (exact classes)
+   ============================================================ */
+
+/* ── Logo: acid circle, dark bars (never white-on-white) ── */
+.dark .brand-mark {
+  background: var(--acid) !important;
+}
+.dark .brand-mark i {
+  background: #121313 !important;
+}
+
+/* ── Finance overview period tabs (Week/Month/…) ── */
+.dark .fo-period-tab.is-active {
+  background: #2a302c !important;
+  color: #fff !important;
+  border-color: #3d453f !important;
+}
+
+/* ── Finance StatCards: fo-stat + tone-*-soft ──
+   These are the pastel Income / Spent / Net / Savings boxes */
+.dark .fo-stat {
+  border: 1px solid #353a36 !important;
+}
+.dark .fo-stat .fo-stat-value {
+  color: #ffffff !important;
+}
+.dark .fo-stat .fo-stat-label {
+  color: #a0a6a2 !important;
+}
+
+.dark .fo-stat.tone-emerald-soft {
+  background: #1a2e22 !important;
+  color: #a8d4b5 !important;
+}
+.dark .fo-stat.tone-emerald-soft .fo-stat-icon {
+  color: #6db582 !important;
+}
+
+.dark .fo-stat.tone-rose-soft {
+  background: #2e1a1c !important;
+  color: #e0b4ba !important;
+}
+.dark .fo-stat.tone-rose-soft .fo-stat-icon {
+  color: #d48a94 !important;
+}
+
+.dark .fo-stat.tone-red-soft {
+  background: #2e1a18 !important;
+  color: #e0b0aa !important;
+}
+.dark .fo-stat.tone-red-soft .fo-stat-icon {
+  color: #cc6d62 !important;
+}
+
+.dark .fo-stat.tone-ink-soft {
+  background: #1c201d !important;
+  color: #d1d6d2 !important;
+}
+.dark .fo-stat.tone-ink-soft .fo-stat-icon {
+  color: #a0a6a2 !important;
+}
+
+.dark .fo-stat.tone-slate-soft {
+  background: #1c201d !important;
+  color: #d1d6d2 !important;
+}
+.dark .fo-stat.tone-slate-soft .fo-stat-icon {
+  color: #a0a6a2 !important;
+}
+
+.dark .fo-stat.tone-amber-soft {
+  background: #2e2618 !important;
+  color: #e0c896 !important;
+}
+.dark .fo-stat.tone-amber-soft .fo-stat-icon {
+  color: #cca262 !important;
+}
+
+.dark .fo-stat.tone-sky-soft {
+  background: #182428 !important;
+  color: #a8c8d0 !important;
+}
+.dark .fo-stat.tone-sky-soft .fo-stat-icon {
+  color: #6a9eac !important;
+}
+
+/* Delta pills inside stat cards */
+.dark .fo-stat-delta {
+  background: rgba(0, 0, 0, 0.25) !important;
+}
+.dark .fo-stat-delta.up {
+  color: #6db582 !important;
+}
+.dark .fo-stat-delta.down {
+  color: #cc6d62 !important;
+}
+.dark .fo-stat-delta.flat {
+  color: #7b807d !important;
+}
+
+/* ============================================================
+   DARK MODE — WISHLIST & TRAVEL CARDS ONLY
+   ============================================================ */
+
+/* ─── 1. WISHLIST CARDS ─── */
+.dark .wish-card,
+.dark .wish-list-row {
+  background: #1c201d !important;
+  border-color: #353a36 !important;
+  color: #d1d6d2 !important;
+}
+.dark .wish-card:hover,
+.dark .wish-list-row:hover {
+  background: #242925 !important;
+  border-color: #4a524c !important;
+}
+
+/* Fix harsh internal lines */
+.dark .wish-card *,
+.dark .wish-list-row * {
+  border-color: #2a302c !important;
+}
+
+/* Text and Images */
+.dark .wish-card h4,
+.dark .wish-list-title-row strong,
+.dark .wish-card-price-row b {
+  color: #ffffff !important;
+}
+.dark .wish-card-purpose,
+.dark .wish-card-revisit-note,
+.dark .wish-card-sitting {
+  color: #a0a6a2 !important;
+}
+.dark .wish-card-image,
+.dark .wish-list-thumb,
+.dark .wish-card-image-empty,
+.dark .wish-list-thumb-empty {
+  background: #242925 !important;
+  border-color: #353a36 !important;
+  color: #7b807d !important;
+}
+
+/* Chips & Buttons */
+.dark .wish-chip {
+  background: #242925 !important;
+  color: #a0a6a2 !important;
+  border-color: #353a36 !important;
+}
+.dark .wish-received-btn {
+  background: #2a302c !important;
+  color: #d1d6d2 !important;
+  border-color: #353a36 !important;
+}
+.dark .wish-received-btn:hover {
+  background: #353c38 !important;
+  color: #ffffff !important;
+}
+.dark .wish-received-btn.is-received {
+  background: #1a3322 !important;
+  color: #6db582 !important;
+  border-color: #244730 !important;
+}
+
+
+/* ─── 2. TRAVEL CARDS ─── */
+.dark .travel-card,
+.dark .travel-list-row {
+  background: #1c201d !important;
+  border-color: #353a36 !important;
+  color: #d1d6d2 !important;
+}
+.dark .travel-card:hover,
+.dark .travel-list-row:hover {
+  background: #242925 !important;
+  border-color: #4a524c !important;
+}
+
+/* Fix harsh internal lines */
+.dark .travel-card *,
+.dark .travel-list-row * {
+  border-color: #2a302c !important;
+}
+
+/* Text and Covers */
+.dark .travel-card h4,
+.dark .travel-list-title-row strong,
+.dark .travel-card-countdown b {
+  color: #ffffff !important;
+}
+.dark .travel-card-location,
+.dark .travel-card-countdown small,
+.dark .travel-card-budget-head span {
+  color: #a0a6a2 !important;
+}
+.dark .trip-cover-fallback {
+  background: #242925 !important;
+  border-color: #353a36 !important;
+}
+
+/* Chips & Buttons */
+.dark .travel-chip {
+  background: #242925 !important;
+  color: #a0a6a2 !important;
+  border-color: #353a36 !important;
+}
+.dark .travel-expense-cta {
+  background: #2a302c !important;
+  color: #d1d6d2 !important;
+  border-color: #353a36 !important;
+}
+.dark .travel-expense-cta:hover {
+  background: #353c38 !important;
+  color: #ffffff !important;
+}
+
+/* ============================================================
+   DARK MODE — TAB COUNT BADGES FIX (Finance, Grow, etc.)
+   ============================================================ */
+
+/* Inactive Tab Count Badges */
+.dark .finance-tab em,
+.dark .grow-type-tab em,
+.dark .travel-status-tab em,
+.dark .wish-type-tab em,
+.dark .vault-type-tab em,
+.dark .people-category-tab em,
+.dark button[class*="-tab"] em {
+  background: #2a302c !important;
+  color: #d1d6d2 !important;
+  border: 1px solid #3d453f !important;
+  font-style: normal;
+}
+
+/* Active Tab Count Badges */
+.dark .finance-tab.is-active em,
+.dark .grow-type-tab.is-active em,
+.dark .travel-status-tab.is-active em,
+.dark .wish-type-tab.is-active em,
+.dark .vault-type-tab.is-active em,
+.dark .people-category-tab.is-active em,
+.dark button[class*="-tab"].is-active em {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  font-style: normal;
+}
+
+/* ============================================================
+   DARK MODE — AI INLINE PANEL (input + messages)
+   ============================================================ */
+
+/* Panel shell */
+.dark .ai-inline-panel {
+  background: #1c201d;
+  border-color: #353a36;
+  color: #d1d6d2;
+}
+
+.dark .ai-panel-header {
+  color: #e8e9e4;
+}
+
+.dark .ai-panel-title {
+  color: #ffffff;
+}
+
+.dark .ai-panel-badge {
+  background: #2a302c;
+  color: #a0a6a2;
+  border: 1px solid #353a36;
+}
+
+/* Quick action chips */
+.dark .ai-suggestions-label {
+  color: #7b807d;
+}
+
+.dark .ai-suggestions-grid button,
+.dark .ai-suggestion-card {
+  background: #242925 !important;
+  border-color: #353a36 !important;
+  color: #d1d6d2 !important;
+}
+
+.dark .ai-suggestions-grid button:hover,
+.dark .ai-suggestion-card:hover {
+  background: #2a302c !important;
+  color: #ffffff !important;
+}
+
+/* Message bubbles */
+.dark .ai-messages {
+  background: transparent;
+}
+
+.dark .ai-message-assistant .ai-message-content {
+  background: #242925 !important;
+  border: 1px solid #353a36 !important;
+  color: #d1d6d2 !important;
+}
+
+.dark .ai-message-user .ai-message-content {
+  /* keep purple brand bubble, improve contrast */
+  color: #ffffff !important;
+}
+
+.dark .ai-message-assistant .ai-message-content p,
+.dark .ai-message-assistant .ai-paragraph,
+.dark .ai-message-assistant li {
+  color: #d1d6d2 !important;
+}
+
+.dark .ai-message-assistant strong {
+  color: #ffffff !important;
+}
+
+.dark .ai-message-assistant em {
+  color: #c4b5fd !important; /* soft violet for italic book titles etc. */
+}
+
+.dark .ai-inline-code {
+  background: #1a1d1b !important;
+  color: #e9d5ff !important;
+  border: 1px solid #353a36 !important;
+}
+
+.dark .ai-code-block {
+  background: #151815 !important;
+  border: 1px solid #353a36 !important;
+  color: #e5e7eb !important;
+}
+
+.dark .ai-bullet-list,
+.dark .ai-numbered-list {
+  color: #d1d6d2;
+}
+
+/* Loading row */
+.dark .ai-message-loading {
+  color: #a0a6a2;
+}
+
+/* Error */
+.dark .ai-panel-error {
+  background: #3d1b18;
+  border: 1px solid #522420;
+  color: #f0c4c0;
+}
+
+/* ── THE ACTUAL TEXT AREA (your main issue) ── */
+.dark .ai-input-bar {
+  background: transparent;
+  border-color: #353a36;
+}
+
+.dark .ai-input-bar textarea {
+  background: #151815 !important;
+  color: #f3f4f0 !important;
+  border: 1px solid #353a36 !important;
+  caret-color: var(--acid);
+}
+
+.dark .ai-input-bar textarea::placeholder {
+  color: #6b716c !important;
+}
+
+.dark .ai-input-bar textarea:focus {
+  outline: none !important;
+  border-color: #6e5a9e !important; /* matches violet AI tone */
+  box-shadow: 0 0 0 3px rgba(110, 90, 158, 0.25) !important;
+  background: #1a1d1b !important;
+}
+
+/* Kill browser white autofill / forced light scheme on this field */
+.dark .ai-input-bar textarea,
+.dark .ai-input-bar textarea:-webkit-autofill {
+  -webkit-text-fill-color: #f3f4f0 !important;
+  transition: background-color 99999s ease-out 0s;
+}
+
+.dark .ai-input-bar {
+  color-scheme: dark;
+}
+
+/* Send button stays purple; make sure it doesn’t go white */
+.dark .ai-send-btn {
+  background: #6e5a9e !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+
+.dark .ai-send-btn:disabled {
+  opacity: 0.4;
+}
+
+.dark .ai-send-btn:not(:disabled):hover {
+  background: #7c6aad !important;
+}
+
+/* Clear history */
+.dark .ai-clear-btn {
+  color: #7b807d !important;
+}
+
+.dark .ai-clear-btn:hover {
+  color: #e8e9e4 !important;
+}
+
+/* ============================================================
+   DETAIL HERO — atmospheric depth (light + dark)
+   ============================================================ */
+
+.detail-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Soft mesh glow — sits behind content */
+.detail-hero::before {
+  content: "";
+  position: absolute;
+  inset: -20% -10% auto -10%;
+  height: 140%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 55% 70% at 12% 20%, rgba(255, 255, 255, 0.55), transparent 55%),
+    radial-gradient(ellipse 45% 60% at 88% 10%, rgba(255, 255, 255, 0.35), transparent 50%),
+    radial-gradient(ellipse 40% 50% at 70% 90%, rgba(0, 0, 0, 0.04), transparent 55%);
+  opacity: 0.9;
+}
+
+/* Slow drifting orb on the right */
+.detail-hero::after {
+  content: "";
+  position: absolute;
+  width: min(420px, 48vw);
+  height: min(420px, 48vw);
+  right: -6%;
+  top: 50%;
+  translate: 0 -52%;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    circle at 35% 35%,
+    rgba(255, 255, 255, 0.55),
+    rgba(255, 255, 255, 0.08) 42%,
+    transparent 70%
+  );
+  filter: blur(2px);
+  opacity: 0.55;
+  animation: detail-hero-drift 14s ease-in-out infinite alternate;
+}
+
+@keyframes detail-hero-drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(-18px, 14px, 0) scale(1.06); }
+}
+
+/* Keep real content above atmosphere */
+.detail-hero-inner {
+  position: relative;
+  z-index: 1;
+}
+
+/* Hairline separator into body */
+.detail-hero {
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+/* Slightly richer dark hero (not flat void) */
+.dark .detail-hero {
+  background-image: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.03) 0%,
+    transparent 42%,
+    rgba(0, 0, 0, 0.18) 100%
+  );
+  border-bottom-color: #2a302c;
+}
+
+.dark .detail-hero::before {
+  background:
+    radial-gradient(ellipse 55% 70% at 10% 15%, rgba(255, 255, 255, 0.07), transparent 55%),
+    radial-gradient(ellipse 40% 55% at 90% 0%, rgba(214, 255, 52, 0.06), transparent 50%),
+    radial-gradient(ellipse 50% 45% at 75% 100%, rgba(0, 0, 0, 0.35), transparent 60%);
+  opacity: 1;
+}
+
+.dark .detail-hero::after {
+  background: radial-gradient(
+    circle at 35% 35%,
+    rgba(214, 255, 52, 0.12),
+    rgba(214, 255, 52, 0.03) 40%,
+    transparent 68%
+  );
+  opacity: 0.85;
+  filter: blur(4px);
+}
+
+/* Tone-tinted orb accents (uses section tone) */
+.dark .detail-hero.tone-violet-soft::after {
+  background: radial-gradient(circle at 35% 35%, rgba(167, 139, 250, 0.18), transparent 68%);
+}
+.dark .detail-hero.tone-rose-soft::after {
+  background: radial-gradient(circle at 35% 35%, rgba(244, 163, 176, 0.16), transparent 68%);
+}
+.dark .detail-hero.tone-amber-soft::after {
+  background: radial-gradient(circle at 35% 35%, rgba(245, 196, 120, 0.16), transparent 68%);
+}
+.dark .detail-hero.tone-emerald-soft::after {
+  background: radial-gradient(circle at 35% 35%, rgba(110, 190, 140, 0.16), transparent 68%);
+}
+.dark .detail-hero.tone-sky-soft::after {
+  background: radial-gradient(circle at 35% 35%, rgba(120, 180, 210, 0.16), transparent 68%);
+}
+.dark .detail-hero.tone-pink-soft::after {
+  background: radial-gradient(circle at 35% 35%, rgba(240, 160, 190, 0.16), transparent 68%);
+}
+.dark .detail-hero.tone-blue-soft::after {
+  background: radial-gradient(circle at 35% 35%, rgba(120, 160, 210, 0.16), transparent 68%);
+}
+
+/* Optional: respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .detail-hero::after {
+    animation: none;
+  }
+}
+
+.detail-hero-watermark {
+  position: absolute;
+  right: 4%;
+  top: 50%;
+  translate: 0 -50%;
+  opacity: 0.06;
+  pointer-events: none;
+  z-index: 0;
+  color: var(--ink);
+  filter: blur(0.2px);
+}
+
+.dark .detail-hero-watermark {
+  opacity: 0.09;
+  color: #fff;
+}
+
+.detail-hero-watermark svg {
+  display: block;
+}
+
+/* ============================================================
+   DETAIL HERO — shorter + smaller watermark
+   ============================================================ */
+
+/* 1) Compress vertical space */
+.detail-hero {
+  padding-top: 18px !important;
+  padding-bottom: 20px !important;
+  min-height: 0 !important;
+}
+
+.detail-hero-inner {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  max-width: inherit;
+}
+
+/* Title block tighter */
+.detail-hero .detail-back {
+  margin-bottom: 10px !important;
+}
+
+.detail-hero .detail-eyebrow {
+  margin-bottom: 6px !important;
+}
+
+.detail-hero .detail-title {
+  margin: 0 0 10px !important;
+  font-size: clamp(28px, 3.2vw, 40px) !important; /* was likely ~48–56 */
+  line-height: 1.05 !important;
+  letter-spacing: -0.04em;
+}
+
+.detail-hero .detail-title-row {
+  margin-bottom: 0 !important;
+  gap: 12px !important;
+}
+
+/* Meta / tags / actions denser */
+.detail-hero .detail-meta {
+  margin: 8px 0 8px !important;
+  gap: 8px !important;
+}
+
+.detail-hero .detail-tags {
+  margin: 0 0 10px !important;
+  gap: 6px !important;
+}
+
+.detail-hero .detail-actions {
+  margin-top: 4px !important;
+  gap: 6px !important;
+  flex-wrap: wrap;
+}
+
+.detail-hero .detail-actions .btn,
+.detail-hero .detail-actions .btn-sm {
+  padding: 6px 10px !important;
+  min-height: 30px !important;
+  font-size: 11px !important;
+}
+
+/* Media poster in hero shouldn't force height */
+.detail-hero .detail-hero-poster {
+  width: 56px !important;
+  height: 84px !important;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+/* 2) Smaller watermark icon */
+.detail-hero-watermark {
+  right: 3% !important;
+  top: 54% !important;
+  opacity: 0.05 !important;
+  transform: none !important;
+  translate: 0 -50% !important;
+}
+
+.detail-hero-watermark svg {
+  width: 120px !important;   /* was 220 */
+  height: 120px !important;
+}
+
+.dark .detail-hero-watermark {
+  opacity: 0.07 !important;
+}
+
+/* 3) Atmosphere scaled down so it doesn't need a tall hero */
+.detail-hero::before {
+  inset: -30% -10% auto -10% !important;
+  height: 160% !important;
+  opacity: 0.75 !important;
+}
+
+.detail-hero::after {
+  width: min(260px, 34vw) !important;   /* was ~420 */
+  height: min(260px, 34vw) !important;
+  right: -4% !important;
+  opacity: 0.45 !important;
+}
+
+.dark .detail-hero::after {
+  opacity: 0.7 !important;
+}
+
+/* Mobile: even tighter */
+@media (max-width: 720px) {
+  .detail-hero {
+    padding-top: 14px !important;
+    padding-bottom: 16px !important;
+  }
+  .detail-hero .detail-title {
+    font-size: 28px !important;
+  }
+  .detail-hero-watermark {
+    display: none; /* optional: hide on small screens */
+  }
+}
+
+/* ============================================================
+   DETAIL HERO — Horizontal Alignment Fix
+   ============================================================ */
+
+.detail-hero-inner {
+  max-width: min(1280px, 100%) !important;
+  margin: 0 auto !important;
+  padding-left: 42px !important;
+  padding-right: 42px !important;
+}
+
+/* Ensure detail body shares the exact same container constraints */
+.detail-body {
+  max-width: min(1280px, 100%) !important;
+  margin: 0 auto !important;
+}
+
+@media (max-width: 768px) {
+  .detail-hero-inner {
+    padding-left: 20px !important;
+    padding-right: 20px !important;
+  }
+}
+
+/* ============================================================
+   DARK MODE — SETTINGS PAGE
+   ============================================================ */
+
+.dark .settings-shell {
+  background: var(--canvas, #121413);
+  color: #d1d6d2;
+}
+
+.dark .settings-header h1,
+.dark .settings-section-header h2,
+.dark .settings-card h3 {
+  color: #ffffff;
+}
+
+.dark .settings-subtitle,
+.dark .settings-section-header p,
+.dark .settings-row-label small {
+  color: #8a908b;
+}
+
+.dark .settings-nav-link {
+  color: #a0a6a2;
+  background: transparent;
+}
+
+.dark .settings-nav-link:hover {
+  background: #1c201d;
+  color: #e8e9e4;
+}
+
+.dark .settings-nav-link.is-active {
+  background: #2a302c !important;
+  color: #ffffff !important;
+}
+
+/* The white cards */
+.dark .settings-card {
+  background: #1c201d !important;
+  border: 1px solid #353a36 !important;
+  color: #d1d6d2 !important;
+  box-shadow: none !important;
+}
+
+.dark .settings-row {
+  border-bottom-color: #2a302c !important;
+}
+
+.dark .settings-row-label strong {
+  color: #e8e9e4 !important;
+}
+
+/* Inputs / textareas */
+.dark .settings-input,
+.dark .settings-textarea,
+.dark .settings-card input,
+.dark .settings-card textarea {
+  background: #151815 !important;
+  color: #f3f4f0 !important;
+  border: 1px solid #353a36 !important;
+}
+
+.dark .settings-input::placeholder,
+.dark .settings-textarea::placeholder {
+  color: #6b716c !important;
+}
+
+.dark .settings-input:focus,
+.dark .settings-textarea:focus {
+  border-color: #5a635c !important;
+  box-shadow: 0 0 0 3px rgba(214, 255, 52, 0.08) !important;
+}
+
+/* Theme toggle (Light / Dark) */
+.dark .settings-theme-toggle {
+  background: #151815;
+  border: 1px solid #353a36;
+  border-radius: 10px;
+  padding: 3px;
+}
+
+.dark .settings-theme-btn {
+  color: #a0a6a2;
+  background: transparent;
+}
+
+.dark .settings-theme-btn.is-active {
+  background: #2a302c !important;
+  color: #ffffff !important;
+}
+
+/* Toggles */
+.dark .settings-toggle {
+  background: #353a36;
+}
+
+.dark .settings-toggle.is-on {
+  background: var(--acid);
+}
+
+.dark .settings-toggle-thumb {
+  background: #fff;
+}
+
+.dark .settings-toggle.is-on .settings-toggle-thumb {
+  background: #121313;
+}
+
+/* Buttons */
+.dark .settings-action-btn,
+.dark .settings-upload-btn {
+  background: #2a302c !important;
+  color: #d1d6d2 !important;
+  border: 1px solid #353a36 !important;
+}
+
+.dark .settings-action-btn:hover,
+.dark .settings-upload-btn:hover {
+  background: #353c38 !important;
+  color: #fff !important;
+}
+
+.dark .settings-danger-btn,
+.dark .settings-avatar-clear,
+.dark .settings-revoke-btn {
+  color: #e07a72 !important;
+}
+
+.dark .settings-avatar-preview {
+  background: #242925;
+  border-color: #353a36;
+  color: #a0a6a2;
+}
+
+.dark .settings-version {
+  color: #8a908b;
+}
+
+.dark .settings-save-indicator {
+  background: #1a3322;
+  color: #6db582;
+  border: 1px solid #244730;
+}
+
+/* AI usage bars on settings */
+.dark .ai-usage-progress-bar,
+.dark .ai-usage-day-bar {
+  background: #242925 !important;
+}
+
+.dark .settings-session-row {
+  border-color: #2a302c !important;
+}
+
+.dark .detail-back {
+  color: #a0a6a2;
+}
+
+/* ============================================================
+   WORD OF THE DAY — compact icon (dark + light)
+   ============================================================ */
+
+.wod-card,
+.wod-card-empty,
+.wod-card-loading,
+.wod-card-error {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px !important;
+  min-height: 0 !important;
+}
+
+/* Kill the huge left purple slab */
+.wod-card-empty .wod-card-icon,
+.wod-card .wod-card-icon,
+.wod-card-empty > div:first-child.wod-card-icon {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  max-width: 40px !important;
+  flex: 0 0 40px !important;
+  border-radius: 10px !important;
+  display: grid !important;
+  place-items: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  align-self: center !important;
+}
+
+/* If empty-state uses a wide decorative bar instead of .wod-card-icon */
+.wod-card-empty::before {
+  display: none !important;
+}
+
+.wod-card-empty {
+  grid-template-columns: auto 1fr auto !important;
+  background: #1c201d;
+  border: 1px solid #353a36;
+}
+
+.dark .wod-card,
+.dark .wod-card-empty,
+.dark .wod-card-loading {
+  background: #1c201d !important;
+  border: 1px solid #353a36 !important;
+  color: #d1d6d2 !important;
+}
+
+.dark .wod-card-icon {
+  background: rgba(110, 90, 158, 0.25) !important;
+  color: #c4b5fd !important;
+}
+
+.dark .wod-card-empty strong,
+.dark .wod-word {
+  color: #fff !important;
+}
+
+.dark .wod-card-empty small,
+.dark .wod-pronunciation,
+.dark .wod-meaning,
+.dark .wod-etymology {
+  color: #a0a6a2 !important;
+}
+
+.dark .wod-fetch-btn,
+.dark .wod-add-btn {
+  background: #6e5a9e !important;
+  color: #fff !important;
+  border: none !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 8px 14px !important;
+}
+
+.dark .wod-refresh-btn {
+  background: #2a302c !important;
+  color: #d1d6d2 !important;
+  border: 1px solid #353a36 !important;
+}
+
+.dark .wod-type {
+  background: #2a302c !important;
+  color: #c4b5fd !important;
+}
+
+.dark .wod-example {
+  border-left-color: #6e5a9e !important;
+  color: #c8cdc8 !important;
+}
+
+
+/* ============================================================
+   DARK MODE — TRIP DETAIL (purpose chip + tones + tabs)
+   ============================================================ */
+
+/* Purpose / snapshot chips: trip-snapshot-chip + tone-*-soft */
+.dark .trip-snapshot-chip,
+.dark .trip-snapshot-v2 .tone-sky-soft,
+.dark .trip-snapshot-v2 .tone-slate-soft,
+.dark .trip-snapshot-v2 .tone-rose-soft,
+.dark .trip-snapshot-v2 .tone-emerald-soft,
+.dark .trip-snapshot-v2 .tone-violet-soft,
+.dark .trip-snapshot-v2 .tone-pink-soft,
+.dark .trip-snapshot-v2 .tone-cyan-soft,
+.dark .trip-snapshot-v2 .tone-amber-soft {
+  border: 1px solid transparent;
+}
+
+.dark .trip-snapshot-chip.tone-emerald-soft,
+.dark .tone-emerald-soft.trip-snapshot-chip {
+  background: #1a3322 !important;
+  color: #8fd4a4 !important;
+  border-color: #2a4a34 !important;
+}
+
+.dark .trip-snapshot-chip.tone-sky-soft {
+  background: #1a2a30 !important;
+  color: #8ec4d4 !important;
+  border-color: #2a4048 !important;
+}
+
+.dark .trip-snapshot-chip.tone-slate-soft {
+  background: #242925 !important;
+  color: #c0c6c2 !important;
+  border-color: #353a36 !important;
+}
+
+.dark .trip-snapshot-chip.tone-rose-soft {
+  background: #2e1a20 !important;
+  color: #e8a8b4 !important;
+  border-color: #4a2830 !important;
+}
+
+.dark .trip-snapshot-chip.tone-violet-soft {
+  background: #221a30 !important;
+  color: #c4b5fd !important;
+  border-color: #3a2a50 !important;
+}
+
+.dark .trip-snapshot-chip.tone-pink-soft {
+  background: #2e1a28 !important;
+  color: #f0b0c8 !important;
+  border-color: #4a2838 !important;
+}
+
+.dark .trip-snapshot-chip.tone-cyan-soft {
+  background: #1a2c2e !important;
+  color: #8ed0d4 !important;
+  border-color: #2a4448 !important;
+}
+
+.dark .trip-snapshot-chip.tone-amber-soft {
+  background: #2e2618 !important;
+  color: #e0c896 !important;
+  border-color: #4a3e28 !important;
+}
+
+/* Global safety net: any leftover tone-*-soft chips in dark */
+.dark .trip-detail-v2 .tone-emerald-soft {
+  background: #1a3322 !important;
+  color: #8fd4a4 !important;
+}
+.dark .trip-detail-v2 .tone-sky-soft {
+  background: #1a2a30 !important;
+  color: #8ec4d4 !important;
+}
+.dark .trip-detail-v2 .tone-slate-soft {
+  background: #242925 !important;
+  color: #c0c6c2 !important;
+}
+.dark .trip-detail-v2 .tone-rose-soft {
+  background: #2e1a20 !important;
+  color: #e8a8b4 !important;
+}
+.dark .trip-detail-v2 .tone-violet-soft {
+  background: #221a30 !important;
+  color: #c4b5fd !important;
+}
+.dark .trip-detail-v2 .tone-pink-soft {
+  background: #2e1a28 !important;
+  color: #f0b0c8 !important;
+}
+.dark .trip-detail-v2 .tone-cyan-soft {
+  background: #1a2c2e !important;
+  color: #8ed0d4 !important;
+}
+.dark .trip-detail-v2 .tone-amber-soft {
+  background: #2e2618 !important;
+  color: #e0c896 !important;
+}
+
+/* Hero location icon (tone-*-bg) — keep vivid but not neon-on-dark clash */
+.dark .trip-hero-icon.tone-emerald-bg {
+  background: #2d6a45 !important;
+  color: #e8fff0 !important;
+}
+.dark .trip-hero-icon.tone-sky-bg {
+  background: #2a6a7a !important;
+  color: #e8f8fc !important;
+}
+.dark .trip-hero-icon.tone-rose-bg {
+  background: #8a4550 !important;
+  color: #fff0f2 !important;
+}
+.dark .trip-hero-icon.tone-violet-bg {
+  background: #5a4a8a !important;
+  color: #f0ecff !important;
+}
+.dark .trip-hero-icon.tone-pink-bg {
+  background: #8a4a68 !important;
+  color: #fff0f6 !important;
+}
+.dark .trip-hero-icon.tone-slate-bg {
+  background: #4a524c !important;
+  color: #f0f2f0 !important;
+}
+.dark .trip-hero-icon.tone-cyan-bg {
+  background: #2a6a70 !important;
+  color: #e8fcfc !important;
+}
+
+/* Trip tabs (Overview white pill) */
+.dark .trip-tab {
+  color: #a0a6a2;
+  background: transparent;
+}
+.dark .trip-tab:hover {
+  background: #242925;
+  color: #e8e9e4;
+}
+.dark .trip-tab.is-active {
+  background: #2a302c !important;
+  color: #ffffff !important;
+  border-color: #3d453f !important;
+}
+.dark .trip-tab.is-active em {
+  background: rgba(255, 255, 255, 0.15) !important;
+  color: #fff !important;
+}
+.dark .trip-tab em {
+  background: #2a302c !important;
+  color: #d1d6d2 !important;
+}
+
+/* Snapshot cells already dark — ensure labels readable */
+.dark .trip-snapshot-v2 .detail-label {
+  color: #7b807d !important;
+}
+.dark .trip-snapshot-v2 b {
+  color: #e8e9e4;
+}

@@ -106,7 +106,6 @@ export default function HomeView({
   onOpenReflection,
   onLoadNotifications,
 }) {
-
   const queryClient = useQueryClient();
 
   // ─── Settings-driven tile visibility ─────
@@ -162,8 +161,8 @@ export default function HomeView({
     (t) => isComplete(t) && toLocalDay(t.updatedAt) === today,
   );
 
-  const todayCount =
-    overdueTasks.length + dueTodayTasks.length + completedToday.length;
+  // Ring / completion bar = due-today + completed today (overdue is called out separately)
+  const todayCount = dueTodayTasks.length + completedToday.length;
   const todayDone = completedToday.length;
   const todayPct = todayCount > 0 ? (todayDone / todayCount) * 100 : 0;
 
@@ -176,12 +175,20 @@ export default function HomeView({
 
   const pinned = items.filter((i) => i.isPinned).slice(0, 6);
 
-  // ─── Upcoming (uses effectiveDate) ──────────────────────────
+  // ─── Upcoming (Uses effectiveDate & deduplicates from UrgentBanner) ────────
 
-  const upcomingItems = items
+  const urgentItemIds = new Set(
+    (notifications || [])
+      .filter((n) => n.urgency === "urgent" || n.urgency === "soon")
+      .map((n) => n.itemId)
+      .filter(Boolean),
+  );
+
+  const upcomingRaw = items
     .filter((i) => {
       if (i.section === "plan" && i.type === "task") return false;
       if (i.isArchived) return false;
+      if (urgentItemIds.has(i.id)) return false;
       const d = dateDistance(effectiveDate(i));
       return d !== null && d >= 0 && d <= 30;
     })
@@ -190,6 +197,15 @@ export default function HomeView({
       const db = effectiveDate(b) ?? "";
       return da.localeCompare(db);
     });
+
+  // Soft-dedupe: same title + date + type + section → keep first
+  const seenUpcoming = new Set();
+  const upcomingItems = upcomingRaw.filter((i) => {
+    const key = `${(i.title || "").trim().toLowerCase()}|${effectiveDate(i)}|${i.type}|${i.section}`;
+    if (seenUpcoming.has(key)) return false;
+    seenUpcoming.add(key);
+    return true;
+  });
 
   const upcomingGroups = {
     today: upcomingItems.filter((i) => dateDistance(effectiveDate(i)) === 0),
@@ -207,20 +223,22 @@ export default function HomeView({
 
   // ─── Misc ──────────────────────────
 
-  // If backupReminderDays is 0 (user set "Never remind"), the banner never shows.
-  // Otherwise, respect the user's chosen threshold.
   const backupWarn =
     backupReminderDays > 0 &&
     daysSinceExport !== null &&
     daysSinceExport >= backupReminderDays;
 
-  const subtitle = dynamicSubtitle({
-    tasksTotal: todayCount,
-    tasksDone: todayDone,
-    habitsChecked,
-    habitsTotal: habits.length,
-    hour,
-  });
+  // Mention overdue honestly in subtitle
+  const subtitle =
+    overdueTasks.length > 0
+      ? `${dueTodayTasks.length} due today · ${overdueTasks.length} overdue — start with the oldest.`
+      : dynamicSubtitle({
+          tasksTotal: todayCount,
+          tasksDone: todayDone,
+          habitsChecked,
+          habitsTotal: habits.length,
+          hour,
+        });
 
   return (
     <div className="home-view">
@@ -243,7 +261,7 @@ export default function HomeView({
       {showSomedayReview && <SomedayReviewTile />}
       {showAreaBalance && <AreaBalanceHomeTile />}
 
-      {/* Time-based habit tile (morning / evening only) */}
+      {/* Time-based habit tile */}
       {showHabitBlock && (
         <HabitTimeBlockTile
           habits={habits}
@@ -258,17 +276,16 @@ export default function HomeView({
         <ReflectionPromptTile items={items} onOpenReflection={onOpenReflection} />
       )}
 
-      {/* Digests — hidden most of the year */}
+      {/* Digests — Weekly digest moved UP above welcome header */}
       {showYearlyDigest && <YearlyDigestTile items={items} checkins={checkins} />}
       {showMonthlyDigest && <MonthlyDigestTile items={items} checkins={checkins} />}
+      {showWeeklyDigest && <WeeklyDigestTile items={items} checkins={checkins} />}
 
-      {/* Upcoming trip nudge — appears above birthday tile when trip within 60 days */}
+      {/* Upcoming trip nudge */}
       {showUpcomingTrip && <UpcomingTripTile items={items} onView={onView} />}
 
-      {/* Upcoming birthday nudge — appears above weekly digest when within 7 days */}
+      {/* Upcoming birthday nudge */}
       {showBirthdayTile && <UpcomingBirthdaysTile items={items} onView={onView} />}
-
-      {showWeeklyDigest && <WeeklyDigestTile items={items} checkins={checkins} />}
 
       {/* Manifesto principle */}
       {showManifesto && <ManifestoTile />}
@@ -292,6 +309,7 @@ export default function HomeView({
         <ProgressRing pct={todayPct} count={todayCount} done={todayDone} />
       </div>
 
+      {/* Grid: Column 1 = today-panel, Column 2 = home-right-stack */}
       <div className="home-grid">
         {/* Today panel — tasks + habits */}
         <section className="today-panel">
@@ -310,7 +328,7 @@ export default function HomeView({
           {todayCount > 0 && (
             <div className="completion-line">
               <span>
-                {todayDone} of {todayCount} today
+                {todayDone} of {todayCount} due today
               </span>
               <div>
                 <i style={{ width: `${todayPct}%` }} />
@@ -383,6 +401,9 @@ export default function HomeView({
               {habits.slice(0, 3).map((habit) => {
                 const checked = habitCheckedToday(habit.id, checkins);
                 const emoji = habit.details?.emoji ?? "•";
+                const streak = habitStreak(habit.id, checkins);
+                const hasHistory = checkins.some((c) => c.habitId === habit.id);
+                
                 return (
                   <button
                     key={habit.id}
@@ -394,7 +415,13 @@ export default function HomeView({
                       <em className="habit-emoji-inline">{emoji}</em>
                       {habit.title}
                     </span>
-                    <em>{habitStreak(habit.id, checkins)} day streak</em>
+                    <em className={streak === 0 && !hasHistory ? "streak-fresh" : ""}>
+                      {streak > 0
+                        ? `${streak} day streak`
+                        : hasHistory
+                          ? "0 day streak"
+                          : "not started"}
+                    </em>
                   </button>
                 );
               })}
@@ -402,43 +429,45 @@ export default function HomeView({
           )}
         </section>
 
-        {/* Focus card — pinned goal aware */}
-        <FocusCard items={items} onNewGoal={() => onAdd("plan", "goal")} />
+        {/* Right column stack: clean flex box, zero grid holes */}
+        <div className="home-right-stack">
+          {/* Focus card — pinned goal aware */}
+          <FocusCard items={items} onNewGoal={() => onAdd("plan", "goal")} />
 
-        {/* Finance alerts — only when there's money moving today */}
-        <FinanceAlertCard items={items} onView={onView} />
+          {/* Finance alerts — only when there's money moving today */}
+          <FinanceAlertCard items={items} onView={onView} />
 
-        {/* Upcoming — grouped by urgency */}
-        {hasUpcoming && (
-          <section className="upcoming-card card-shell">
-            <div className="panel-head compact">
-              <div>
-                <span className="eyebrow">On the horizon</span>
-                <h2>Due soon</h2>
+          {/* Upcoming — grouped by urgency */}
+          {hasUpcoming && (
+            <section className="upcoming-card card-shell">
+              <div className="panel-head compact">
+                <div>
+                  <span className="eyebrow">On the horizon</span>
+                  <h2>Due soon</h2>
+                </div>
+                <CalendarDays size={17} />
               </div>
-              <CalendarDays size={17} />
-            </div>
 
-            <div className="upcoming-groups">
-              {upcomingGroups.today.length > 0 && (
-                <UpcomingGroup label="Today" items={upcomingGroups.today} urgent />
-              )}
-              {upcomingGroups.tomorrow.length > 0 && (
-                <UpcomingGroup label="Tomorrow" items={upcomingGroups.tomorrow} />
-              )}
-              {upcomingGroups.thisWeek.length > 0 && (
-                <UpcomingGroup label="This week" items={upcomingGroups.thisWeek} />
-              )}
-              {upcomingGroups.later.length > 0 && (
-                <UpcomingGroup label="Later" items={upcomingGroups.later} muted />
-              )}
-            </div>
-          </section>
-        )}
-
+              <div className="upcoming-groups">
+                {upcomingGroups.today.length > 0 && (
+                  <UpcomingGroup label="Today" items={upcomingGroups.today} urgent />
+                )}
+                {upcomingGroups.tomorrow.length > 0 && (
+                  <UpcomingGroup label="Tomorrow" items={upcomingGroups.tomorrow} />
+                )}
+                {upcomingGroups.thisWeek.length > 0 && (
+                  <UpcomingGroup label="This week" items={upcomingGroups.thisWeek} />
+                )}
+                {upcomingGroups.later.length > 0 && (
+                  <UpcomingGroup label="Later" items={upcomingGroups.later} muted />
+                )}
+              </div>
+            </section>
+          )}
+        </div>
       </div>
 
-      {/* People + Wishlist nudges row — both stand alone */}
+      {/* People + Wishlist nudges row */}
       {(showReachoutTile || showWishlistNudge) && (
         <div className="home-strips-row">
           {showReachoutTile && (
@@ -467,19 +496,19 @@ export default function HomeView({
         </div>
       )}
 
-      {/* Context row 2 — Daily review (full-width, prominent when active) */}
+      {/* Context row 2 — Daily review */}
       {showReviewTile && (
         <div className="home-strips-full">
           <ReviewDueTile items={items} />
         </div>
       )}
 
-      {/* Recent activity — full width below */}
+      {/* Recent activity */}
       <div className="home-strips-full">
         <RecentActivityTile items={items} />
       </div>
 
-      {/* Pinned notes — full-width reference row */}
+      {/* Pinned notes */}
       {pinned.length > 0 && (
         <div className="home-strips-full">
           <section className="pinned-card card-shell">
@@ -514,7 +543,6 @@ export default function HomeView({
         </div>
       )}
 
-
       {/* Backup reminder banner */}
       {backupWarn && (
         <div className="backup-banner">
@@ -530,7 +558,7 @@ export default function HomeView({
   );
 }
 
-// ─── ProgressRing (replaces welcome orb) ──────────────────────────
+// ─── ProgressRing ──────────────────────────
 
 function ProgressRing({ pct, count, done }) {
   const size = 128;
@@ -577,7 +605,7 @@ function ProgressRing({ pct, count, done }) {
               {done}
               <span>/{count}</span>
             </strong>
-            <small>today</small>
+            <small>due today</small>
           </>
         ) : (
           <small>
@@ -601,6 +629,14 @@ function UpcomingGroup({ label, items, urgent, muted }) {
         const config = sectionConfigs[item.section];
         const tone = config?.tone ?? "slate";
         const date = effectiveDate(item);
+        
+        // Build the sub-label nicely
+        let detailsText = "";
+        if (item.details?.leg) detailsText = ` · ${item.details.leg}`;
+        else if (item.details?.direction) detailsText = ` · ${item.details.direction}`;
+        else if (item.details?.startTime) detailsText = ` · ${item.details.startTime}`;
+        else if (item.details?.time) detailsText = ` · ${item.details.time}`;
+
         return (
           <Link key={item.id} to={`/item/${item.id}`} className="upcoming-link">
             <span className={`date-tile date-tile-${tone}`}>
@@ -613,6 +649,7 @@ function UpcomingGroup({ label, items, urgent, muted }) {
                 {personal.sectionLabels[item.section]?.trim() ||
                   titleCase(item.section)}{" "}
                 · {item.type === "person" ? "birthday" : item.type}
+                {detailsText}
               </small>
             </span>
             <ChevronRight size={15} />

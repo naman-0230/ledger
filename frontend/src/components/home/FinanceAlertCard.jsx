@@ -1,11 +1,21 @@
 import { ArrowUpRight, DollarSign } from "lucide-react";
-import { Link } from "react-router-dom";
 import { dateDistance, formatMoney } from "../../lib/utils";
 
-// Only renders if there's something actually due:
-// - IOUs with dueDate today or tomorrow
-// - Subscriptions renewing in next 3 days
-// - Income/expense scheduled for today (rare but possible)
+/** True when a title looks like unsanitized seed / mash (e.g. "vdfbfnbtfhr"). */
+function isGarbageTitle(title) {
+  const t = (title || "").trim();
+  if (!t) return true;
+  if (/\s/.test(t)) return false; // real phrases have spaces
+  if (t.length < 8) return false;
+  const vowels = (t.match(/[aeiou]/gi) || []).length;
+  // long single-token with almost no vowels → almost certainly junk
+  return vowels < 2;
+}
+
+function safeTitle(title, fallback) {
+  return isGarbageTitle(title) ? fallback : title.trim();
+}
+
 export default function FinanceAlertCard({ items, onView }) {
   const today = new Date().toISOString().slice(0, 10);
 
@@ -15,25 +25,29 @@ export default function FinanceAlertCard({ items, onView }) {
     if (item.section !== "finance") continue;
     if (item.isArchived) continue;
 
-    // IOU due soon and not settled
     if (item.type === "iou" && item.status !== "settled" && item.dueDate) {
       const days = dateDistance(item.dueDate);
       if (days !== null && days >= 0 && days <= 2) {
         const direction = item.details?.direction ?? "they-owe";
+        const who = safeTitle(item.title, "Someone");
         alerts.push({
           id: `iou-${item.id}`,
           kind: "iou",
           days,
           text:
             direction === "they-owe"
-              ? `${item.title} owes you ${formatMoney(item.amount, item.currency)}`
-              : `You owe ${item.title} ${formatMoney(item.amount, item.currency)}`,
-          subtitle: days === 0 ? "settle today" : days === 1 ? "settle tomorrow" : `in ${days} days`,
+              ? `${who} owes you ${formatMoney(item.amount, item.currency)}`
+              : `You owe ${who} ${formatMoney(item.amount, item.currency)}`,
+          subtitle:
+            days === 0
+              ? "settle today"
+              : days === 1
+                ? "settle tomorrow"
+                : `in ${days} days`,
         });
       }
     }
 
-    // Subscription renewing very soon
     if (item.type === "subscription" && item.dueDate) {
       const days = dateDistance(item.dueDate);
       if (days !== null && days >= 0 && days <= 3) {
@@ -41,7 +55,7 @@ export default function FinanceAlertCard({ items, onView }) {
           id: `sub-${item.id}`,
           kind: "subscription",
           days,
-          text: `${item.title} renews`,
+          text: `${safeTitle(item.title, "Subscription")} renews`,
           subtitle:
             days === 0
               ? `today · ${formatMoney(item.amount, item.currency)}`
@@ -52,14 +66,28 @@ export default function FinanceAlertCard({ items, onView }) {
       }
     }
 
-    // Income / expense scheduled for today
-    if ((item.type === "income" || item.type === "expense") && item.dueDate === today) {
+    if (
+      (item.type === "income" || item.type === "expense") &&
+      item.dueDate === today
+    ) {
+      const fallback =
+        item.type === "income" ? "Scheduled income" : "Scheduled charge";
+      // Prefer merchant / payee / category if title is junk
+      const label =
+        safeTitle(item.title, null) ||
+        safeTitle(item.details?.merchant, null) ||
+        safeTitle(item.details?.payee, null) ||
+        safeTitle(item.details?.category, null) ||
+        fallback;
+
       alerts.push({
         id: `tx-${item.id}`,
         kind: "transaction",
         days: 0,
-        text: item.title,
-        subtitle: `${item.type === "income" ? "expected income" : "expected spend"} · ${formatMoney(item.amount, item.currency)}`,
+        text: label,
+        subtitle: `${
+          item.type === "income" ? "expected income" : "expected spend"
+        } · ${formatMoney(item.amount, item.currency)}`,
       });
     }
   }
@@ -82,7 +110,12 @@ export default function FinanceAlertCard({ items, onView }) {
 
       <div className="finance-alert-list">
         {alerts.map((alert) => (
-          <div key={alert.id} className={`finance-alert-row urgency-${alert.days === 0 ? "urgent" : "soon"}`}>
+          <div
+            key={alert.id}
+            className={`finance-alert-row urgency-${
+              alert.days === 0 ? "urgent" : "soon"
+            }`}
+          >
             <span className="finance-alert-glyph">
               <DollarSign size={13} />
             </span>

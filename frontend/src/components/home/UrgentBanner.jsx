@@ -26,12 +26,60 @@ const KIND_ICONS = {
   reminder: AlertCircle,
 };
 
-// Special icons for people-specific titles (detect by emoji prefix from backend)
 function iconForNotification(n) {
   if (n.title?.startsWith("🎂")) return Cake;
   if (n.title?.startsWith("💝")) return Heart;
   if (n.title?.startsWith("⭐")) return Star;
   return KIND_ICONS[n.kind] ?? AlertCircle;
+}
+
+/** Prefer higher urgency; stable otherwise. */
+const URGENCY_RANK = { urgent: 0, soon: 1 };
+
+/**
+ * 1) Dedupe by itemId (same item → one row)
+ * 2) Cluster identical titles for trip-like kinds so outbound/return
+ *    don't render as two identical rows
+ */
+function dedupeUrgent(list) {
+  const byItem = new Map();
+  for (const n of list) {
+    const key = n.itemId != null ? `id:${n.itemId}` : `nid:${n.id}`;
+    const prev = byItem.get(key);
+    if (!prev) {
+      byItem.set(key, n);
+      continue;
+    }
+    const pr = URGENCY_RANK[prev.urgency] ?? 9;
+    const nr = URGENCY_RANK[n.urgency] ?? 9;
+    if (nr < pr) byItem.set(key, n);
+  }
+
+  const itemDeduped = [...byItem.values()];
+
+  // Merge same-title trip/travel notifications (outbound + return)
+  const byTitle = new Map();
+  for (const n of itemDeduped) {
+    const isTrip =
+      n.kind === "trip" ||
+      n.kind === "travel" ||
+      /trip starts/i.test(n.subtitle ?? "");
+    const tKey = isTrip ? `trip:${(n.title || "").trim().toLowerCase()}` : `solo:${n.id}`;
+    const prev = byTitle.get(tKey);
+    if (!prev) {
+      byTitle.set(tKey, { ...n, _merged: 1 });
+      continue;
+    }
+    prev._merged = (prev._merged ?? 1) + 1;
+    // Prefer more urgent
+    if ((URGENCY_RANK[n.urgency] ?? 9) < (URGENCY_RANK[prev.urgency] ?? 9)) {
+      prev.urgency = n.urgency;
+    }
+    if (prev._merged === 2) {
+      prev.subtitle = "Round trip · outbound & return · " + (prev.subtitle || "").replace(/^Trip\s+/i, "");
+    }
+  }
+  return [...byTitle.values()];
 }
 
 export default function UrgentBanner({ notifications, onNavigate, onRefresh }) {
@@ -46,10 +94,12 @@ export default function UrgentBanner({ notifications, onNavigate, onRefresh }) {
 
   if (dismissedToday) return null;
 
-  const urgent = notifications
-    .filter((n) => n.urgency === "urgent" || n.urgency === "soon")
-    .filter((n) => !locallyDismissed.has(n.id))
-    .filter((n) => !isDismissed(n));
+  const urgent = dedupeUrgent(
+    notifications
+      .filter((n) => n.urgency === "urgent" || n.urgency === "soon")
+      .filter((n) => !locallyDismissed.has(n.id))
+      .filter((n) => !isDismissed(n)),
+  );
 
   if (urgent.length === 0) return null;
 
@@ -61,11 +111,8 @@ export default function UrgentBanner({ notifications, onNavigate, onRefresh }) {
   function dismissOne(n, e) {
     e.stopPropagation();
     e.preventDefault();
-    // Persist to localStorage (per-year for recurring items)
     dismissNotification(n);
-    // Optimistic local hide
     setLocallyDismissed(new Set([...locallyDismissed, n.id]));
-    // Trigger LifeHub re-fetch to sync
     onRefresh?.();
   }
 
