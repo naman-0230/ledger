@@ -31290,3 +31290,159 @@ html { transition: background-color 0.2s, color 0.2s; }
   padding: 8px 12px;
   border-radius: 8px;
 }
+
+/* ============================================================
+   MOBILE POLISH & LAYOUT FIXES (Aug 2026)
+   ============================================================ */
+
+/* ─── 1. GLOBAL HORIZONTAL SCROLL KILLER (Fixes zoom-out bug) ─── */
+html, body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+.app-shell, .workspace, .content-scroll {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+@media (max-width: 768px) {
+  /* Prevent content area from pushing out of bounds */
+  .content-area {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    width: 100vw !important;
+    box-sizing: border-box;
+  }
+}
+
+/* ─── 2. TOOLBARS & DROPDOWNS (Fixes Photos 4, 5, 7 going off-screen) ─── */
+@media (max-width: 768px) {
+  /* Stack search bar and dropdowns vertically */
+  [class*="-toolbar"] {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 12px;
+  }
+  
+  /* Wrap dropdowns so they sit side-by-side or stack neatly */
+  [class*="-toolbar-controls"] {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  /* Override the hardcoded min-width: 160px/180px in your JSX */
+  [class*="-toolbar-controls"] > div {
+    flex: 1 1 45%;
+    min-width: 0 !important;
+  }
+}
+
+/* ─── 3. SIDEBAR "MORE" UTILITIES (Fixes Photos 1 & 3 missing text) ─── */
+/* The links for Tags, Areas, etc., lacked CSS entirely */
+.more-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.more-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  color: #545955;
+  font-size: 12px;
+  text-decoration: none;
+}
+.more-link:hover {
+  background: var(--ink);
+  color: #fff;
+}
+.dark .more-link {
+  color: #a0a6a2;
+}
+.dark .more-link:hover {
+  background: #2a302c;
+  color: #fff;
+}
+
+/* Ensure popover doesn't overflow mobile screen */
+@media (max-width: 768px) {
+  .more-popover {
+    width: calc(100vw - 32px) !important;
+    max-width: 320px;
+    left: 16px !important;
+  }
+}
+
+/* ─── 4. DETAIL PAGE MOBILE PADDING (Fixes Photo 8) ─── */
+@media (max-width: 768px) {
+  .detail-hero-inner, .detail-body {
+    padding-left: 20px !important;
+    padding-right: 20px !important;
+  }
+}
+
+/* ─── 5. SETTINGS PAGE MOBILE LAYOUT (Fixes Photo 7) ─── */
+@media (max-width: 768px) {
+  .settings-layout {
+    flex-direction: column;
+  }
+  .settings-nav {
+    display: flex;
+    overflow-x: auto;
+    white-space: nowrap;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .dark .settings-nav {
+    border-bottom-color: #353a36;
+  }
+  .settings-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .settings-row-control, .settings-input, .settings-textarea {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+/* ─── 6. LINKED ITEMS CARD DARK MODE (Fixes Photo 6) ─── */
+.dark .linked-items-list a,
+.dark .linked-item-link,
+.dark [class*="linked-item"] {
+  background: #1c201d !important;
+  border: 1px solid #353a36 !important;
+  color: #d1d6d2 !important;
+}
+.dark .linked-items-list a:hover,
+.dark .linked-item-link:hover {
+  background: #242925 !important;
+  border-color: #4a524c !important;
+}
+.dark .linked-items-list a strong,
+.dark .linked-item-link strong {
+  color: #fff !important;
+}
+
+/* ─── 7. AREAS / CATEGORIES MOBILE FORMS (Fixes Photos 2 & 5) ─── */
+@media (max-width: 768px) {
+  /* Forces the "Add new area" input row to wrap on mobile */
+  .add-area-form,
+  .add-category-form,
+  [class*="header"] > div[style*="display: flex"] {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .add-area-form input,
+  .add-category-form input,
+  [class*="header"] input[type="text"] {
+    flex: 1 1 100%;
+    min-width: 100%;
+  }
+}
