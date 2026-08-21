@@ -3,6 +3,7 @@ dotenv.config();
 import express from "express";
 import cors from "cors";
 import { pool } from "./db/connection.js";
+import { requireAuth } from "./middleware/auth.js";
 
 import areasRouter from "./routes/areas.js";
 import itemsRouter from "./routes/items.js";
@@ -48,6 +49,9 @@ import pulseSecurityViewRouter from "./routes/pulse-security-view.js";
 import pulseSearchRouter from "./routes/pulse-search.js";
 import pulseBackupRouter from "./routes/pulse-backup.js";
 import daybookSettingsRouter from "./routes/daybook-settings.js";
+import { startAutoSync } from "./services/autoSync.js";
+import daybookPushSubsRouter from "./routes/daybook-push-subs.js";
+import { startDaybookPushScheduler } from "./services/daybookPushScheduler.js";
 
 import helmet from "helmet";
 import {
@@ -61,9 +65,8 @@ import {
 
 import pulseSecurityMigrateRouter from "./routes/pulse-security-migrate.js";
 
-import { startAutoSync } from "./services/autoSync.js";
 
-import { requireAuth } from "./middleware/auth.js";
+
 
 
 const app = express();
@@ -218,6 +221,7 @@ app.use("/pulse/backup", readLimiter, pulseBackupRouter);
 app.use("/pulse/security", readLimiter, pulseSecurityViewRouter);
 
 app.use("/pulse/security", writeLimiter, pulseSecurityMigrateRouter);
+app.use("/daybook/push", writeLimiter, daybookPushSubsRouter);
 
 // ─── 404 fallback ──────────────────────────
 app.use((req, res) => {
@@ -250,5 +254,13 @@ app.listen(PORT, () => {
     });
   } else {
     console.log("⏸️  Auto-sync disabled via env");
+  }
+  const DAYBOOK_PUSH_ENABLED = process.env.DAYBOOK_PUSH_ENABLED !== "false";
+  if (DAYBOOK_PUSH_ENABLED) {
+    startDaybookPushScheduler(
+      parseInt(process.env.DAYBOOK_PUSH_INTERVAL_MINUTES || "15", 10)
+    );
+  } else {
+    console.log("⏸️  Daybook push scheduler disabled via env");
   }
 });

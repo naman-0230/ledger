@@ -11,7 +11,7 @@ if (VAPID_PUBLIC && VAPID_PRIVATE) {
 }
 
 /**
- * Check if we're in DND period
+ * Check if we're in DND period (Pulse-only — reads pulse_settings)
  */
 async function isInDNDPeriod() {
   const settings = await pool.query(
@@ -51,7 +51,7 @@ async function isInDNDPeriod() {
 }
 
 /**
- * Check if a given notification type is enabled by user
+ * Check if a given notification type is enabled by user (Pulse-only — reads pulse_settings)
  */
 async function isTypeEnabled(triggerType) {
   const map = {
@@ -82,7 +82,12 @@ async function isTypeEnabled(triggerType) {
 }
 
 /**
- * Send a push notification to all active subscribers
+ * Send a push notification to all active subscribers of a given app.
+ *
+ * `app` scopes which subscriptions get targeted ('pulse' | 'daybook').
+ * DND / type-enabled checks are Pulse-specific (they read pulse_settings),
+ * so they're skipped automatically for any app other than 'pulse', or
+ * whenever bypassChecks is true.
  */
 export async function sendPush({
   triggerType,
@@ -98,6 +103,7 @@ export async function sendPush({
   threadId = null,
   data = {},
   bypassChecks = false,
+  app = "pulse",
 }) {
   // Skip if VAPID not configured
   if (!VAPID_PUBLIC || !VAPID_PRIVATE) {
@@ -105,7 +111,7 @@ export async function sendPush({
     return { sent: 0, skipped: "no_vapid" };
   }
 
-  if (!bypassChecks) {
+  if (!bypassChecks && app === "pulse") {
     // DND check
     const dnd = await isInDNDPeriod();
     if (dnd.silenced) {
@@ -121,9 +127,10 @@ export async function sendPush({
     }
   }
 
-  // Get all active subscriptions
+  // Get all active subscriptions for this app
   const subs = await pool.query(
-    `SELECT id, endpoint, p256dh_key, auth_key FROM pulse_push_subs WHERE is_active = TRUE`
+    `SELECT id, endpoint, p256dh_key, auth_key FROM pulse_push_subs WHERE is_active = TRUE AND app = $1`,
+    [app]
   );
 
   if (subs.rows.length === 0) {
@@ -184,8 +191,8 @@ export async function sendPush({
   await pool.query(
     `INSERT INTO pulse_notification_log (
       trigger_type, email_id, thread_id, title, body, data,
-      sent_to_count, errors
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      sent_to_count, errors, app
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
     [
       triggerType,
       emailId,
@@ -195,6 +202,7 @@ export async function sendPush({
       JSON.stringify(data),
       sent,
       errors,
+      app,
     ]
   );
 
