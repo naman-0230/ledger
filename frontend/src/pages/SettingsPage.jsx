@@ -44,6 +44,7 @@ import { personal } from "../lib/personal";
 import { CURRENCIES } from "../lib/constants";
 import { lsGet, lsSet } from "../lib/utils";
 import ConfirmDialog from "../components/shared/ConfirmDialog";
+import { usePushSubscription } from "../hooks/usePushSubscription";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -607,7 +608,12 @@ export default function SettingsPage() {
             {/* ── General ── */}
             <div className="settings-card">
               <h3>General</h3>
-
+                <SettingRow
+                  label="Push notifications"
+                  description="Get notified on this device even when Daybook isn't open in a tab"
+                >
+                  <PushNotificationControl />
+                </SettingRow>
               <SettingRow label="Notification mode" description="How aggressively notifications surface">
                 <Dropdown
                   options={[
@@ -1626,5 +1632,35 @@ function SettingsToggle({ checked, onChange }) {
     >
       <span className="settings-toggle-thumb" />
     </button>
+  );
+}
+
+// ─── Push notification control ─────────────
+
+function PushNotificationControl() {
+  const { supported, subscribed, loading, error, subscribe, unsubscribe } =
+    usePushSubscription();
+
+  if (!supported) {
+    return <span className="detail-muted">Not supported on this browser</span>;
+  }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+      <button
+        className={subscribed ? "settings-danger-btn" : "settings-action-btn"}
+        onClick={subscribed ? unsubscribe : subscribe}
+        disabled={loading}
+      >
+        {loading ? (
+          <Loader2 size={12} className="spin" />
+        ) : subscribed ? (
+          <>Disable</>
+        ) : (
+          <>Enable</>
+        )}
+      </button>
+      {error && <small style={{ color: "var(--danger, #e5484d)" }}>{error}</small>}
+    </div>
   );
 }
