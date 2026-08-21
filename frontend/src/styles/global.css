@@ -31590,3 +31590,179 @@ html, body {
   background: #2a302c !important;
   color: #ffffff !important;
 }
+
+/* ============================================================
+   MOBILE FIX ROUND — Plan header, Home clip, Calendar week, Utilities labels
+   ============================================================ */
+
+/* ─── 1. PLAN: section intro actions wrap (fixes + New task cutoff) ─── */
+@media (max-width: 768px) {
+  .section-intro {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+
+  .section-intro-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 8px !important;
+    justify-content: flex-start !important;
+    overflow: visible !important;
+  }
+
+  .section-intro-actions .btn,
+  .section-intro-actions .add-menu-btn-wrap,
+  .section-intro-actions .add-menu-btn {
+    flex: 0 1 auto !important;
+    max-width: 100% !important;
+  }
+
+  /* Add split button shouldn't force overflow */
+  .add-menu-btn-wrap {
+    max-width: 100% !important;
+  }
+}
+
+/* ─── 2. HOME: stop right-edge clipping on cards / activity ─── */
+@media (max-width: 768px) {
+  .home-view,
+  .home-grid,
+  .home-right-stack,
+  .home-strips-row,
+  .home-strips-full {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .home-right-stack > *,
+  .today-panel,
+  .upcoming-card,
+  .card-shell,
+  .activity-tile,
+  .pinned-card {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important; /* clip inner, not page */
+  }
+
+  .upcoming-link,
+  .activity-row,
+  .activity-row-wrap,
+  .pin-link {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .upcoming-link > span:nth-child(2),
+  .activity-body,
+  .activity-body strong {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* batch "+N more" stays inside row */
+  .activity-batch-toggle {
+    flex-shrink: 0 !important;
+    max-width: 40% !important;
+  }
+
+  .content-area {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+}
+
+/* ─── 3. CALENDAR WEEK: scroll instead of crushing 7 columns ─── */
+@media (max-width: 900px) {
+  .calendar-body {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cal-week-view {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    width: 100% !important;
+  }
+
+  .cal-week-view .cal-scroll-wrap {
+    overflow-x: auto !important;
+    min-width: 100% !important;
+  }
+
+  /* Keep a readable week width; user swipes horizontally */
+  .cal-week-view .cal-scroll-wrap,
+  .cal-week-view .cal-grid {
+    min-width: 640px !important;
+  }
+}
+
+/* ─── 4. MORE → UTILITIES: force labels visible (mobile + desktop) ─── */
+.more-links {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 4px !important;
+}
+
+.more-link {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 9px 10px !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  min-width: 0 !important;
+  color: #2d302f !important;          /* light mode readable */
+  background: transparent !important;
+}
+
+.more-link span {
+  display: inline !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  color: inherit !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.more-link svg {
+  flex-shrink: 0 !important;
+  opacity: 1 !important;
+  color: inherit !important;
+}
+
+.more-link:hover {
+  background: #f0f0ec !important;
+  color: #121313 !important;
+}
+
+.dark .more-link {
+  color: #d1d6d2 !important;
+}
+
+.dark .more-link:hover {
+  background: #2a302c !important;
+  color: #ffffff !important;
+}
+
+/* If labels still missing, popover may be too narrow for 2-col + text */
+@media (max-width: 900px) {
+  .more-popover {
+    width: min(310px, calc(100vw - 72px)) !important;
+    max-width: calc(100vw - 72px) !important;
+  }
+
+  .more-links {
+    grid-template-columns: 1fr !important; /* 1 column = room for icon + name */
+  }
+}
