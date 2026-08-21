@@ -31446,3 +31446,147 @@ html, body {
     min-width: 100%;
   }
 }
+
+/* ============================================================
+   PRECISE MOBILE & LAYOUT FIXES (Matched to actual codebase)
+   ============================================================ */
+
+/* ─── 1. HOME GRID (Fixes "Due Soon" and "Focus Card" cutoff) ─── */
+@media (max-width: 860px) {
+  .home-grid {
+    grid-template-columns: 1fr !important;
+    width: 100% !important;
+  }
+  .home-right-stack {
+    width: 100% !important;
+  }
+  .home-right-stack > * {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
+
+/* ─── 2. AREAS & CATEGORIES CREATE FORMS (Overrides inline minWidth: 180px/150px) ─── */
+@media (max-width: 768px) {
+  .areas-create-form {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100% !important;
+  }
+  .areas-create-form > * {
+    width: 100% !important;
+    min-width: 0 !important; /* Overrides inline minWidth: 180px / 150px on dropdowns */
+    max-width: 100% !important;
+  }
+  .areas-create-form input[type="text"],
+  .areas-create-form select,
+  .areas-create-form .dd-trigger {
+    width: 100% !important;
+  }
+  .area-row {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+}
+
+/* ─── 3. SECTION INTRO ACTIONS (Fixes Plan view "+ New task" button cutoff) ─── */
+@media (max-width: 768px) {
+  .section-intro {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+  }
+  .section-intro-actions {
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+  }
+  .section-intro-actions > * {
+    max-width: 100% !important;
+  }
+}
+
+/* ─── 4. DETAIL HERO MOBILE PADDING (Fixes Hero padding mismatch) ─── */
+@media (max-width: 768px) {
+  .detail-hero {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    padding-top: 16px !important;
+    padding-bottom: 18px !important;
+  }
+  .detail-hero-inner {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .detail-body {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    box-sizing: border-box !important;
+  }
+}
+
+/* ─── 5. CALENDAR WEEK VIEW (Fixes 7-day squish on mobile) ─── */
+@media (max-width: 768px) {
+  .cal-week-view,
+  .cal-scroll-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .cal-week-view .cal-scroll-wrap > div,
+  .cal-week-view .cal-grid {
+    min-width: 580px !important;
+  }
+}
+
+/* ─── 6. FOOTER STICKY POSITION (Fixes Import/Export bar riding up on News load) ─── */
+@media (max-width: 768px) {
+  .content-scroll {
+    min-height: calc(100vh - 78px) !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .content-area {
+    flex: 1 0 auto !important;
+  }
+  .backup-strip {
+    margin-top: auto !important;
+  }
+}
+
+/* ─── 7. LINKED ITEMS CARD IN DARK MODE ─── */
+.dark .linked-items-row,
+.dark .linked-items-row[class*="tone-"] {
+  background: #1c201d !important;
+  border: 1px solid #353a36 !important;
+  color: #d1d6d2 !important;
+}
+.dark .linked-items-row:hover {
+  background: #242925 !important;
+  border-color: #4a524c !important;
+}
+.dark .linked-items-title {
+  color: #ffffff !important;
+}
+.dark .linked-items-meta,
+.dark .linked-items-group-label {
+  color: #8a908b !important;
+}
+
+/* ─── 8. MORE MENU UTILITIES LINKS (Light & Dark contrast) ─── */
+.more-link {
+  color: var(--ink) !important;
+}
+.dark .more-link {
+  color: #d1d6d2 !important;
+}
+.more-link:hover {
+  background: var(--soft) !important;
+  color: var(--ink) !important;
+}
+.dark .more-link:hover {
+  background: #2a302c !important;
+  color: #ffffff !important;
+}
