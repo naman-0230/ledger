@@ -21,7 +21,22 @@ self.addEventListener("push", (event) => {
     requireInteraction: false,
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    self.registration.showNotification(title, options).catch((err) => {
+      // Report the real error so we can see it without remote debugging
+      return fetch("https://ledger-production-5edf.up.railway.app/daybook/push/client-error", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: err?.message || String(err),
+          name: err?.name,
+          stack: err?.stack,
+          title,
+          options,
+        }),
+      }).catch(() => {}); // don't let logging itself throw
+    })
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {
@@ -43,4 +58,3 @@ self.addEventListener("notificationclick", (event) => {
       })
   );
 });
-
