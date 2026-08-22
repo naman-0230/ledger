@@ -31982,62 +31982,88 @@ html, body {
 }
 
 /* ═══════════════════════════════════════════════════
-   Settings nav — sticky desktop + horizontal mobile
+   Settings nav fix v2 — sticky + mobile horizontal
    ═══════════════════════════════════════════════════ */
 
-/* Parent must allow sticky children */
-.settings-layout {
-  align-items: start;
+/* Kill sticky-breaking overflow on settings ancestors when possible */
+.settings-shell,
+.settings-layout,
+.settings-content {
+  overflow: visible !important;
 }
 
-/* ── Desktop: sticky vertical sidebar ── */
+/* If your app shell MUST scroll, sticky needs the scroll on viewport/body.
+   Do NOT put overflow:auto on a parent of .settings-nav. */
+
+.settings-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start; /* required for sticky in grid */
+}
+
 .settings-nav {
-  position: sticky;
-  top: 24px;
+  position: sticky !important;
+  top: 24px !important;
+  z-index: 50;
   display: flex;
   flex-direction: column;
   gap: 4px;
   max-height: calc(100vh - 48px);
+  overflow-x: hidden;
   overflow-y: auto;
-  scrollbar-width: none;          /* hide scrollbar Firefox */
-  -ms-overflow-style: none;       /* hide scrollbar IE/Edge */
+  align-self: start;
+  width: 220px;
+  max-width: 100%;
+  box-sizing: border-box;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
-.settings-nav::-webkit-scrollbar {
-  display: none;                  /* hide scrollbar Chrome/Safari */
+.settings-nav::-webkit-scrollbar { display: none; }
+
+.settings-nav-link {
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
-/* ── Mobile: horizontal sticky pill strip ── */
+/* ── Mobile horizontal strip ── */
 @media (max-width: 768px) {
   .settings-layout {
-    display: flex;
+    display: flex !important;
     flex-direction: column;
     gap: 0;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0; /* prevent flex/grid blowout */
+  }
+
+  .settings-content {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
   }
 
   .settings-nav {
-    position: sticky;
-    top: 0;
-    z-index: 40;
+    position: sticky !important;
+    top: 0 !important;              /* if you have a fixed app header, use that header height instead, e.g. 56px */
+    z-index: 60;
     flex-direction: row;
     flex-wrap: nowrap;
-    gap: 6px;
+    width: 100% !important;
+    max-width: 100% !important;
     max-height: none;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 10px 4px 12px;
-    margin: 0 -4px 8px;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    gap: 6px;
+    padding: 10px 12px 12px;
+    margin: 0;
+    box-sizing: border-box;
     background: var(--bg, #121313);
-    /* subtle fade edge so it feels like a strip */
-    border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.06));
-    /* smooth momentum scroll on iOS */
+    border-bottom: 1px solid var(--border, rgba(255,255,255,0.06));
     -webkit-overflow-scrolling: touch;
     scroll-snap-type: x proximity;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-
-  .settings-nav::-webkit-scrollbar {
-    display: none;
+    /* keep strip inside screen */
+    overscroll-behavior-x: contain;
   }
 
   .settings-nav-link {
@@ -32046,11 +32072,6 @@ html, body {
     scroll-snap-align: start;
     padding: 7px 12px;
     border-radius: 999px;
-    font-size: 13px;
-  }
-
-  /* Give content a little top breathing room under the sticky strip */
-  .settings-content {
-    padding-top: 4px;
+    max-width: none; /* allow pill full label; strip scrolls horizontally */
   }
 }
