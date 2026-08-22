@@ -31980,3 +31980,77 @@ html, body {
     text-overflow: ellipsis;
   }
 }
+
+/* ═══════════════════════════════════════════════════
+   Settings nav — sticky desktop + horizontal mobile
+   ═══════════════════════════════════════════════════ */
+
+/* Parent must allow sticky children */
+.settings-layout {
+  align-items: start;
+}
+
+/* ── Desktop: sticky vertical sidebar ── */
+.settings-nav {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  scrollbar-width: none;          /* hide scrollbar Firefox */
+  -ms-overflow-style: none;       /* hide scrollbar IE/Edge */
+}
+.settings-nav::-webkit-scrollbar {
+  display: none;                  /* hide scrollbar Chrome/Safari */
+}
+
+/* ── Mobile: horizontal sticky pill strip ── */
+@media (max-width: 768px) {
+  .settings-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .settings-nav {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 6px;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 10px 4px 12px;
+    margin: 0 -4px 8px;
+    background: var(--bg, #121313);
+    /* subtle fade edge so it feels like a strip */
+    border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.06));
+    /* smooth momentum scroll on iOS */
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .settings-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .settings-nav-link {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    scroll-snap-align: start;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+  }
+
+  /* Give content a little top breathing room under the sticky strip */
+  .settings-content {
+    padding-top: 4px;
+  }
+}

@@ -106,6 +106,18 @@ export default function SettingsPage() {
         if (bestEntry) {
           const id = bestEntry.target.id.replace("settings-", "");
           setActiveSection(id);
+
+          // Keep the active nav pill/link visible (horizontal on mobile, vertical on desktop)
+          const navLink = document.querySelector(
+            `.settings-nav-link[data-section="${id}"]`,
+          );
+          if (navLink) {
+            navLink.scrollIntoView({
+              behavior: "smooth",
+              block: "nearest",
+              inline: "center",
+            });
+          }
         }
       },
       {
@@ -234,6 +246,7 @@ export default function SettingsPage() {
           {SECTIONS.map((s) => (
             <button
               key={s.id}
+              data-section={s.id}
               className={`settings-nav-link ${activeSection === s.id ? "is-active" : ""}`}
               onClick={() => scrollToSection(s.id)}
             >
