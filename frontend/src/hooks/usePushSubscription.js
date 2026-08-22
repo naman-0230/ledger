@@ -46,8 +46,7 @@ export function usePushSubscription() {
         throw new Error("Notification permission denied");
       }
 
-      const reg = await navigator.serviceWorker.register("/sw.js");
-      await navigator.serviceWorker.ready;
+     const reg = await navigator.serviceWorker.ready;
 
       const keyRes = await fetch(`${API_URL}${VAPID_PUBLIC_ENDPOINT}`, {
         headers: authHeaders(),
