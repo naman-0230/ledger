@@ -31918,3 +31918,65 @@ html, body {
     flex-shrink: 0 !important;
   }
 }
+
+/* ============================================================
+   NOTIFICATION PANEL — mobile layout (stay inside viewport)
+   ============================================================ */
+
+.notif-wrap {
+  position: relative;
+}
+
+/* Desktop / tablet: panel under the bell, right-aligned */
+.notif-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: auto;
+  z-index: 40;
+  max-width: min(380px, calc(100vw - 24px));
+  width: min(380px, calc(100vw - 24px));
+  box-sizing: border-box;
+}
+
+/* Phone: pin panel to screen edges so it can't spill out */
+@media (max-width: 620px) {
+  .notif-wrap {
+    position: static; /* panel positions against topbar / viewport instead of tiny wrap */
+  }
+
+  .topbar {
+    position: relative; /* anchor for fixed-ish panel */
+  }
+
+  .notif-panel {
+    position: absolute !important;
+    top: calc(100% + 6px) !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    max-height: min(70vh, 480px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+
+  /* Rows: title can ellipsis, actions stay visible */
+  .notif-panel [class*="row"],
+  .notif-panel [class*="item"],
+  .notif-panel li {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .notif-panel strong,
+  .notif-panel [class*="title"],
+  .notif-panel [class*="body"] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
