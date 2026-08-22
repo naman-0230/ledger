@@ -31766,3 +31766,99 @@ html, body {
     grid-template-columns: 1fr !important; /* 1 column = room for icon + name */
   }
 }
+
+/* ============================================================
+   PLAN INTRO + CALENDAR WEEK — exact fix
+   ============================================================ */
+
+/* ── Plan: wrap header actions (beats inline flex that had no wrap) ── */
+.plan-intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+@media (max-width: 768px) {
+  .section-intro {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .section-intro-actions {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .plan-intro-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .plan-intro-actions .btn,
+  .plan-intro-actions .add-menu-btn-wrap {
+    flex: 0 1 auto;
+  }
+
+  .plan-intro-actions .add-menu-btn-wrap {
+    margin-left: 0;
+  }
+}
+
+/* ── Calendar week: header + body share one horizontal scroll ── */
+.cal-week-view {
+  width: 100%;
+  min-width: 0;
+}
+
+.cal-week-hscroll {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cal-week-track {
+  /* Wide enough that 7 days stay readable; swipe on phone */
+  min-width: 720px;
+  width: 100%;
+}
+
+/* Header + body must use the SAME column template */
+.cal-week-header,
+.cal-week-body {
+  display: grid;
+  grid-template-columns: 44px repeat(7, minmax(0, 1fr));
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.cal-week-hour-spacer,
+.cal-hour-column {
+  width: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+}
+
+.cal-week-day-header,
+.cal-week-day-col {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Vertical scroll only inside body (horizontal is on .cal-week-hscroll) */
+.cal-week-view .cal-scroll-wrap {
+  overflow-x: hidden !important;
+  overflow-y: auto;
+  max-height: min(70vh, 640px);
+  width: 100%;
+}
+
+/* Kill older mobile rules that scrolled body without header */
+@media (max-width: 900px) {
+  .cal-week-view .cal-scroll-wrap {
+    overflow-x: hidden !important;
+  }
+}

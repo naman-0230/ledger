@@ -350,7 +350,7 @@ export default function PlanView({
         title="The little things that move you."
         section="plan"
         right={
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <div className="plan-intro-actions">
             <Link to="/plan/calendar" className="btn btn-outline btn-sm">
               <CalendarDays size={12} /> Calendar
             </Link>
