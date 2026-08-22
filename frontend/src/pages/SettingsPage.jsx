@@ -107,15 +107,21 @@ export default function SettingsPage() {
           const id = bestEntry.target.id.replace("settings-", "");
           setActiveSection(id);
 
-          // Keep the active nav pill/link visible (horizontal on mobile, vertical on desktop)
+          // Smoothly center active pill on mobile horizontal scrollbar
+          const navContainer = document.querySelector(".settings-nav");
           const navLink = document.querySelector(
             `.settings-nav-link[data-section="${id}"]`,
           );
-          if (navLink) {
-            navLink.scrollIntoView({
+
+          if (navContainer && navLink && window.innerWidth <= 768) {
+            const targetLeft =
+              navLink.offsetLeft -
+              navContainer.clientWidth / 2 +
+              navLink.clientWidth / 2;
+
+            navContainer.scrollTo({
+              left: targetLeft,
               behavior: "smooth",
-              block: "nearest",
-              inline: "center",
             });
           }
         }
