@@ -52,7 +52,7 @@ import daybookSettingsRouter from "./routes/daybook-settings.js";
 import { startAutoSync } from "./services/autoSync.js";
 import daybookPushSubsRouter from "./routes/daybook-push-subs.js";
 import { startDaybookPushScheduler } from "./services/daybookPushScheduler.js";
-import daybookPushDebugRouter from "./routes/daybook-push-debug.js";
+
 
 import helmet from "helmet";
 import {
@@ -169,7 +169,6 @@ app.use("/auth", authLimiter, authRouter);
 // Auth routes are public
 app.use("/auth", authRouter);
 
-app.use("/daybook/push", daybookPushDebugRouter); // before requireAuth
 
 // ─── Auth middleware (protects everything below) ──────────────────────────
 app.use(requireAuth);

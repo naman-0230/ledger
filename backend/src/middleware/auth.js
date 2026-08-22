@@ -30,7 +30,6 @@ const PUBLIC_PREFIXES = [
   "/pulse/push/vapid-public",
   "/pulse/pubsub/webhook",
   "/daybook/push/vapid-public",
-  "/daybook/push/client-error", 
 ];
 
 export async function requireAuth(req, res, next) {

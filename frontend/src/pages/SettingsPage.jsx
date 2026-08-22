@@ -45,6 +45,7 @@ import { CURRENCIES } from "../lib/constants";
 import { lsGet, lsSet } from "../lib/utils";
 import ConfirmDialog from "../components/shared/ConfirmDialog";
 import { usePushSubscription } from "../hooks/usePushSubscription";
+import { getToken } from "../lib/authApi.js";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -608,12 +609,20 @@ export default function SettingsPage() {
             {/* ── General ── */}
             <div className="settings-card">
               <h3>General</h3>
-                <SettingRow
-                  label="Push notifications"
-                  description="Get notified on this device even when Daybook isn't open in a tab"
-                >
-                  <PushNotificationControl />
-                </SettingRow>
+              <SettingRow
+                label="Push notifications"
+                description="Get notified on this device even when Daybook isn't open in a tab"
+              >
+                <PushNotificationControl />
+              </SettingRow>
+
+              <SettingRow
+                label="Send a test notification"
+                description="Fires a real push to all your subscribed devices right now"
+              >
+                <TestPushButton />
+              </SettingRow>
+
               <SettingRow label="Notification mode" description="How aggressively notifications surface">
                 <Dropdown
                   options={[
@@ -1661,6 +1670,51 @@ function PushNotificationControl() {
         )}
       </button>
       {error && <small style={{ color: "var(--danger, #e5484d)" }}>{error}</small>}
+    </div>
+  );
+}
+
+// ─── Test push button ─────────────
+
+function TestPushButton() {
+  const [status, setStatus] = useState(null); // null | "sending" | "sent" | "error"
+  const [detail, setDetail] = useState("");
+
+  async function sendTest() {
+    setStatus("sending");
+    setDetail("");
+    try {
+      const token = getToken();
+      const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:4000"}/daybook/push/test`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || `Status ${res.status}`);
+
+      if (data.sent > 0) {
+        setStatus("sent");
+        setDetail(`Sent to ${data.sent} device${data.sent === 1 ? "" : "s"}${data.errors ? `, ${data.errors} failed` : ""}`);
+      } else {
+        setStatus("error");
+        setDetail(data.skipped ? `Skipped: ${data.skipped}` : "No devices subscribed");
+      }
+    } catch (err) {
+      setStatus("error");
+      setDetail(err.message);
+    }
+  }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+      <button className="settings-action-btn" onClick={sendTest} disabled={status === "sending"}>
+        {status === "sending" ? <Loader2 size={12} className="spin" /> : "Send test"}
+      </button>
+      {status === "sent" && <small style={{ color: "var(--success, #30a46c)" }}>{detail}</small>}
+      {status === "error" && <small style={{ color: "var(--danger, #e5484d)" }}>{detail}</small>}
     </div>
   );
 }
