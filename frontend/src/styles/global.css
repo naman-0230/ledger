@@ -31862,3 +31862,59 @@ html, body {
     overflow-x: hidden !important;
   }
 }
+
+/* ============================================================
+   MOBILE UX — Sidebar Backdrop, Notification Bell, Topbar Sizing
+   ============================================================ */
+
+/* 1. Mobile Sidebar Backdrop Overlay */
+@media (max-width: 768px) {
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 2; /* Sits right behind sidebar (z-index 3) and above workspace */
+    backdrop-filter: blur(2px);
+  }
+}
+
+/* 2. Mobile Topbar — Keep Notification Bell Visible */
+@media (max-width: 620px) {
+  .topbar {
+    padding: 0 12px !important;
+    gap: 8px !important;
+  }
+
+  /* Hide breadcrumb on small screens so topbar controls fit on 1 line */
+  .crumb {
+    display: none !important;
+  }
+
+  .top-actions {
+    gap: 8px !important;
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  /* Shrink search bar so Bell + Avatar fit comfortably */
+  .search-wrap {
+    width: auto !important;
+    max-width: 140px !important;
+    flex: 1;
+    min-width: 90px !important;
+  }
+
+  .notif-wrap {
+    display: flex !important;
+    flex-shrink: 0 !important;
+  }
+
+  .icon-button.notification {
+    display: grid !important;
+    flex-shrink: 0 !important;
+  }
+
+  .top-avatar {
+    flex-shrink: 0 !important;
+  }
+}

@@ -254,6 +254,24 @@ const [dark, setDark] = useState(() => lsGet(LS_THEME_KEY) === "dark");
     const bulk = useBulkSelect();
     const location = useLocation();
 
+    const moreRef = useRef(null);
+
+    // Close "More" popover when clicking anywhere outside
+    useEffect(() => {
+        if (!moreOpen) return;
+        function handleClickOutside(e) {
+            if (moreRef.current && !moreRef.current.contains(e.target)) {
+                setMoreOpen(false);
+            }
+        }
+        document.addEventListener("mousedown", handleClickOutside);
+        document.addEventListener("touchstart", handleClickOutside);
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+            document.removeEventListener("touchstart", handleClickOutside);
+        };
+    }, [moreOpen]);
+
     // ─── DATA LOADING ──────────────────────────
 
     const refreshAll = useRefreshAll();
@@ -759,7 +777,7 @@ const [dark, setDark] = useState(() => lsGet(LS_THEME_KEY) === "dark");
 
                     <div className="nav-divider" />
 
-                    <div className="more-nav-wrap">
+                    <div className="more-nav-wrap" ref={moreRef}>
                         <button
                             onClick={() => setMoreOpen(!moreOpen)}
                             className={moreItems.some((item) => item.id === view) ? "nav-active" : ""}
@@ -874,6 +892,11 @@ const [dark, setDark] = useState(() => lsGet(LS_THEME_KEY) === "dark");
                     </div>
                 </div>
             </aside>
+
+            {/* Backdrop: closes sidebar when tapping anywhere outside on mobile */}
+            {sidebarOpen && (
+                <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />
+            )}
 
             {/* Workspace */}
             <section className="workspace">
