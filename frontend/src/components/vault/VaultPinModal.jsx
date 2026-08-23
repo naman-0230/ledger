@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { unlockVault } from "../../lib/vaultLock";
+import { ArrowLeft, Lock } from "lucide-react";
 
 export default function VaultPinModal({ onUnlocked, onCancel }) {
   const [pin, setPin] = useState("");
@@ -15,7 +16,7 @@ export default function VaultPinModal({ onUnlocked, onCancel }) {
       onUnlocked?.();
     } catch (e) {
       setErr(e.message);
-      setPin("");
+      setPin(""); // Clear the input on fail
     } finally {
       setBusy(false);
     }
@@ -24,8 +25,12 @@ export default function VaultPinModal({ onUnlocked, onCancel }) {
   return (
     <div className="vault-lock-overlay">
       <form className="vault-lock-card" onSubmit={submit}>
+        <div className="vault-lock-icon">
+          <Lock size={24} />
+        </div>
         <h2>Vault locked</h2>
-        <p>Enter your Vault PIN to view sensitive items.</p>
+        <p>Enter your PIN to access sensitive documents.</p>
+        
         <input
           type="password"
           inputMode="numeric"
@@ -37,10 +42,14 @@ export default function VaultPinModal({ onUnlocked, onCancel }) {
           onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
           placeholder="••••"
         />
-        {err && <div className="vault-lock-error">{err}</div>}
+        
+        {err && <div className="vault-lock-error">{err === "locked" ? "Too many attempts. Try again later." : err}</div>}
+        
         <div className="vault-lock-actions">
-          <button type="button" onClick={onCancel}>Back</button>
-          <button type="submit" disabled={busy || pin.length < 4}>
+          <button type="button" className="btn btn-soft" onClick={onCancel}>
+            <ArrowLeft size={14} style={{ marginRight: 6 }} /> Back
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={busy || pin.length < 4}>
             {busy ? "Unlocking…" : "Unlock"}
           </button>
         </div>

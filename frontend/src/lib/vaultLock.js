@@ -1,26 +1,25 @@
 const API = import.meta.env.VITE_API_URL;
-const KEY = "vault_token";
-const EXP = "vault_token_exp";
+
+// Store in memory, NOT sessionStorage. Survives navigation, but wipes on Refresh.
+let memToken = null;
+let tokenExp = 0;
 
 export function getVaultToken() {
-  const t = sessionStorage.getItem(KEY);
-  const exp = Number(sessionStorage.getItem(EXP) || 0);
-  if (!t || Date.now() > exp) {
-    sessionStorage.removeItem(KEY);
-    sessionStorage.removeItem(EXP);
+  if (!memToken || Date.now() > tokenExp) {
+    clearVaultToken();
     return null;
   }
-  return t;
+  return memToken;
 }
 
 export function setVaultToken(token, minutes) {
-  sessionStorage.setItem(KEY, token);
-  sessionStorage.setItem(EXP, String(Date.now() + minutes * 60_000));
+  memToken = token;
+  tokenExp = Date.now() + minutes * 60_000;
 }
 
 export function clearVaultToken() {
-  sessionStorage.removeItem(KEY);
-  sessionStorage.removeItem(EXP);
+  memToken = null;
+  tokenExp = 0;
 }
 
 export async function unlockVault(pin) {
@@ -30,10 +29,12 @@ export async function unlockVault(pin) {
     credentials: "include",
     body: JSON.stringify({ pin }),
   });
+  
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || "unlock failed");
+    throw new Error(err.error || "Unlock failed");
   }
+  
   const { token, expiresInMinutes } = await res.json();
   setVaultToken(token, expiresInMinutes);
   return token;
@@ -51,15 +52,25 @@ export async function setVaultPin(pin, currentPin = null) {
     credentials: "include",
     body: JSON.stringify({ pin, currentPin }),
   });
-  if (!res.ok) throw new Error((await res.json()).error || "set failed");
+  if (!res.ok) throw new Error((await res.json()).error || "Set failed");
   return true;
 }
 
-// Auto-lock on tab hidden > 5 min
+// Auto-lock if the user leaves the tab/minimizes the app for > 3 minutes
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) hiddenAt = Date.now();
-  else if (hiddenAt && Date.now() - hiddenAt > 5 * 60_000) clearVaultToken();
+  if (document.hidden) {
+    hiddenAt = Date.now();
+  } else {
+    if (hiddenAt && Date.now() - hiddenAt > 3 * 60_000) {
+      clearVaultToken();
+      // Force a reload to trigger the lock screen if they are currently on the vault page
+      if (window.location.hash.includes("vault") || window.location.pathname.includes("vault")) {
+        window.location.reload(); 
+      }
+    }
+    hiddenAt = 0;
+  }
 });
 
 // Attach vault token to fetch calls to /items when they touch vault

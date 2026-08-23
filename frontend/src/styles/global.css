@@ -32229,3 +32229,134 @@ body,
     overflow: visible !important;
   }
 }
+
+/* ============================================================
+   VAULT PIN MODAL (Light & Dark Mode)
+   ============================================================ */
+
+.vault-lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(243, 243, 240, 0.85); /* Matches var(--canvas) light */
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.dark .vault-lock-overlay {
+  background: rgba(18, 19, 19, 0.85); /* Matches var(--canvas) dark */
+}
+
+.vault-lock-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 32px 24px;
+  width: min(340px, 100%);
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.dark .vault-lock-card {
+  background: #1c201d;
+  border-color: #353a36;
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.5);
+}
+
+.vault-lock-icon {
+  width: 48px;
+  height: 48px;
+  background: #f0f0ec;
+  color: var(--ink);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+}
+
+.dark .vault-lock-icon {
+  background: #2a302c;
+  color: #ffffff;
+}
+
+.vault-lock-card h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  color: var(--ink);
+  letter-spacing: -0.03em;
+}
+
+.dark .vault-lock-card h2 {
+  color: #ffffff;
+}
+
+.vault-lock-card p {
+  color: var(--muted);
+  margin: 0 0 24px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.vault-lock-card input {
+  width: 100%;
+  padding: 16px;
+  font-size: 28px;
+  letter-spacing: 0.4em;
+  text-align: center;
+  border-radius: 12px;
+  border: 1px solid #dedfdb;
+  background: var(--soft);
+  color: var(--ink);
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.dark .vault-lock-card input {
+  background: #151815;
+  border-color: #353a36;
+  color: #ffffff;
+}
+
+.vault-lock-card input:focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px rgba(18, 19, 19, 0.06);
+}
+
+.dark .vault-lock-card input:focus {
+  border-color: var(--acid);
+  box-shadow: 0 0 0 3px rgba(214, 255, 52, 0.1);
+}
+
+.vault-lock-error {
+  color: var(--warn);
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 12px;
+  background: #fef0ee;
+  padding: 8px 12px;
+  border-radius: 6px;
+  width: 100%;
+}
+
+.dark .vault-lock-error {
+  background: #3d1b18;
+  color: #f0c4c0;
+}
+
+.vault-lock-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+  width: 100%;
+}
+
+.vault-lock-actions button {
+  flex: 1;
+  justify-content: center;
+  padding: 12px;
+}
