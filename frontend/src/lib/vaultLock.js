@@ -1,6 +1,9 @@
-const API = import.meta.env.VITE_API_URL;
+// Fixed: Import from authapi instead of the hallucinated "./api"
+import { getAuthHeaders } from "./authApi";
 
-// Store in memory, NOT sessionStorage. Survives navigation, but wipes on Refresh.
+const API = import.meta.env.VITE_API_URL || "http://localhost:4000";
+
+// Memory only — unlock dies on full page reload (by design)
 let memToken = null;
 let tokenExp = 0;
 
@@ -12,7 +15,7 @@ export function getVaultToken() {
   return memToken;
 }
 
-export function setVaultToken(token, minutes) {
+export function setVaultToken(token, minutes = 10) {
   memToken = token;
   tokenExp = Date.now() + minutes * 60_000;
 }
@@ -22,58 +25,77 @@ export function clearVaultToken() {
   tokenExp = 0;
 }
 
-export async function unlockVault(pin) {
-  const res = await fetch(`${API}/vault-pin/unlock`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify({ pin }),
+async function vaultFetch(path, options = {}) {
+  const headers = {
+    "Content-Type": "application/json",
+    ...getAuthHeaders(), // Bearer token — required
+    ...(options.headers || {}),
+  };
+
+  const res = await fetch(`${API}${path}`, {
+    ...options,
+    headers,
+    // do NOT use apiFetch here — we handle 401 ourselves for PIN errors
   });
-  
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || "Unlock failed");
-  }
-  
-  const { token, expiresInMinutes } = await res.json();
-  setVaultToken(token, expiresInMinutes);
-  return token;
+
+  return res;
 }
 
 export async function vaultStatus() {
-  const res = await fetch(`${API}/vault-pin/status`, { credentials: "include" });
+  const res = await vaultFetch("/vault-pin/status");
+  if (res.status === 401) {
+    // Real session dead only if auth middleware rejected — surface clearly
+    const err = new Error("session");
+    err.code = "session";
+    throw err;
+  }
+  if (!res.ok) throw new Error("status_failed");
   return res.json();
 }
 
-export async function setVaultPin(pin, currentPin = null) {
-  const res = await fetch(`${API}/vault-pin/set`, {
+export async function unlockVault(pin) {
+  const res = await vaultFetch("/vault-pin/unlock", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
+    body: JSON.stringify({ pin }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    // wrong PIN / locked — NOT a Daybook logout
+    const err = new Error(data.error || "Wrong PIN");
+    err.code = data.error === "locked" ? "locked" : "wrong_pin";
+    err.attempts = data.attempts;
+    err.until = data.until;
+    throw err;
+  }
+
+  setVaultToken(data.token, data.expiresInMinutes ?? 10);
+  return data.token;
+}
+
+export async function setVaultPin(pin, currentPin = null) {
+  const res = await vaultFetch("/vault-pin/set", {
+    method: "POST",
     body: JSON.stringify({ pin, currentPin }),
   });
-  if (!res.ok) throw new Error((await res.json()).error || "Set failed");
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Could not set PIN");
   return true;
 }
 
-// Auto-lock if the user leaves the tab/minimizes the app for > 3 minutes
+// Auto-lock after tab hidden 3+ minutes
 let hiddenAt = 0;
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    hiddenAt = Date.now();
-  } else {
-    if (hiddenAt && Date.now() - hiddenAt > 3 * 60_000) {
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      hiddenAt = Date.now();
+    } else if (hiddenAt && Date.now() - hiddenAt > 3 * 60_000) {
       clearVaultToken();
-      // Force a reload to trigger the lock screen if they are currently on the vault page
-      if (window.location.hash.includes("vault") || window.location.pathname.includes("vault")) {
-        window.location.reload(); 
-      }
     }
-    hiddenAt = 0;
-  }
-});
+  });
+}
 
-// Attach vault token to fetch calls to /items when they touch vault
 export function withVaultHeader(headers = {}) {
   const t = getVaultToken();
   return t ? { ...headers, "X-Vault-Token": t } : headers;

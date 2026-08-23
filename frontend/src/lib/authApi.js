@@ -10,11 +10,17 @@ export function setToken(token) {
   else localStorage.removeItem(TOKEN_KEY);
 }
 
-async function apiFetch(path, options = {}) {
+// Helper needed by vaultLock.js
+export function getAuthHeaders() {
+  const token = getToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export async function apiFetch(path, options = {}) {
   const token = getToken();
   const headers = {
     "Content-Type": "application/json",
-    ...(token && { Authorization: `Bearer ${token}` }),
+    ...getAuthHeaders(),
     ...(options.headers || {}),
   };
 
@@ -24,7 +30,24 @@ async function apiFetch(path, options = {}) {
   const data = isJson ? await res.json() : await res.text();
 
   if (!res.ok) {
-    if (res.status === 401) setToken(null);
+    // ─── Global 401 interceptor ──────────────────────────
+    // Wrong vault PIN is also 401 — must NOT wipe user session or log out!
+    if (res.status === 401) {
+      const isVaultRoute =
+        typeof path === "string" &&
+        (path.includes("/vault-pin") ||
+         path.includes("/vault/unlock") ||
+         path.includes("/vault/verify") ||
+         path.includes("/vault/status"));
+
+      if (!isVaultRoute) {
+        setToken(null);
+        if (!window.location.pathname.includes("/login") && !window.location.pathname.includes("/setup")) {
+          window.location.href = "/";
+        }
+      }
+    }
+
     const msg = (isJson && data?.error) || `Request failed (${res.status})`;
     throw new Error(msg);
   }

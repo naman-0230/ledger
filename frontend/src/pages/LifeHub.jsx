@@ -1119,6 +1119,7 @@ const [dark, setDark] = useState(() => lsGet(LS_THEME_KEY) === "dark");
                                             onEdit={openEdit}
                                             onPatch={patchItem}
                                             onArchive={archiveItem}
+                                            onBack={() => selectView("home")}
                                         />
                                     )}
 

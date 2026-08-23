@@ -117,7 +117,7 @@ const EXTERNAL_TYPE_EMOJI = {
 
 // ─── Component ─────────────────────────
 
-export default function VaultView({ items = [], onAdd, onEdit, onPatch, onArchive }) {
+export default function VaultView({ items = [], onAdd, onEdit, onPatch, onArchive, onBack, }) {
   const navigate = useNavigate();
 
   // 1. ALL STATES
@@ -305,12 +305,7 @@ export default function VaultView({ items = [], onAdd, onEdit, onPatch, onArchiv
 
   // Lock helper handler
   function handleManualLock() {
-    if (typeof clearVaultToken === "function") {
-      clearVaultToken();
-    } else {
-      sessionStorage.removeItem("vault_token");
-      localStorage.removeItem("vault_token");
-    }
+    clearVaultToken();
     setLocked(true);
   }
 
@@ -344,7 +339,11 @@ export default function VaultView({ items = [], onAdd, onEdit, onPatch, onArchiv
     return (
       <VaultPinModal
         onUnlocked={() => setLocked(false)}
-        onCancel={() => navigate("/")}
+        onCancel={() => {
+          // Prefer LifeHub home switch; fallback navigate
+          if (typeof onBack === "function") onBack();
+          else navigate("/", { replace: true });
+        }}
       />
     );
   }
