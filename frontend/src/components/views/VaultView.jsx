@@ -117,6 +117,8 @@ const EXTERNAL_TYPE_EMOJI = {
 
 export default function VaultView({ items, onAdd, onEdit, onPatch, onArchive }) {
   const navigate = useNavigate();
+
+  // 1. ALL STATES
   const [typeFilter, setTypeFilter] = useState("all");
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [expirationFilter, setExpirationFilter] = useState("all");
@@ -124,33 +126,20 @@ export default function VaultView({ items, onAdd, onEdit, onPatch, onArchive }) 
   const [sort, setSort] = useState("expiring");
   const [viewMode, setViewMode] = useState("grid");
 
+  const [locked, setLocked] = useState(true);
+  const [needsSetup, setNeedsSetup] = useState(false);
 
-const [locked, setLocked] = useState(true);
-const [needsSetup, setNeedsSetup] = useState(false);
+  // 2. EFFECTS
+  useEffect(() => {
+    (async () => {
+      const s = await vaultStatus();
+      if (!s.hasPin) { setNeedsSetup(true); return; }
+      setLocked(!getVaultToken());
+    })();
+  }, []);
 
-useEffect(() => {
-  (async () => {
-    const s = await vaultStatus();
-    if (!s.hasPin) { setNeedsSetup(true); return; }
-    setLocked(!getVaultToken());
-  })();
-}, []);
-
-if (needsSetup) {
-  return (
-    <div style={{ padding: 40 }}>
-      <h2>Set a Vault PIN first</h2>
-      <p>Vault is protected by an extra 4–8 digit PIN. Set one in Settings → Security.</p>
-      <button onClick={() => navigate("/settings#security")}>Go to Settings</button>
-    </div>
-  );
-}
-
-if (locked) {
-  return <VaultPinModal onUnlocked={() => setLocked(false)} onCancel={() => navigate("/")} />;
-}
-
-  const activeItems = items.filter((i) => !i.isArchived);
+  // 3. ALL USEMEMOS (Guaranteed to execute in exact order on every render)
+  const activeItems = useMemo(() => items.filter((i) => !i.isArchived), [items]);
 
   // Separate external vaults from regular items — always render separately
   const externalVaults = useMemo(
@@ -162,20 +151,20 @@ if (locked) {
     [activeItems],
   );
 
-  // ─── Type filter ─────────────────────
+  // Type filter
   const typeFiltered = useMemo(() => {
     if (typeFilter === "all") return mainItems;
     if (typeFilter === "external") return externalVaults;
     return mainItems.filter((i) => i.type === typeFilter);
   }, [mainItems, externalVaults, typeFilter]);
 
-  // ─── Priority filter ─────────────────────
+  // Priority filter
   const priorityFiltered = useMemo(() => {
     if (priorityFilter === "all") return typeFiltered;
     return typeFiltered.filter((i) => getPriority(i) === priorityFilter);
   }, [typeFiltered, priorityFilter]);
 
-  // ─── Expiration filter ─────────────────────
+  // Expiration filter
   const expirationFiltered = useMemo(() => {
     if (expirationFilter === "all") return priorityFiltered;
     return priorityFiltered.filter(
@@ -183,7 +172,7 @@ if (locked) {
     );
   }, [priorityFiltered, expirationFilter]);
 
-  // ─── Search ─────────────────────
+  // Search
   const searched = useMemo(() => {
     if (!search.trim()) return expirationFiltered;
     const q = search.trim().toLowerCase();
@@ -204,7 +193,7 @@ if (locked) {
     });
   }, [expirationFiltered, search]);
 
-  // ─── Sort ─────────────────────
+  // Sort
   const sorted = useMemo(() => {
     const copy = [...searched];
     switch (sort) {
@@ -239,7 +228,7 @@ if (locked) {
     return copy;
   }, [searched, sort]);
 
-  // ─── Grouping (only when no filters active) ─────────────────────
+  // Grouping (only when no filters active)
   const grouped = useMemo(() => {
     if (
       priorityFilter !== "all" ||
@@ -272,7 +261,7 @@ if (locked) {
     return { expiring, expired, active, archival };
   }, [sorted, priorityFilter, expirationFilter, typeFilter]);
 
-  // ─── Stats ─────────────────────
+  // Stats
   const stats = useMemo(() => {
     const typeCounts = new Map();
     let expiringSoon = 0;
@@ -297,6 +286,22 @@ if (locked) {
     };
   }, [activeItems, externalVaults]);
 
+  // 4. EARLY RETURNS (Placed strictly after all hooks have successfully evaluated)
+  if (needsSetup) {
+    return (
+      <div style={{ padding: 40 }}>
+        <h2>Set a Vault PIN first</h2>
+        <p>Vault is protected by an extra 4–8 digit PIN. Set one in Settings → Security.</p>
+        <button onClick={() => navigate("/settings#security")}>Go to Settings</button>
+      </div>
+    );
+  }
+
+  if (locked) {
+    return <VaultPinModal onUnlocked={() => setLocked(false)} onCancel={() => navigate("/")} />;
+  }
+
+  // 5. MAIN JSX RETURN
   return (
     <>
       <SectionIntro

@@ -32190,3 +32190,42 @@ body,
 .vault-lock-actions button[type="submit"] { background: var(--ink); color: #fff; border-color: var(--ink); }
 .dark .vault-lock-actions button { border-color: #353a36; color: #d1d6d2; }
 .dark .vault-lock-actions button[type="submit"] { background: var(--acid); color: #121313; border-color: var(--acid); }
+
+
+/* ============================================================
+   DESKTOP HOME GRID RESTORATION
+   ============================================================ */
+
+@media (min-width: 861px) {
+  .home-grid {
+    display: grid !important;
+    grid-template-columns: 1.4fr 1fr !important;
+    gap: 18px !important;
+    align-items: start !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .today-panel {
+    grid-column: 1 !important;
+    width: 100% !important;
+  }
+
+  .home-right-stack {
+    grid-column: 2 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 18px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .home-right-stack > *,
+  .upcoming-card,
+  .focus-card,
+  .finance-alert-card {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+}
