@@ -115,69 +115,70 @@ const EXTERNAL_TYPE_EMOJI = {
 
 // ─── Component ─────────────────────────
 
-export default function VaultView({ items, onAdd, onEdit, onPatch, onArchive }) {
+export default function VaultView({ items = [], onAdd, onEdit, onPatch, onArchive }) {
   const navigate = useNavigate();
 
-  // 1. ALL STATES
+  // 1. ALL STATES (Always run first)
   const [typeFilter, setTypeFilter] = useState("all");
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [expirationFilter, setExpirationFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("expiring");
   const [viewMode, setViewMode] = useState("grid");
-
   const [locked, setLocked] = useState(true);
   const [needsSetup, setNeedsSetup] = useState(false);
 
-  // 2. EFFECTS
+  // 2. EFFECTS (Always run second)
   useEffect(() => {
     (async () => {
       const s = await vaultStatus();
-      if (!s.hasPin) { setNeedsSetup(true); return; }
+      if (!s.hasPin) {
+        setNeedsSetup(true);
+        return;
+      }
       setLocked(!getVaultToken());
     })();
   }, []);
 
-  // 3. ALL USEMEMOS (Guaranteed to execute in exact order on every render)
-  const activeItems = useMemo(() => items.filter((i) => !i.isArchived), [items]);
+  // 3. ALL USEMEMOS (Must run unconditionally before ANY return)
+  const activeItems = useMemo(
+    () => (Array.isArray(items) ? items.filter((i) => !i.isArchived) : []),
+    [items]
+  );
 
-  // Separate external vaults from regular items — always render separately
   const externalVaults = useMemo(
     () => activeItems.filter((i) => i.type === "external"),
-    [activeItems],
-  );
-  const mainItems = useMemo(
-    () => activeItems.filter((i) => i.type !== "external"),
-    [activeItems],
+    [activeItems]
   );
 
-  // Type filter
+  const mainItems = useMemo(
+    () => activeItems.filter((i) => i.type !== "external"),
+    [activeItems]
+  );
+
   const typeFiltered = useMemo(() => {
     if (typeFilter === "all") return mainItems;
     if (typeFilter === "external") return externalVaults;
     return mainItems.filter((i) => i.type === typeFilter);
   }, [mainItems, externalVaults, typeFilter]);
 
-  // Priority filter
   const priorityFiltered = useMemo(() => {
     if (priorityFilter === "all") return typeFiltered;
     return typeFiltered.filter((i) => getPriority(i) === priorityFilter);
   }, [typeFiltered, priorityFilter]);
 
-  // Expiration filter
   const expirationFiltered = useMemo(() => {
     if (expirationFilter === "all") return priorityFiltered;
     return priorityFiltered.filter(
-      (i) => getExpirationStatus(i).status === expirationFilter,
+      (i) => getExpirationStatus(i).status === expirationFilter
     );
   }, [priorityFiltered, expirationFilter]);
 
-  // Search
   const searched = useMemo(() => {
     if (!search.trim()) return expirationFiltered;
     const q = search.trim().toLowerCase();
     return expirationFiltered.filter((i) => {
-      if (i.title.toLowerCase().includes(q)) return true;
+      if (i.title?.toLowerCase().includes(q)) return true;
       if ((i.note ?? "").toLowerCase().includes(q)) return true;
       if ((i.tags ?? []).some((t) => t.toLowerCase().includes(q))) return true;
       const d = i.details ?? {};
@@ -193,7 +194,6 @@ export default function VaultView({ items, onAdd, onEdit, onPatch, onArchive }) 
     });
   }, [expirationFiltered, search]);
 
-  // Sort
   const sorted = useMemo(() => {
     const copy = [...searched];
     switch (sort) {
@@ -201,7 +201,6 @@ export default function VaultView({ items, onAdd, onEdit, onPatch, onArchive }) 
         copy.sort((a, b) => {
           const ad = getExpirationStatus(a).days;
           const bd = getExpirationStatus(b).days;
-          // Nulls (no expiry) go to end
           if (ad === null && bd === null) return 0;
           if (ad === null) return 1;
           if (bd === null) return -1;
@@ -212,23 +211,22 @@ export default function VaultView({ items, onAdd, onEdit, onPatch, onArchive }) 
         copy.sort(
           (a, b) =>
             PRIORITY_META[getPriority(a)].order -
-            PRIORITY_META[getPriority(b)].order,
+            PRIORITY_META[getPriority(b)].order
         );
         break;
       case "recent":
-        copy.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+        copy.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
         break;
       case "name":
-        copy.sort((a, b) => a.title.localeCompare(b.title));
+        copy.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
         break;
       case "added":
-        copy.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        copy.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
         break;
     }
     return copy;
   }, [searched, sort]);
 
-  // Grouping (only when no filters active)
   const grouped = useMemo(() => {
     if (
       priorityFilter !== "all" ||
@@ -261,7 +259,6 @@ export default function VaultView({ items, onAdd, onEdit, onPatch, onArchive }) 
     return { expiring, expired, active, archival };
   }, [sorted, priorityFilter, expirationFilter, typeFilter]);
 
-  // Stats
   const stats = useMemo(() => {
     const typeCounts = new Map();
     let expiringSoon = 0;
@@ -286,13 +283,15 @@ export default function VaultView({ items, onAdd, onEdit, onPatch, onArchive }) 
     };
   }, [activeItems, externalVaults]);
 
-  // 4. EARLY RETURNS (Placed strictly after all hooks have successfully evaluated)
+  // 4. EARLY RETURNS (Placed strictly after all hooks have run)
   if (needsSetup) {
     return (
-      <div style={{ padding: 40 }}>
+      <div style={{ padding: 40, textAlign: "center" }}>
         <h2>Set a Vault PIN first</h2>
         <p>Vault is protected by an extra 4–8 digit PIN. Set one in Settings → Security.</p>
-        <button onClick={() => navigate("/settings#security")}>Go to Settings</button>
+        <button className="btn btn-primary" onClick={() => navigate("/settings#security")}>
+          Go to Settings
+        </button>
       </div>
     );
   }
@@ -318,7 +317,7 @@ export default function VaultView({ items, onAdd, onEdit, onPatch, onArchive }) 
         }
       />
 
-      {/* ─── External vaults strip (always at top) ─── */}
+      {/* External vaults strip */}
       {externalVaults.length > 0 && (
         <ExternalVaultsStrip
           items={externalVaults}
@@ -327,7 +326,7 @@ export default function VaultView({ items, onAdd, onEdit, onPatch, onArchive }) 
         />
       )}
 
-      {/* ─── Stats bar ─── */}
+      {/* Stats bar */}
       <div className="vault-stats">
         <div className="vault-stat">
           <b>{stats.total}</b>
@@ -361,7 +360,7 @@ export default function VaultView({ items, onAdd, onEdit, onPatch, onArchive }) 
           ))}
       </div>
 
-      {/* ─── Type tabs ─── */}
+      {/* Type tabs */}
       <div className="vault-type-tabs">
         {TYPE_TABS.map((tab) => {
           const count =
@@ -386,7 +385,7 @@ export default function VaultView({ items, onAdd, onEdit, onPatch, onArchive }) 
         })}
       </div>
 
-      {/* ─── Toolbar ─── */}
+      {/* Toolbar */}
       <div className="vault-toolbar">
         <div className="vault-search-bar">
           <Search size={13} />
@@ -447,7 +446,7 @@ export default function VaultView({ items, onAdd, onEdit, onPatch, onArchive }) 
         </div>
       </div>
 
-      {/* ─── Content ─── */}
+      {/* Content */}
       {sorted.length === 0 ? (
         <EmptyState
           title={search ? "No matches." : "Start your reference vault."}
@@ -612,10 +611,9 @@ function VaultCard({ item, viewMode, onEdit, navigate }) {
   const expDate = getExpirationDate(item);
   const type = item.type;
 
-  // Type-specific highlights
   const badges = [];
   if (type === "document" && d.docType) {
-    badges.push({ label: d.docType.replace(/-/g, " "), key: "type" });
+    badges.push({ label: d.docType.replace(/-/g, " "), key: "docType" });
   }
   if (type === "warranty" && d.brand) {
     badges.push({ label: d.brand, key: "brand" });
@@ -705,7 +703,6 @@ function VaultCard({ item, viewMode, onEdit, navigate }) {
     );
   }
 
-  // Grid card
   return (
     <div
       className={`vault-card vault-priority-${priority} ${status === "expired" ? "is-expired" : status === "expiring" ? "is-expiring" : ""}`}
@@ -745,7 +742,6 @@ function VaultCard({ item, viewMode, onEdit, navigate }) {
         )}
       </div>
 
-      {/* Expiration status */}
       {expDate && (
         <div
           className={`vault-card-expiry ${
@@ -772,7 +768,6 @@ function VaultCard({ item, viewMode, onEdit, navigate }) {
         </div>
       )}
 
-      {/* Reference number with copy */}
       {refToCopy && (
         <div className="vault-card-ref">
           <code>{refToCopy}</code>
@@ -786,14 +781,12 @@ function VaultCard({ item, viewMode, onEdit, navigate }) {
         </div>
       )}
 
-      {/* Physical location */}
       {d.physicalLocation && (
         <div className="vault-card-location">
           <MapPin size={10} /> {d.physicalLocation}
         </div>
       )}
 
-      {/* Digital URL link */}
       {(d.digitalLocationUrl || d.policyUrl) && (
         <a
           href={d.digitalLocationUrl ?? d.policyUrl}
@@ -806,7 +799,6 @@ function VaultCard({ item, viewMode, onEdit, navigate }) {
         </a>
       )}
 
-      {/* Type-specific extras */}
       {type === "insurance" && d.premium && (
         <div className="vault-card-premium">
           Premium: {formatMoney(d.premium, item.currency)} /{" "}
