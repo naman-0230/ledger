@@ -32162,3 +32162,31 @@ body,
     font-size: 13px !important;
   }
 }
+
+.vault-lock-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,0.55); backdrop-filter: blur(6px);
+  display: grid; place-items: center; padding: 20px;
+}
+.vault-lock-card {
+  background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+  padding: 24px; width: min(360px, 100%); text-align: center;
+}
+.dark .vault-lock-card { background: #1c201d; border-color: #353a36; color: #e8e9e4; }
+.vault-lock-card h2 { margin: 0 0 6px; }
+.vault-lock-card p { color: var(--muted); margin: 0 0 16px; font-size: 13px; }
+.vault-lock-card input {
+  width: 100%; padding: 14px; font-size: 22px; letter-spacing: 0.5em;
+  text-align: center; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--soft); color: var(--ink);
+}
+.dark .vault-lock-card input { background: #151815; border-color: #353a36; color: #fff; }
+.vault-lock-error { color: var(--warn); font-size: 12px; margin-top: 10px; }
+.vault-lock-actions { display: flex; gap: 8px; margin-top: 16px; }
+.vault-lock-actions button {
+  flex: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--line);
+  background: transparent; font-weight: 600;
+}
+.vault-lock-actions button[type="submit"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.dark .vault-lock-actions button { border-color: #353a36; color: #d1d6d2; }
+.dark .vault-lock-actions button[type="submit"] { background: var(--acid); color: #121313; border-color: var(--acid); }

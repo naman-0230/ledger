@@ -52,7 +52,7 @@ import daybookSettingsRouter from "./routes/daybook-settings.js";
 import { startAutoSync } from "./services/autoSync.js";
 import daybookPushSubsRouter from "./routes/daybook-push-subs.js";
 import { startDaybookPushScheduler } from "./services/daybookPushScheduler.js";
-
+import vaultPinRouter from "./routes/vault-pin.js";
 
 import helmet from "helmet";
 import {
@@ -65,10 +65,6 @@ import {
 } from "./middleware/rateLimit.js";
 
 import pulseSecurityMigrateRouter from "./routes/pulse-security-migrate.js";
-
-
-
-
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -111,8 +107,12 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" },
 }));
 
-// Custom CSP - allows what Pulse needs, blocks everything else
+// Custom CSP - locks to specific hosts, prevents arbitrary external calls
 app.use((req, res, next) => {
+  const RAILWAY_HOST = process.env.RAILWAY_PUBLIC_URL || "";  // API host
+  const FRONTEND = process.env.DAYBOOK_URL || "";
+  const PULSE = process.env.PULSE_URL || "";
+
   res.setHeader(
     "Content-Security-Policy",
     [
@@ -120,20 +120,31 @@ app.use((req, res, next) => {
       "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com data:",
-      "img-src 'self' data: https: blob:",
-      "connect-src 'self' https:",
+      // images: allow data URIs (avatars), your own host, Gmail/Google user content, and https for media posters
+      "img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://image.tmdb.org https:",
+      // connect: only your API + third parties you actually call
+      `connect-src 'self' ${RAILWAY_HOST} ${FRONTEND} ${PULSE} https://api.openai.com https://api.groq.com https://fonts.googleapis.com https://fonts.gstatic.com`,
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
+      "object-src 'none'",
+      "upgrade-insecure-requests",
     ].join("; ")
   );
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), interest-cohort=()");
+  res.setHeader("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
   next();
 });
-app.use(express.json({ limit: "50mb" }));
+
+// ─── Body parsers (with route-specific limits) ──────────────────────────
+// Configure larger limits only for high-payload routes prior to the global 1mb parser
+app.use("/backup", express.json({ limit: "50mb" }));
+app.use("/import", express.json({ limit: "50mb" }));
+// Default: small payload limit for everything else
+app.use(express.json({ limit: "1mb" }));
 
 // ─── Public routes ──────────────────────────
 app.get("/", (req, res) => {
@@ -164,11 +175,8 @@ app.get("/health", async (req, res) => {
   }
 });
 
-
-app.use("/auth", authLimiter, authRouter);
 // Auth routes are public
-app.use("/auth", authRouter);
-
+app.use("/auth", authLimiter, authRouter);
 
 // ─── Auth middleware (protects everything below) ──────────────────────────
 app.use(requireAuth);
@@ -189,6 +197,8 @@ app.use("/notifications", readLimiter, notificationsRouter);
 app.use("/backup", writeLimiter, backupRouter);
 app.use("/import", writeLimiter, importCsvRouter);
 app.use("/news", readLimiter, newsRouter);
+
+app.use("/vault-pin", writeLimiter, vaultPinRouter);
 
 // Pulse routes with appropriate limits
 app.use("/ai", aiLimiter, aiRouter);
@@ -222,12 +232,24 @@ app.use("/pulse/backup", readLimiter, pulseBackupRouter);
 
 app.use("/pulse/security", readLimiter, pulseSecurityViewRouter);
 
-app.use("/pulse/security", writeLimiter, pulseSecurityMigrateRouter);
+// ADMIN ONLY - Migration endpoint is verified here securely
+app.use(
+  "/pulse/security", 
+  writeLimiter, 
+  (req, res, next) => {
+    if (!req.user?.email || req.user.email !== process.env.ADMIN_EMAIL) {
+      return res.status(403).json({ error: "admin only" });
+    }
+    next();
+  },
+  pulseSecurityMigrateRouter
+);
+
 app.use("/daybook/push", writeLimiter, daybookPushSubsRouter);
 
-// ─── 404 fallback ──────────────────────────
+// ─── 404 fallback (Reduces path enumeration leakage) ──────────────────────────
 app.use((req, res) => {
-  res.status(404).json({ error: "Not found", path: req.path });
+  res.status(404).json({ error: "Not found" });
 });
 
 // ─── Error handler ──────────────────────────

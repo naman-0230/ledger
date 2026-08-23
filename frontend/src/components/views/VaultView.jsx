@@ -16,7 +16,7 @@ import {
   Star,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import AddMenuButton from "../shared/AddMenuButton";
 import Dropdown from "../shared/Dropdown";
@@ -24,6 +24,8 @@ import EmptyState from "../shared/EmptyState";
 import SectionIntro from "../shared/SectionIntro";
 import StatusPill from "../shared/StatusPill";
 import { dateDistance, displayDate, formatMoney } from "../../lib/utils";
+import { getVaultToken, vaultStatus } from "../../lib/vaultLock";
+import VaultPinModal from "../vault/VaultPinModal";
 
 // ─── Config ─────────────────────────
 
@@ -121,6 +123,32 @@ export default function VaultView({ items, onAdd, onEdit, onPatch, onArchive }) 
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("expiring");
   const [viewMode, setViewMode] = useState("grid");
+
+
+const [locked, setLocked] = useState(true);
+const [needsSetup, setNeedsSetup] = useState(false);
+
+useEffect(() => {
+  (async () => {
+    const s = await vaultStatus();
+    if (!s.hasPin) { setNeedsSetup(true); return; }
+    setLocked(!getVaultToken());
+  })();
+}, []);
+
+if (needsSetup) {
+  return (
+    <div style={{ padding: 40 }}>
+      <h2>Set a Vault PIN first</h2>
+      <p>Vault is protected by an extra 4–8 digit PIN. Set one in Settings → Security.</p>
+      <button onClick={() => navigate("/settings#security")}>Go to Settings</button>
+    </div>
+  );
+}
+
+if (locked) {
+  return <VaultPinModal onUnlocked={() => setLocked(false)} onCancel={() => navigate("/")} />;
+}
 
   const activeItems = items.filter((i) => !i.isArchived);
 

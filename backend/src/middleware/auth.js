@@ -33,16 +33,18 @@ const PUBLIC_PREFIXES = [
 ];
 
 export async function requireAuth(req, res, next) {
-  // Allow public routes
-  if (PUBLIC_ROUTES.includes(req.path)) {
-    return next();
-  }
-  if (PUBLIC_PREFIXES.some((prefix) => req.path.startsWith(prefix))) {
+  // Allow public routes & prefixes
+  if (
+    PUBLIC_ROUTES.includes(req.path) ||
+    PUBLIC_PREFIXES.some((prefix) => req.path.startsWith(prefix))
+  ) {
     return next();
   }
 
   // Dev bypass: skip auth entirely (only during development)
   if (DEV_BYPASS_AUTH) {
+    req.userId = req.userId || "dev-user-id";
+    req.sessionId = req.sessionId || "dev-session-id";
     return next();
   }
 
@@ -59,8 +61,8 @@ export async function requireAuth(req, res, next) {
   }
 
   try {
-    // Verify JWT signature
-    jwt.verify(token, JWT_SECRET);
+    // Verify JWT signature and extract payload
+    const decoded = jwt.verify(token, JWT_SECRET);
 
     // Check session exists and not expired
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
@@ -80,7 +82,10 @@ export async function requireAuth(req, res, next) {
       [result.rows[0].id]
     );
 
+    // Attach user ID and session ID for downstream routes
+    req.userId = decoded.uid || decoded.userId || decoded.id || decoded.sub;
     req.sessionId = result.rows[0].id;
+
     next();
   } catch (err) {
     return res.status(401).json({ error: "Invalid token" });

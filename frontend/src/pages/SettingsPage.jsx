@@ -46,6 +46,7 @@ import { lsGet, lsSet } from "../lib/utils";
 import ConfirmDialog from "../components/shared/ConfirmDialog";
 import { usePushSubscription } from "../hooks/usePushSubscription";
 import { getToken } from "../lib/authApi.js";
+import { setVaultPin, vaultStatus } from "../lib/vaultLock";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -1450,6 +1451,11 @@ export default function SettingsPage() {
             </div>
 
             <div className="settings-card">
+              <h3>Vault security</h3>
+              <VaultPinSetting />
+            </div>
+
+            <div className="settings-card">
               <h3>Active sessions</h3>
               {secLoading ? (
                 <p className="detail-muted">Loading…</p>
@@ -1569,6 +1575,83 @@ export default function SettingsPage() {
         />
       )}
     </main>
+  );
+}
+
+
+// ─── Vault PIN Setting ───────────────────────────────────────────────────
+
+function VaultPinSetting() {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [hasPin, setHasPin] = useState(false);
+  const [msg, setMsg] = useState(null);
+
+  useEffect(() => {
+    vaultStatus().then((s) => setHasPin(s.hasPin));
+  }, []);
+
+  async function save(e) {
+    e.preventDefault();
+    setMsg(null);
+    if (next !== confirm) return setMsg("PINs don't match");
+    if (!/^\d{4,8}$/.test(next)) return setMsg("Use 4–8 digits");
+    try {
+      await setVaultPin(next, hasPin ? current : null);
+      setMsg("Saved");
+      setHasPin(true);
+      setCurrent("");
+      setNext("");
+      setConfirm("");
+    } catch (err) {
+      setMsg(err.message);
+    }
+  }
+
+  return (
+    <form className="settings-row" onSubmit={save}>
+      <div className="settings-row-label">
+        <strong>Vault PIN</strong>
+        <small>4–8 digits. Required to open Vault. Auto-locks after inactivity.</small>
+      </div>
+      <div className="settings-row-control" style={{ display: "grid", gap: 8 }}>
+        {hasPin && (
+          <input
+            type="password"
+            inputMode="numeric"
+            placeholder="Current PIN"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value.replace(/\D/g, ""))}
+            className="settings-input"
+          />
+        )}
+        <input
+          type="password"
+          inputMode="numeric"
+          placeholder="New PIN"
+          value={next}
+          onChange={(e) => setNext(e.target.value.replace(/\D/g, ""))}
+          className="settings-input"
+        />
+        <input
+          type="password"
+          inputMode="numeric"
+          placeholder="Confirm new PIN"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value.replace(/\D/g, ""))}
+          className="settings-input"
+        />
+        <button type="submit" className="settings-action-btn">
+          {hasPin ? "Change PIN" : "Set PIN"}
+        </button>
+        {msg && (
+          <small style={{ color: msg === "Saved" ? "var(--success, #30a46c)" : "var(--danger, #e5484d)" }}>
+            {msg}
+          </small>
+        )}
+      </div>
+    </form>
   );
 }
 
