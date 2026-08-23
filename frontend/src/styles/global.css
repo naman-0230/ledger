@@ -32360,3 +32360,113 @@ body,
   justify-content: center;
   padding: 12px;
 }
+
+/* ============================================================
+   HOME DESKTOP LAYOUT — restore 2-col, stop right-column clip
+   ============================================================ */
+
+/* Kill accidental page-wide horizontal clip fighting the grid */
+@media (min-width: 861px) {
+  .app-shell,
+  .workspace,
+  .content-scroll {
+    overflow-x: visible !important;
+    max-width: none !important;
+  }
+
+  .content-area {
+    width: min(1400px, 100%) !important;
+    max-width: min(1400px, 100%) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-left: 42px !important;
+    padding-right: 42px !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+
+  .home-view {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  .home-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) !important;
+    gap: 18px !important;
+    align-items: start !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+
+  .today-panel {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+
+  .home-right-stack {
+    grid-column: 2 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+
+  .home-right-stack > * {
+    grid-column: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+
+  /* Old rules forced these onto grid column 2 as direct children — neutralize */
+  .home-grid > .focus-card,
+  .home-grid > .finance-alert-card,
+  .home-grid > .upcoming-card {
+    grid-column: auto !important;
+  }
+
+  .upcoming-card,
+  .focus-card,
+  .finance-alert-card,
+  .card-shell {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .upcoming-link,
+  .upcoming-link span {
+    min-width: 0 !important;
+  }
+}
+
+/* Mobile still stacks */
+@media (max-width: 860px) {
+  .home-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .home-right-stack,
+  .today-panel {
+    grid-column: 1 !important;
+    width: 100% !important;
+  }
+}
