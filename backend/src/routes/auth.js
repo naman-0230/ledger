@@ -6,7 +6,8 @@ import speakeasy from "speakeasy";
 import QRCode from "qrcode";
 import rateLimit from "express-rate-limit";
 import { pool } from "../db/connection.js";
-import { requireAuth } from "../middleware/auth.js";   // ADDED
+import { requireAuth } from "../middleware/auth.js";
+import { encrypt, decrypt } from "../utils/encryption.js"; // ADDED
 
 const router = express.Router();
 
@@ -84,10 +85,13 @@ router.post("/setup", async (req, res) => {
       length: 32,
     });
 
+    // SECURITY: Encrypt TOTP secret at rest
+    const encryptedTotp = encrypt(secret.base32);
+
     await pool.query(
       `INSERT INTO auth_user (password_hash, totp_secret, totp_verified)
        VALUES ($1, $2, FALSE)`,
-      [passwordHash, secret.base32]
+      [passwordHash, encryptedTotp]
     );
 
     const qrDataUrl = await QRCode.toDataURL(secret.otpauth_url);
@@ -116,8 +120,10 @@ router.post("/verify-setup", async (req, res) => {
     }
 
     const user = result.rows[0];
+    // Decrypt TOTP secret (safe fallback to plaintext for old data)
+    const decryptedSecret = decrypt(user.totp_secret);
     const valid = speakeasy.totp.verify({
-      secret: user.totp_secret,
+      secret: decryptedSecret,
       encoding: "base32",
       token: totpCode,
       window: 1,
@@ -167,8 +173,10 @@ router.post("/login", loginLimiter, async (req, res) => {
 
     const passwordOk = await bcrypt.compare(password, user.password_hash);
 
+    // Decrypt TOTP secret (safe fallback to plaintext for old data)
+    const decryptedSecret = decrypt(user.totp_secret);
     const totpOk = speakeasy.totp.verify({
-      secret: user.totp_secret,
+      secret: decryptedSecret,
       encoding: "base32",
       token: totpCode,
       window: 1,
@@ -224,7 +232,7 @@ router.post("/login", loginLimiter, async (req, res) => {
 // ─── PROTECTED ROUTES ──────────────────────────
 
 // ─── POST /auth/logout ──────────────────────────
-router.post("/logout", requireAuth, async (req, res) => {   // ADDED requireAuth
+router.post("/logout", requireAuth, async (req, res) => {
   try {
     const authHeader = req.headers.authorization || "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
@@ -244,7 +252,7 @@ router.post("/logout", requireAuth, async (req, res) => {   // ADDED requireAuth
 });
 
 // ─── GET /auth/sessions ──────────────────────────
-router.get("/sessions", requireAuth, async (req, res) => {   // ADDED requireAuth
+router.get("/sessions", requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT id, device_label, created_at, last_used_at, expires_at
@@ -260,7 +268,7 @@ router.get("/sessions", requireAuth, async (req, res) => {   // ADDED requireAut
 });
 
 // ─── DELETE /auth/sessions/:id ──────────────────────────
-router.delete("/sessions/:id", requireAuth, async (req, res) => {  // ADDED requireAuth
+router.delete("/sessions/:id", requireAuth, async (req, res) => {
   try {
     await pool.query(`DELETE FROM auth_sessions WHERE id = $1`, [
       req.params.id,

@@ -53,6 +53,7 @@ import { startAutoSync } from "./services/autoSync.js";
 import daybookPushSubsRouter from "./routes/daybook-push-subs.js";
 import { startDaybookPushScheduler } from "./services/daybookPushScheduler.js";
 import vaultPinRouter from "./routes/vault-pin.js";
+import { requireVaultUnlock } from "./middleware/requireVaultUnlock.js";
 
 import helmet from "helmet";
 import {
@@ -181,6 +182,7 @@ app.use("/auth", authLimiter, authRouter);
 // ─── Auth middleware (protects everything below) ──────────────────────────
 app.use(requireAuth);
 
+
 // Read-heavy Daybook routes
 app.use("/areas", readLimiter, areasRouter);
 app.use("/templates", readLimiter, templatesRouter);
@@ -191,7 +193,10 @@ app.use("/finance/budgets", readLimiter, financeBudgetsRouter);
 app.use("/finance/goals", readLimiter, financeGoalsRouter);
 app.use("/media", readLimiter, mediaSearchRouter);
 app.use("/item-links", readLimiter, itemLinksRouter);
-app.use("/items", writeLimiter, itemsRouter);
+
+// Add requireVaultUnlock middleware BEFORE itemsRouter so it intercepts /items?section=vault requests
+app.use("/items", writeLimiter, requireVaultUnlock, itemsRouter);
+
 app.use("/checkins", writeLimiter, checkinsRouter);
 app.use("/notifications", readLimiter, notificationsRouter);
 app.use("/backup", writeLimiter, backupRouter);
@@ -200,35 +205,53 @@ app.use("/news", readLimiter, newsRouter);
 
 app.use("/vault-pin", writeLimiter, vaultPinRouter);
 
-// Pulse routes with appropriate limits
-app.use("/ai", aiLimiter, aiRouter);
-app.use("/ai/daybook", aiLimiter, daybookAiRouter);
+// ─── KILL SWITCHES ──────────────────────────
+const disableAi = process.env.DISABLE_AI === "true";
+const disablePulse = process.env.DISABLE_PULSE === "true";
+
+if (disableAi) console.warn("🛑 AI routes are disabled via KILL SWITCH (DISABLE_AI=true)");
+if (disablePulse) console.warn("🛑 Pulse routes are disabled via KILL SWITCH (DISABLE_PULSE=true)");
+
+const aiKillSwitch = (req, res, next) => {
+  if (disableAi) return res.status(503).json({ error: "AI features are temporarily disabled." });
+  next();
+};
+
+const pulseKillSwitch = (req, res, next) => {
+  if (disablePulse) return res.status(503).json({ error: "Pulse features are temporarily disabled." });
+  next();
+};
+
+// AI routes
+app.use("/ai", aiKillSwitch, aiLimiter, aiRouter);
+app.use("/ai/daybook", aiKillSwitch, aiLimiter, daybookAiRouter);
 app.use("/daybook-settings", readLimiter, daybookSettingsRouter);
 
+// Pulse routes protected by pulseKillSwitch
 app.use("/pulse/auth", authLimiter, pulseAuthRouter);
-app.use("/pulse/emails", readLimiter, pulseEmailsRouter);
-app.use("/pulse/process", aiLimiter, pulseProcessRouter);
-app.use("/pulse/digest", aiLimiter, pulseDigestRouter);
-app.use("/pulse/bridge", writeLimiter, pulseBridgeRouter);
+app.use("/pulse/emails", pulseKillSwitch, readLimiter, pulseEmailsRouter);
+app.use("/pulse/process", pulseKillSwitch, aiLimiter, pulseProcessRouter);
+app.use("/pulse/digest", pulseKillSwitch, aiLimiter, pulseDigestRouter);
+app.use("/pulse/bridge", pulseKillSwitch, writeLimiter, pulseBridgeRouter);
 app.use("/pulse/settings", readLimiter, pulseSettingsRouter);
-app.use("/pulse/autosync", writeLimiter, pulseAutosyncRouter);
-app.use("/pulse/threads", readLimiter, pulseThreadsRouter);
-app.use("/pulse/actions", writeLimiter, pulseActionsRouter);
-app.use("/pulse/push", writeLimiter, pulsePushRouter);
-app.use("/pulse/summary", readLimiter, pulseSummaryRouter);
-app.use("/pulse/link-back", writeLimiter, pulseLinkbackRouter);
-app.use("/pulse/rules", writeLimiter, pulseRulesRouter);
-app.use("/pulse/topics", writeLimiter, pulseTopicsRouter);
-app.use("/pulse/feedback", writeLimiter, pulseFeedbackRouter);
-app.use("/pulse/memory", readLimiter, pulseMemoryRouter);
-app.use("/pulse/nudges", readLimiter, pulseNudgesRouter);
-app.use("/pulse/nudges/dismiss", writeLimiter, pulseNudgesDismissRouter);
-app.use("/pulse/usage", readLimiter, pulseUsageRouter);
-app.use("/pulse/push", writeLimiter, pulsePushSubsRouter);
-app.use("/pulse/pubsub", webhookLimiter, pulsePubsubRouter);
-app.use("/pulse/attachments", readLimiter, pulseAttachmentsRouter);
-app.use("/pulse/search", aiLimiter, pulseSearchRouter);
-app.use("/pulse/backup", readLimiter, pulseBackupRouter);
+app.use("/pulse/autosync", pulseKillSwitch, writeLimiter, pulseAutosyncRouter);
+app.use("/pulse/threads", pulseKillSwitch, readLimiter, pulseThreadsRouter);
+app.use("/pulse/actions", pulseKillSwitch, writeLimiter, pulseActionsRouter);
+app.use("/pulse/push", pulseKillSwitch, writeLimiter, pulsePushRouter);
+app.use("/pulse/summary", pulseKillSwitch, readLimiter, pulseSummaryRouter);
+app.use("/pulse/link-back", pulseKillSwitch, writeLimiter, pulseLinkbackRouter);
+app.use("/pulse/rules", pulseKillSwitch, writeLimiter, pulseRulesRouter);
+app.use("/pulse/topics", pulseKillSwitch, writeLimiter, pulseTopicsRouter);
+app.use("/pulse/feedback", pulseKillSwitch, writeLimiter, pulseFeedbackRouter);
+app.use("/pulse/memory", pulseKillSwitch, readLimiter, pulseMemoryRouter);
+app.use("/pulse/nudges", pulseKillSwitch, readLimiter, pulseNudgesRouter);
+app.use("/pulse/nudges/dismiss", pulseKillSwitch, writeLimiter, pulseNudgesDismissRouter);
+app.use("/pulse/usage", pulseKillSwitch, readLimiter, pulseUsageRouter);
+app.use("/pulse/push", pulseKillSwitch, writeLimiter, pulsePushSubsRouter);
+app.use("/pulse/pubsub", pulseKillSwitch, webhookLimiter, pulsePubsubRouter);
+app.use("/pulse/attachments", pulseKillSwitch, readLimiter, pulseAttachmentsRouter);
+app.use("/pulse/search", pulseKillSwitch, aiLimiter, pulseSearchRouter);
+app.use("/pulse/backup", pulseKillSwitch, readLimiter, pulseBackupRouter);
 
 app.use("/pulse/security", readLimiter, pulseSecurityViewRouter);
 

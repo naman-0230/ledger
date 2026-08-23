@@ -305,6 +305,32 @@ const [dark, setDark] = useState(() => lsGet(LS_THEME_KEY) === "dark");
     }, [dark]);
 
 
+        // ─── IDLE AUTO-LOGOUT ──────────────────────────
+    useEffect(() => {
+        const IDLE_TIMEOUT_MINUTES = 30; // Auto-logout after 30 mins of inactivity
+        let idleTimer;
+
+        function resetIdleTimer() {
+            if (idleTimer) clearTimeout(idleTimer);
+            idleTimer = setTimeout(() => {
+                // Log user out
+                localStorage.removeItem("pulse_auth_token");
+                window.location.href = "/";
+            }, IDLE_TIMEOUT_MINUTES * 60 * 1000);
+        }
+
+        // Listen for user activity
+        const events = ["mousedown", "mousemove", "keypress", "scroll", "touchstart"];
+        events.forEach((e) => document.addEventListener(e, resetIdleTimer, { passive: true }));
+
+        resetIdleTimer(); // Start initial timer
+
+        return () => {
+            if (idleTimer) clearTimeout(idleTimer);
+            events.forEach((e) => document.removeEventListener(e, resetIdleTimer));
+        };
+    }, []);
+
     // Watch for ?edit=ID in URL — works even when navigating within same route
     useEffect(() => {
         function check() {

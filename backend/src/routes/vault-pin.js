@@ -2,8 +2,13 @@ import express from "express";
 import bcrypt from "bcrypt";
 import speakeasy from "speakeasy";
 import { requireAuth } from "../middleware/auth.js";
-import { hashPin, verifyPinHash, makeUnlockToken, getPinRow, bumpAttempt, resetAttempts, isLocked, UNLOCK_MINUTES_EXPORT } from "../utils/vaultPin.js";
+import {
+  hashPin, verifyPinHash, makeUnlockToken,
+  getPinRow, bumpAttempt, resetAttempts, isLocked,
+  UNLOCK_MINUTES_EXPORT,
+} from "../utils/vaultPin.js";
 import { pool } from "../db/connection.js";
+import { decrypt } from "../utils/encryption.js"; // ADDED
 
 const router = express.Router();
 router.use(requireAuth);
@@ -58,17 +63,30 @@ router.post("/unlock", async (req, res) => {
   res.json({ token, expiresInMinutes: UNLOCK_MINUTES_EXPORT });
 });
 
+// ─── RESET (decrypts TOTP secret for verification) ───
 router.post("/reset", async (req, res) => {
   const { password, totpCode } = req.body || {};
-  const { rows } = await pool.query(`SELECT password_hash, totp_secret FROM auth_user WHERE id = $1`, [req.userId]);
+  const { rows } = await pool.query(
+    `SELECT password_hash, totp_secret FROM auth_user WHERE id = $1`,
+    [req.userId]
+  );
   const user = rows[0];
 
   const passwordOk = await bcrypt.compare(password, user.password_hash);
-  const totpOk = speakeasy.totp.verify({ secret: user.totp_secret, encoding: "base32", token: totpCode, window: 1 });
+  const decryptedSecret = decrypt(user.totp_secret); // Safe: falls back to plaintext if not encrypted
+  const totpOk = speakeasy.totp.verify({
+    secret: decryptedSecret,
+    encoding: "base32",
+    token: totpCode,
+    window: 1,
+  });
 
   if (!passwordOk || !totpOk) return res.status(401).json({ error: "Verification failed" });
 
-  await pool.query(`UPDATE auth_user SET vault_pin_hash = NULL, vault_pin_created_at = NULL, vault_pin_attempts = 0, vault_pin_locked_until = NULL WHERE id = $1`, [req.userId]);
+  await pool.query(
+    `UPDATE auth_user SET vault_pin_hash = NULL, vault_pin_created_at = NULL, vault_pin_attempts = 0, vault_pin_locked_until = NULL WHERE id = $1`,
+    [req.userId]
+  );
   res.json({ ok: true });
 });
 

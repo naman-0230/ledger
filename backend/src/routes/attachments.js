@@ -2,18 +2,19 @@ import express from "express";
 import { pool } from "../db/connection.js";
 import { parseId } from "../utils/validation.js";
 
-// mergeParams: true → lets this router access :id from the parent path
 const router = express.Router({ mergeParams: true });
 
 const MAX_BYTES = 2 * 1024 * 1024; // 2 MB per file
 const MAX_ATTACHMENTS = 5;
-const ALLOWED_MIMES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-  "application/pdf",
-];
+
+// Strict whitelist: MimeType MUST match the exact Base64 prefix
+const ALLOWED_MIME_PATTERNS = {
+  "image/jpeg": /^data:image\/jpeg;base64,/i,
+  "image/png": /^data:image\/png;base64,/i,
+  "image/webp": /^data:image\/webp;base64,/i,
+  "image/gif": /^data:image\/gif;base64,/i,
+  "application/pdf": /^data:application\/pdf;base64,/i,
+};
 
 function generateId() {
   return `att_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -27,8 +28,7 @@ router.post("/", async (req, res) => {
 
   try {
     const body = req.body ?? {};
-    const name =
-      typeof body.name === "string" ? body.name.trim().slice(0, 100) : "";
+    const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) : "";
     const mimeType = typeof body.mimeType === "string" ? body.mimeType : "";
     const sizeBytes = Number(body.sizeBytes);
     const dataUrl = typeof body.dataUrl === "string" ? body.dataUrl : "";
@@ -36,14 +36,21 @@ router.post("/", async (req, res) => {
     if (!name || !dataUrl) {
       return res.status(400).json({ error: "Missing file data." });
     }
-    if (!ALLOWED_MIMES.includes(mimeType)) {
+
+    // 1. Verify MIME type is in allowed list
+    const pattern = ALLOWED_MIME_PATTERNS[mimeType];
+    if (!pattern) {
       return res.status(400).json({ error: "Unsupported file type." });
     }
+
+    // 2. SECURITY FIX: Verify dataUrl header strictly matches the declared MIME
+    if (!pattern.test(dataUrl)) {
+      return res.status(400).json({ error: "File content does not match declared MIME type." });
+    }
+
+    // 3. Verify Size Limits
     if (!Number.isFinite(sizeBytes) || sizeBytes < 0 || sizeBytes > MAX_BYTES) {
       return res.status(400).json({ error: "File too large (max 2MB)." });
-    }
-    if (!dataUrl.startsWith("data:")) {
-      return res.status(400).json({ error: "Invalid data URL." });
     }
 
     const { rows } = await pool.query(
