@@ -9,6 +9,8 @@ import {
   Grid3X3,
   KeyRound,
   List,
+  Lock,
+  Loader2,
   MapPin,
   Package,
   Search,
@@ -24,7 +26,7 @@ import EmptyState from "../shared/EmptyState";
 import SectionIntro from "../shared/SectionIntro";
 import StatusPill from "../shared/StatusPill";
 import { dateDistance, displayDate, formatMoney } from "../../lib/utils";
-import { getVaultToken, vaultStatus } from "../../lib/vaultLock";
+import { clearVaultToken, getVaultToken, vaultStatus } from "../../lib/vaultLock";
 import VaultPinModal from "../vault/VaultPinModal";
 
 // ─── Config ─────────────────────────
@@ -118,29 +120,47 @@ const EXTERNAL_TYPE_EMOJI = {
 export default function VaultView({ items = [], onAdd, onEdit, onPatch, onArchive }) {
   const navigate = useNavigate();
 
-  // 1. ALL STATES (Always run first)
+  // 1. ALL STATES
   const [typeFilter, setTypeFilter] = useState("all");
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [expirationFilter, setExpirationFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("expiring");
   const [viewMode, setViewMode] = useState("grid");
-  const [locked, setLocked] = useState(true);
+
+  // Vault PIN & Loading States
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [locked, setLocked] = useState(() => !getVaultToken());
   const [needsSetup, setNeedsSetup] = useState(false);
 
-  // 2. EFFECTS (Always run second)
+  // 2. EFFECTS
   useEffect(() => {
+    let isMounted = true;
     (async () => {
-      const s = await vaultStatus();
-      if (!s.hasPin) {
-        setNeedsSetup(true);
-        return;
+      try {
+        const s = await vaultStatus();
+        if (!isMounted) return;
+
+        if (!s.hasPin) {
+          setNeedsSetup(true);
+          setLocked(false);
+        } else {
+          // If a valid session token exists, stay unlocked; otherwise lock
+          setLocked(!getVaultToken());
+        }
+      } catch (err) {
+        console.error("Vault status check failed:", err);
+      } finally {
+        if (isMounted) setIsCheckingAuth(false);
       }
-      setLocked(!getVaultToken());
     })();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  // 3. ALL USEMEMOS (Must run unconditionally before ANY return)
+  // 3. ALL USEMEMOS (Must run unconditionally before early returns)
   const activeItems = useMemo(
     () => (Array.isArray(items) ? items.filter((i) => !i.isArchived) : []),
     [items]
@@ -283,7 +303,30 @@ export default function VaultView({ items = [], onAdd, onEdit, onPatch, onArchiv
     };
   }, [activeItems, externalVaults]);
 
-  // 4. EARLY RETURNS (Placed strictly after all hooks have run)
+  // Lock helper handler
+  function handleManualLock() {
+    if (typeof clearVaultToken === "function") {
+      clearVaultToken();
+    } else {
+      sessionStorage.removeItem("vault_token");
+      localStorage.removeItem("vault_token");
+    }
+    setLocked(true);
+  }
+
+  // 4. EARLY RETURNS
+
+  // A. Loading spinner during initial server check
+  if (isCheckingAuth) {
+    return (
+      <div style={{ padding: "60px 20px", textAlign: "center", opacity: 0.7 }}>
+        <Loader2 className="spin" size={24} style={{ marginBottom: 12 }} />
+        <p>Checking vault security…</p>
+      </div>
+    );
+  }
+
+  // B. Needs Setup
   if (needsSetup) {
     return (
       <div style={{ padding: 40, textAlign: "center" }}>
@@ -296,8 +339,14 @@ export default function VaultView({ items = [], onAdd, onEdit, onPatch, onArchiv
     );
   }
 
+  // C. Locked -> Show Pin Modal
   if (locked) {
-    return <VaultPinModal onUnlocked={() => setLocked(false)} onCancel={() => navigate("/")} />;
+    return (
+      <VaultPinModal
+        onUnlocked={() => setLocked(false)}
+        onCancel={() => navigate("/")}
+      />
+    );
   }
 
   // 5. MAIN JSX RETURN
@@ -308,12 +357,22 @@ export default function VaultView({ items = [], onAdd, onEdit, onPatch, onArchiv
         title="Your quiet reference vault."
         section="vault"
         right={
-          <AddMenuButton
-            section="vault"
-            primary="document"
-            options={ADD_OPTIONS}
-            onSelect={(type) => onAdd(type)}
-          />
+          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+            <button
+              className="btn btn-subtle btn-sm"
+              onClick={handleManualLock}
+              title="Lock Vault Now"
+            >
+              <Lock size={13} style={{ marginRight: 4 }} />
+              Lock
+            </button>
+            <AddMenuButton
+              section="vault"
+              primary="document"
+              options={ADD_OPTIONS}
+              onSelect={(type) => onAdd(type)}
+            />
+          </div>
         }
       />
 
