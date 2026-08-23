@@ -2,7 +2,7 @@
 // before any other imports, so it's installed before any component code runs.
 const _fetch = window.fetch;
 window.fetch = async function (input, init = {}) {
-  const url = typeof input === "string" ? input : input.url;
+  const url = typeof input === "string" ? input : (input && input.url ? input.url : "");
   const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
   const isBackendCall = url && (url.startsWith(API_URL) || url.startsWith("/"));
 
@@ -18,8 +18,15 @@ window.fetch = async function (input, init = {}) {
 
   const res = await _fetch(input, init);
 
-  // Auto-logout on 401
-  if (res.status === 401 && localStorage.getItem("pulse_auth_token")) {
+  // ─── Auto-logout on 401 (EXCEPT for Vault PIN attempts/checks) ───
+  const isVaultRoute =
+    typeof url === "string" &&
+    (url.includes("/vault-pin") ||
+     url.includes("/vault/unlock") ||
+     url.includes("/vault/verify") ||
+     url.includes("/vault/status"));
+
+  if (res.status === 401 && !isVaultRoute && localStorage.getItem("pulse_auth_token")) {
     localStorage.removeItem("pulse_auth_token");
     if (!window.__DAYBOOK_AUTH_RELOAD_GUARD) {
       window.__DAYBOOK_AUTH_RELOAD_GUARD = true;

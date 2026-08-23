@@ -1,5 +1,5 @@
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
-const TOKEN_KEY = "pulse_auth_token"; // SAME key as Pulse — shared session
+const TOKEN_KEY = "pulse_auth_token"; 
 
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY);
@@ -10,7 +10,6 @@ export function setToken(token) {
   else localStorage.removeItem(TOKEN_KEY);
 }
 
-// Helper needed by vaultLock.js
 export function getAuthHeaders() {
   const token = getToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -30,8 +29,7 @@ export async function apiFetch(path, options = {}) {
   const data = isJson ? await res.json() : await res.text();
 
   if (!res.ok) {
-    // ─── Global 401 interceptor ──────────────────────────
-    // Wrong vault PIN is also 401 — must NOT wipe user session or log out!
+    // ─── Global 401 interceptor ───
     if (res.status === 401) {
       const isVaultRoute =
         typeof path === "string" &&
@@ -40,6 +38,7 @@ export async function apiFetch(path, options = {}) {
          path.includes("/vault/verify") ||
          path.includes("/vault/status"));
 
+      // Only log out if it is NOT a vault PIN request
       if (!isVaultRoute) {
         setToken(null);
         if (!window.location.pathname.includes("/login") && !window.location.pathname.includes("/setup")) {

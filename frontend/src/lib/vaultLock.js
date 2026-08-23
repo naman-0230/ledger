@@ -1,9 +1,7 @@
-// Fixed: Import from authapi instead of the hallucinated "./api"
 import { getAuthHeaders } from "./authApi";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
-// Memory only — unlock dies on full page reload (by design)
 let memToken = null;
 let tokenExp = 0;
 
@@ -28,14 +26,13 @@ export function clearVaultToken() {
 async function vaultFetch(path, options = {}) {
   const headers = {
     "Content-Type": "application/json",
-    ...getAuthHeaders(), // Bearer token — required
+    ...getAuthHeaders(), 
     ...(options.headers || {}),
   };
 
   const res = await fetch(`${API}${path}`, {
     ...options,
     headers,
-    // do NOT use apiFetch here — we handle 401 ourselves for PIN errors
   });
 
   return res;
@@ -44,7 +41,6 @@ async function vaultFetch(path, options = {}) {
 export async function vaultStatus() {
   const res = await vaultFetch("/vault-pin/status");
   if (res.status === 401) {
-    // Real session dead only if auth middleware rejected — surface clearly
     const err = new Error("session");
     err.code = "session";
     throw err;
@@ -62,7 +58,6 @@ export async function unlockVault(pin) {
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    // wrong PIN / locked — NOT a Daybook logout
     const err = new Error(data.error || "Wrong PIN");
     err.code = data.error === "locked" ? "locked" : "wrong_pin";
     err.attempts = data.attempts;
@@ -84,7 +79,6 @@ export async function setVaultPin(pin, currentPin = null) {
   return true;
 }
 
-// Auto-lock after tab hidden 3+ minutes
 let hiddenAt = 0;
 if (typeof document !== "undefined") {
   document.addEventListener("visibilitychange", () => {
